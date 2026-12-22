@@ -91,7 +91,7 @@ function packageEntries(app) {
       renderList();
       renderCommand();
       if (added) askWhere(key);
-    }, running || cut];
+    }, running || cut || (what === 'uninstall' && isSelf(app))];
   };
   const main = { install: ['Select to install', 'Do not install'], upgrade: ['Select to update', 'Do not update'], uninstall: ['Uninstall', 'Cancel uninstall'] }[action];
   const entries = () => [
@@ -108,6 +108,7 @@ function packageEntries(app) {
     ...(app.source === 'github' && action !== 'install'
       ? [['Open folder', () => { invoke('open_github', { id: app.id }).catch((error) => flash(String(error))); }]]
       : []),
+    ...(app.source === 'github' ? [['Copy "Add to PkgMngr" badge', () => { copyText(badge(app.id)); }]] : []),
     ['Copy name', () => { copyText(app.name); }],
     ['Copy ID', () => { copyText(app.id); }, cut],
   ];

@@ -33,6 +33,10 @@ const ICONS = {
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
   output: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   commands: '<path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>',
+  links: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  startup: '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>',
+  tray: '<path d="M4 15v4h16v-4M12 4v10M8 10l4 4 4-4"/>',
+  notify: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
   source: '<path d="M12 3 20 7.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
 };
 const ACTION = { search: 'install', installed: 'uninstall', updates: 'upgrade' };
@@ -108,7 +112,7 @@ function demoPackages(kind, query = '') {
   ]);
   if (kind === 'updates') return [...all.filter((p) => p.available), ...rows([['github', 'PkgMngr', 'SailHighSea/PkgMngr', '0.0.1', 'v0.0.2']])];
   if (kind === 'machine') return all.filter((p) => p.source === 'winget');
-  return all.map((p) => ({ ...p, available: null }));
+  return [...rows([['github', 'PkgMngr', 'SailHighSea/PkgMngr', '0.0.1']]), ...all.map((p) => ({ ...p, available: null }))];
 }
 
 // The command each source would run. GitHub apps are handled by PkgMngr itself.
@@ -167,6 +171,7 @@ const developer = (source) => ['pip', 'npm', 'cargo', 'github'].includes(source)
 
 // PkgMngr's own update: what the last Updates refresh found, and where the exe is.
 const SELF = { action: 'upgrade', id: 'SailHighSea/PkgMngr', source: 'github', name: 'PkgMngr' };
+const isSelf = (row) => row.source === SELF.source && row.id.toLowerCase() === SELF.id.toLowerCase();
 let own = { state: 'unchecked', detail: '', path: '' };
 
 async function loadOwn() {
@@ -295,7 +300,7 @@ function renderList() {
       el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id })),
       el('span', { className: 'ver' }, ...channelPill(p), ...version));
     if (removable) {
-      const button = el('button', { className: 'uninstall', title: picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut }, icon('trash'));
+      const button = el('button', { className: 'uninstall', title: isSelf(p) ? 'This is PkgMngr, so it cannot remove itself' : picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut || isSelf(p) }, icon('trash'));
       // It only puts the command in the terminal; Run, then Confirm, starts it.
       button.onclick = () => {
         if (!picked.delete(key)) picked.set(key, { action, id: p.id, source: p.source, name: p.name });
@@ -316,9 +321,20 @@ function renderList() {
     return row;
   }));
   if (tab === 'search' && finder) main.prepend(suggestions());
+  // A web page chose this search, so its owner is worth a second look.
+  if (tab === 'search' && linked && list.filter === linked) main.prepend(linkWarning());
   main.scrollTop = scroll;
   loadIcons(rows);
   renderStatusBar();
+}
+
+function linkWarning() {
+  const copy = el('button', { textContent: 'Copy GitHub address' });
+  const address = `https://github.com/${linked}`;
+  copy.onclick = () => copyText(address);
+  return el('div', { className: 'linked', role: 'alert' }, icon('shield'),
+    el('span', {}, el('b', { textContent: `A web link opened ${linked}` }), el('small', { textContent: 'Anyone can publish an app. Check the owner before you install.' })),
+    copy);
 }
 
 // The folder chosen for one app, waiting to be confirmed.
@@ -681,7 +697,7 @@ function spark(values, value, top) {
 }
 
 async function readMeter() {
-  if (document.hidden) return;
+  if (document.hidden || away) return;
   const u = await invoke('usage').catch(() => null);
   if (!u) return;
   const head = (name, value) => el('div', { className: 'gauge' }, span('flag', name), span('', value));
@@ -1087,7 +1103,7 @@ async function load(kind) {
   redraw();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
-  if (kind === 'updates') loadOwn();
+  if (kind === 'updates') { loadOwn(); notifyUpdates(); }
   if (list.again) { list.again = false; load(kind); }
 }
 
@@ -1177,8 +1193,12 @@ const SETTINGS = {
   logos: { title: 'Logos', note: "From app makers' websites", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' } },
   commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' } },
+  startup: { title: 'Start with Windows', note: 'Waits in the tray', options: { off: 'Off', on: 'On' } },
+  tray: { title: 'Close to tray', note: 'Closing keeps it running', options: { on: 'On', off: 'Off' } },
+  notify: { title: 'Notifications', note: 'When updates appear', options: { on: 'On', off: 'Off' } },
+  links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
 };
-const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'] };
+const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
   return stored in SETTINGS[key].options ? stored : Object.keys(SETTINGS[key].options)[0];
@@ -1205,6 +1225,54 @@ async function applyMaterial() {
     failed(error);
   }
 }
+
+// Windows is told at every start, so a moved exe is found again.
+function applyLinks() {
+  invoke('set_links', { on: setting('links') === 'on' }).catch((error) => log('fail', `Links not set up: ${error}`));
+}
+
+// The repository the last link named, for the warning on its search.
+let linked = '';
+
+// The window is in the tray: nothing on it needs drawing every second.
+let away = false;
+const CHECK_EVERY = 6 * 60 * 60 * 1000;
+
+function applyWindows() {
+  invoke('set_tray', { on: setting('tray') === 'on' });
+  invoke('set_startup', { on: setting('startup') === 'on' }).catch((error) => log('fail', `Start with Windows not set: ${error}`));
+}
+
+// Once for each new update, and not while the user is looking at the window.
+function notifyUpdates() {
+  const rows = lists.updates.rows || [];
+  const found = rows.map((p) => `${p.source}:${p.id}@${p.available}`);
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('notified')) || []; } catch { /* start afresh */ }
+  const fresh = found.filter((key) => !seen.includes(key));
+  // A source that failed has not lost its updates.
+  localStorage.setItem('notified', JSON.stringify(lists.updates.error ? [...new Set([...seen, ...found])] : found));
+  if (!fresh.length || setting('notify') !== 'on' || (!away && document.hasFocus())) return;
+  const mine = rows.find(isSelf);
+  const others = rows.length - (mine ? 1 : 0);
+  const parts = [...(mine ? [`PkgMngr ${mine.available}`] : []), ...(others ? [`${others} package update${others === 1 ? '' : 's'}`] : [])];
+  invoke('notify', { title: 'Updates available', text: `${parts.join(' and ')}. Click to see them.` });
+}
+
+// An "Add to PkgMngr" link only searches: the user still ticks and runs.
+async function takeLink() {
+  const repo = await invoke('take_link').catch(() => null);
+  if (repo === null) return;
+  if (!repo) { flash('That link was not understood'); return; }
+  lists.search.filter = repo;
+  linked = repo;
+  show('search');
+  load('search');
+  flash(`From a link: ${repo}`);
+}
+
+// Markdown for a developer's README; the page it leads to opens the app.
+const badge = (id) => `[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=${id})`;
 
 async function applyTheme() {
   const theme = setting('theme');
@@ -1265,6 +1333,9 @@ function choose(key, value) {
   saveSettings();
   if (key === 'theme') applyTheme();
   else if (key === 'material') applyMaterial();
+  else if (key === 'links') applyLinks();
+  else if (key === 'startup' || key === 'tray') applyWindows();
+  else if (key === 'notify') { /* read when updates arrive */ }
   else renderCommand(); // also redraws the idle screen
   sample = key === 'output' || key === 'commands' ? key : key === 'theme' || key === 'material' ? sample : null;
   renderJobs(); // and the sample
@@ -1347,13 +1418,14 @@ if (tauri) {
   $('#minimize').onclick = () => appWindow.minimize();
   $('#maximize').onclick = () => appWindow.toggleMaximize();
   $('#close').onclick = () => {
-    if (running) log('fail', 'Stop the commands, or wait for them, before closing.');
+    // In the tray the commands carry on.
+    if (running && setting('tray') !== 'on') log('fail', 'Stop the commands, or wait for them, before closing.');
     else appWindow.close();
   };
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['output', 'commands', 'theme', 'material', 'logos'];
+const SHARED = ['output', 'commands', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1387,8 +1459,20 @@ async function start() {
   prefersLight.onchange = applyTheme;
   await applyTheme();
   applyMaterial();
+  applyLinks();
+  applyWindows();
+  away = await invoke('is_away');
   show(tab);
   renderCommand();
+  if (tauri) {
+    tauri.event.listen('link', takeLink);
+    tauri.event.listen('hidden', () => { away = true; });
+    tauri.event.listen('shown', () => { away = false; });
+    tauri.event.listen('updates', () => show('updates'));
+    tauri.event.listen('check', () => { if (!running) load('updates'); });
+    setInterval(() => { if (!running) load('updates'); }, CHECK_EVERY);
+  }
+  takeLink();
   const admin = await invoke('is_admin');
   $('#elevated').textContent = admin ? 'Administrator' : 'Standard user';
   $('#elevated').classList.toggle('admin-on', admin);

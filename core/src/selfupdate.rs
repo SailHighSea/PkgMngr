@@ -46,8 +46,8 @@ pub fn highest(releases: Vec<Release>) -> Option<Release> {
     releases.into_iter().reduce(|best, next| if newer(&best.tag, &next.tag) { next } else { best })
 }
 
-/// The release's `PkgMngr_<tag>.exe`, as the release workflow names it.
+/// The release's `PkgMngr_<tag>.zip`, as the release workflow names it.
 pub fn asset(release: &Release) -> Option<&Asset> {
-    let name = format!("PkgMngr_{}.exe", release.tag);
+    let name = format!("PkgMngr_{}.zip", release.tag);
     release.assets.iter().find(|a| a.name.eq_ignore_ascii_case(&name))
 }

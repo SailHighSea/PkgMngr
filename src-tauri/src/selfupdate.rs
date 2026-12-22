@@ -60,7 +60,18 @@ fn latest(data: &Path) -> Result<Option<Release>, String> {
 }
 
 fn row(tag: String) -> Package {
-    Package { name: "PkgMngr".into(), id: REPO.into(), version: version(), available: Some(tag), source: "github".into() }
+    Package { available: Some(tag), ..installed() }
+}
+
+/// PkgMngr is on the Installed list without being tracked: it is what is running.
+pub fn installed() -> Package {
+    Package { name: "PkgMngr".into(), id: REPO.into(), version: version(), available: None, source: "github".into() }
+}
+
+/// A cached Installed list may be from another copy, or from before an update.
+pub fn put_first(packages: &mut Vec<Package>) {
+    packages.retain(|p| !is_self(&p.id));
+    packages.insert(0, installed());
 }
 
 /// Asks GitHub; the row for the Updates list when there is a newer release. A failure is
@@ -145,6 +156,16 @@ pub fn clean_up() {
     }
 }
 
+/// The exe of a release's zip, which holds `PkgMngr\PkgMngr.exe`, unpacked into `work`.
+fn unpack(zip: &Path, work: &Path) -> Result<PathBuf, String> {
+    let status = github::system("tar.exe")?.arg("-xf").arg(zip).arg("-C").arg(work).status().map_err(|e| e.to_string())?;
+    let exe = work.join(r"PkgMngr\PkgMngr.exe");
+    if !status.success() || !exe.is_file() {
+        return Err("The download does not hold PkgMngr.".into());
+    }
+    Ok(exe)
+}
+
 /// Downloads the newest release, checks it and puts it where the running exe is.
 pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
     if action == Action::Uninstall {
@@ -154,7 +175,7 @@ pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(S
         return Ok(format!("{tag} is already in place. Restart PkgMngr to use it."));
     }
     let release = latest(data)?.filter(|r| newer(&version(), &r.tag)).ok_or("PkgMngr is up to date.")?;
-    let asset = asset(&release).ok_or("That release has no PkgMngr exe.")?;
+    let asset = asset(&release).ok_or("That release has no PkgMngr zip.")?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Beside the exe, so that moving it into place stays on one drive.
     let work = exe.parent().ok_or("unusable folder")?.join(format!(".pkgmngr-work-{}", std::process::id()));
@@ -163,7 +184,7 @@ pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(S
     let file = work.join(&asset.name);
     let done = github::download(asset, &file, stop, &mut out).and_then(|()| {
         let checked = github::verify(asset, &file)?;
-        swap(&exe, &file)?;
+        swap(&exe, &unpack(&file, &work)?)?;
         Ok(checked)
     });
     let _ = fs::remove_dir_all(&work);
@@ -206,6 +227,29 @@ mod tests {
         fs::write(&exe, "old").unwrap();
         assert!(swap(&exe, &root.join("missing.exe")).is_err());
         assert_eq!(fs::read_to_string(&exe).unwrap(), "old");
+    }
+
+    #[test]
+    fn the_exe_is_taken_out_of_the_releases_folder() {
+        let root = fresh("selfzip");
+        fs::create_dir_all(root.join(r"in\PkgMngr")).unwrap();
+        fs::write(root.join(r"in\PkgMngr\PkgMngr.exe"), "new").unwrap();
+        let zip = root.join("release.zip");
+        let status = github::system("tar.exe").unwrap().args(["-a", "-cf"]).arg(&zip).arg("-C").arg(root.join("in")).arg("PkgMngr").status().unwrap();
+        assert!(status.success());
+        fs::create_dir_all(root.join("out")).unwrap();
+        assert_eq!(fs::read_to_string(unpack(&zip, &root.join("out")).unwrap()).unwrap(), "new");
+        fs::write(&zip, "not a zip").unwrap();
+        fs::create_dir_all(root.join("bad")).unwrap();
+        assert!(unpack(&zip, &root.join("bad")).is_err());
+    }
+
+    #[test]
+    fn it_is_listed_once_as_installed() {
+        let mut list = vec![Package { version: "0.0.0".into(), ..installed() }];
+        put_first(&mut list);
+        put_first(&mut list);
+        assert_eq!(list, [installed()]);
     }
 
     #[test]

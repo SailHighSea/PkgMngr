@@ -8,6 +8,7 @@ mod data;
 mod github;
 mod icons;
 mod leftovers;
+mod links;
 mod logos;
 mod meter;
 mod runner;
@@ -16,6 +17,7 @@ mod settings;
 mod shortcuts;
 mod system;
 mod tools;
+mod tray;
 
 use std::os::windows::process::CommandExt;
 use std::{
@@ -33,16 +35,23 @@ use serde::{Deserialize, Serialize};
 use tauri::{
     ipc::Channel,
     window::{Effect, EffectsBuilder},
-    AppHandle, Manager, Theme, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, Theme, WebviewWindow, WindowEvent,
 };
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static STOP: AtomicBool = AtomicBool::new(false);
+/// Closing the window hides it; the page says so once it has read the settings.
+static TO_TRAY: AtomicBool = AtomicBool::new(false);
+/// The window is in the tray.
+static AWAY: AtomicBool = AtomicBool::new(false);
 /// Install folders noted before an uninstall, and the last search for leftovers.
 static PLACES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static LEFTOVERS: Mutex<Vec<leftovers::Leftover>> = Mutex::new(Vec::new());
 /// The Cleanup tab's last scan, apart so that an uninstall cannot change what its rows mean.
 static CLEANUP: Mutex<Vec<leftovers::Leftover>> = Mutex::new(Vec::new());
+
+/// The last "Add to PkgMngr" link, until the page takes it.
+static LINK: Mutex<Option<String>> = Mutex::new(None);
 
 #[derive(Deserialize)]
 struct Item {
@@ -367,7 +376,7 @@ async fn restart_as_admin(app: AppHandle) -> Result<(), String> {
         return Err("Wait for the commands to finish, or stop them first.".into());
     }
     admin::start_elevated().map_err(|e| format!("Not restarted: {e}"))?;
-    app.exit(0);
+    quit(&app);
     Ok(())
 }
 
@@ -630,6 +639,9 @@ fn cache_file(app: &AppHandle, query: &Query) -> Option<PathBuf> {
 fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
     let mut packages = cache::load(&cache_file(&app, &to_query(&kind, String::new()).ok()?)?)?;
     packages.retain(|p| p.available.is_none() || selfupdate::still_wanted(p));
+    if kind == "installed" {
+        selfupdate::put_first(&mut packages);
+    }
     Some(packages)
 }
 
@@ -648,8 +660,10 @@ async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::List
             let (packages, errors) = github::list(data, &query);
             listing.packages.extend(packages);
             listing.errors.extend(errors);
-            if let Query::Updates = query {
-                listing.packages.extend(selfupdate::check(data));
+            match query {
+                Query::Updates => listing.packages.extend(selfupdate::check(data)),
+                Query::Installed => selfupdate::put_first(&mut listing.packages),
+                _ => {}
             }
         }
         // A partial list would hide a source's packages at the next start.
@@ -695,8 +709,8 @@ fn restart_self(app: AppHandle) -> Result<(), String> {
         return Err("Wait for the commands to finish, or stop them first.".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    std::process::Command::new(exe).spawn().map_err(|e| format!("Not restarted: {e}"))?;
-    app.exit(0);
+    std::process::Command::new(exe).arg("--restart").spawn().map_err(|e| format!("Not restarted: {e}"))?;
+    quit(&app);
     Ok(())
 }
 
@@ -804,7 +818,75 @@ fn version() -> String {
     selfupdate::version()
 }
 
+/// The repository a link asked for; empty when the link was not understood.
+#[tauri::command]
+fn take_link() -> Option<String> {
+    lock(&LINK).take().map(|link| pkgmngr_core::link::repo(&link).unwrap_or_default())
+}
+
+/// Whether Windows opens `pkgmngr://` links with this exe.
+#[tauri::command]
+fn set_links(on: bool) -> Result<(), String> {
+    links::register(links::KEY, &std::env::current_exe().map_err(|e| e.to_string())?, on)
+}
+
+/// The icon would otherwise stay until the pointer passes over it.
+fn quit(app: &AppHandle) {
+    tray::remove();
+    app.exit(0);
+}
+
+/// Brings the window back from the tray, or to the front.
+fn open_window(app: &AppHandle) {
+    AWAY.store(false, Ordering::SeqCst);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    let _ = app.emit("shown", ());
+}
+
+#[tauri::command]
+fn is_away() -> bool {
+    AWAY.load(Ordering::SeqCst)
+}
+
+#[tauri::command]
+fn set_tray(on: bool) {
+    TO_TRAY.store(on, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn set_startup(on: bool) -> Result<(), String> {
+    links::autostart(links::RUN, &std::env::current_exe().map_err(|e| e.to_string())?, on)
+}
+
+#[tauri::command]
+fn notify(title: String, text: String) {
+    tray::notify(&title, &text);
+}
+
 fn main() {
+    // Started by a link: the window already open takes it, and this copy is done.
+    let link = std::env::args().nth(1).filter(|a| pkgmngr_core::link::is_link(a));
+    if let Some(link) = &link {
+        if links::forward(&links::pipe_name(), link) {
+            return;
+        }
+    }
+    let flag = |name: &str| std::env::args().skip(1).any(|a| a == name);
+    let hidden = flag("--tray");
+    AWAY.store(hidden, Ordering::SeqCst);
+    // This exe may already be in the tray: show that one. Not after a restart, when the
+    // old copy is still closing, nor when started as administrator on purpose.
+    let own = std::env::current_exe().map(|exe| links::own_pipe(&exe)).ok();
+    if link.is_none() && !flag("--restart") && !admin::is_elevated() {
+        if own.as_ref().is_some_and(|pipe| links::forward(pipe, if hidden { "ping" } else { "show" })) {
+            return;
+        }
+    }
+    *lock(&LINK) = link;
     selfupdate::clean_up();
     // `python -m pip` and npm read files from the folder they are started in, which for a
     // portable app may be Downloads.
@@ -824,12 +906,57 @@ fn main() {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", folder);
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage, self_status, restart_self])
-        .on_window_event(|_, event| {
-            // Closing mid-run could leave a package half installed. Stop first.
+        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage, self_status, restart_self, take_link, set_links, is_away, set_tray, set_startup, notify])
+        .setup(move |app| {
+            let app = app.handle().clone();
+            let asked = app.clone();
+            tray::start(move |ask| match ask {
+                tray::Ask::Open => open_window(&asked),
+                tray::Ask::Updates => {
+                    open_window(&asked);
+                    let _ = asked.emit("updates", ());
+                }
+                tray::Ask::Check => {
+                    let _ = asked.emit("check", ());
+                }
+                // Not in the middle of an install: show what is running instead.
+                tray::Ask::Exit if RUNNING.load(Ordering::SeqCst) => open_window(&asked),
+                tray::Ask::Exit => quit(&asked),
+            });
+            if !hidden {
+                open_window(&app);
+            }
+            if let Some(pipe) = own {
+                let shown = app.clone();
+                std::thread::spawn(move || {
+                    links::listen(&pipe, |text| {
+                        if text == "show" {
+                            open_window(&shown);
+                        }
+                    })
+                });
+            }
+            std::thread::spawn(move || {
+                links::listen(&links::pipe_name(), |link| {
+                    *lock(&LINK) = Some(link);
+                    open_window(&app);
+                    let _ = app.emit("link", ());
+                })
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if RUNNING.load(Ordering::SeqCst) {
+                if TO_TRAY.load(Ordering::SeqCst) {
                     api.prevent_close();
+                    AWAY.store(true, Ordering::SeqCst);
+                    let _ = window.hide();
+                    let _ = window.emit("hidden", ());
+                } else if RUNNING.load(Ordering::SeqCst) {
+                    // Closing mid-run could leave a package half installed. Stop first.
+                    api.prevent_close();
+                } else {
+                    tray::remove();
                 }
             }
         })

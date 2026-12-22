@@ -42,9 +42,11 @@ pub fn is_elevated() -> bool {
 pub fn start_elevated() -> io::Result<()> {
     let exe: Vec<u16> = std::env::current_exe()?.as_os_str().encode_wide().chain([0]).collect();
     let verb: Vec<u16> = "runas".encode_utf16().chain([0]).collect();
-    // SAFETY: both strings are NUL-terminated and outlive the call.
+    // So that the new copy does not just show this one and leave.
+    let restart: Vec<u16> = "--restart".encode_utf16().chain([0]).collect();
+    // SAFETY: the strings are NUL-terminated and outlive the call.
     let result = unsafe {
-        ShellExecuteW(null_mut(), verb.as_ptr(), exe.as_ptr(), null(), null(), SW_SHOWNORMAL)
+        ShellExecuteW(null_mut(), verb.as_ptr(), exe.as_ptr(), restart.as_ptr(), null(), SW_SHOWNORMAL)
     };
     // Values up to 32 are error codes.
     if result as usize > 32 {

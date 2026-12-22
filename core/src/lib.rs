@@ -12,6 +12,7 @@ pub mod choco;
 pub mod failure;
 pub mod github;
 pub mod leftovers;
+pub mod link;
 pub mod logo;
 pub mod npm;
 pub mod pip;

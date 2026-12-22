@@ -65,16 +65,17 @@ jobs:
           # What the app says it is, and compares with when it looks for updates.
           PKGMNGR_VERSION: ${{ needs.version.outputs.number }}
 
-      # PkgMngr's self-update looks for exactly this name.
-      - name: Name the exe
+      # PkgMngr's self-update looks for exactly these names: PkgMngr_<tag>.zip holding PkgMngr\PkgMngr.exe.
+      - name: Zip the exe in its folder
         shell: pwsh
         env:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
-          New-Item -ItemType Directory dist | Out-Null
-          $exe = "PkgMngr_$env:TAG.exe"
-          Copy-Item target\release\pkgmngr.exe "dist\$exe"
-          "$((Get-FileHash "dist\$exe" -Algorithm SHA256).Hash.ToLower())  $exe" | Set-Content "dist\$exe.sha256"
+          New-Item -ItemType Directory dist, stage\PkgMngr | Out-Null
+          Copy-Item target\release\pkgmngr.exe stage\PkgMngr\PkgMngr.exe
+          $zip = "PkgMngr_$env:TAG.zip"
+          Compress-Archive -Path stage\PkgMngr -DestinationPath "dist\$zip"
+          "$((Get-FileHash "dist\$zip" -Algorithm SHA256).Hash.ToLower())  $zip" | Set-Content "dist\$zip.sha256"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -112,6 +113,6 @@ jobs:
               about="**Stable release.**"
               channel=() ;;
           esac
-          printf '%s\n\nDownload `PkgMngr_%s.exe`: one portable file, nothing to install. Needs Windows with WebView2 and winget.\n\n%s\n' "$about" "$TAG" "$MESSAGE" > notes.md
+          printf '%s\n\nDownload `PkgMngr_%s.zip`, unzip it and run `PkgMngr\\PkgMngr.exe`: portable, nothing to install. Needs Windows with WebView2 and winget.\n\n%s\n' "$about" "$TAG" "$MESSAGE" > notes.md
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "PkgMngr $TAG ($kind)" --notes-file notes.md --generate-notes "${channel[@]}"

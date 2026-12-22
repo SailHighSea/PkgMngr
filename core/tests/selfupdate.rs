@@ -14,10 +14,10 @@ fn only_a_later_version_is_an_update() {
 }
 
 #[test]
-fn the_releases_own_exe_is_taken() {
+fn the_releases_own_zip_is_taken() {
     let named = |name: &str| Asset { name: name.into(), url: String::new(), size: 1, sha256: None };
-    let mut release = Release { tag: "v0.0.2".into(), assets: vec![named("PkgMngr_v0.0.2.exe.sha256"), named("other.exe"), named("PkgMngr_v0.0.2.exe")] };
-    assert_eq!(asset(&release).unwrap().name, "PkgMngr_v0.0.2.exe");
+    let mut release = Release { tag: "v0.0.2".into(), assets: vec![named("PkgMngr_v0.0.2.zip.sha256"), named("other.zip"), named("PkgMngr_v0.0.2.zip")] };
+    assert_eq!(asset(&release).unwrap().name, "PkgMngr_v0.0.2.zip");
     release.assets.pop();
     assert_eq!(asset(&release), None);
 }

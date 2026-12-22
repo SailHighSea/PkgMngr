@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+  <title>Add to PkgMngr</title>
+  <style>
+    :root { color-scheme: light dark; --back: #f4f4fb; --card: #fff; --text: #16162a; --muted: #5c5c74; --edge: #dcdcea; --accent: #3452d9; --accent2: #6b46c8; --ink: #fff; }
+    @media (prefers-color-scheme: dark) { :root { --back: #101018; --card: #1a1a26; --text: #ececf6; --muted: #a2a2ba; --edge: #32324a; } }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: var(--back); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+    main { max-width: 420px; width: 100%; padding: 28px 24px; text-align: center; background: var(--card); border: 1px solid var(--edge); border-radius: 14px; }
+    img { width: 72px; }
+    h1 { margin: 8px 0 4px; font-size: 20px; overflow-wrap: anywhere; }
+    p { color: var(--muted); }
+    a { display: block; min-height: 44px; line-height: 44px; margin-top: 10px; border-radius: 10px; border: 1px solid var(--edge); color: var(--text); text-decoration: none; font-weight: 600; }
+    #open { border: 0; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="../logo.svg" alt="">
+    <h1 id="title">Add to PkgMngr</h1>
+    <p id="note">This link names no GitHub repository.</p>
+    <a id="open" href="#" hidden>Open in PkgMngr</a>
+    <a id="repo" href="#" rel="noreferrer" hidden>See the repository on GitHub</a>
+    <a href="https://github.com/SailHighSea/PkgMngr/releases">Get PkgMngr</a>
+  </main>
+  <script>
+    'use strict';
+    // The same names PkgMngr accepts: owner/repo and nothing else.
+    const id = new URLSearchParams(location.search).get('repo') || '';
+    if (/^[A-Za-z0-9][A-Za-z0-9-]*\/(?![-.])[A-Za-z0-9._+-]+$/.test(id) && !id.endsWith('.git')) {
+      const $ = (name) => document.getElementById(name);
+      $('title').textContent = id;
+      $('note').textContent = 'PkgMngr opens and searches for this app. Nothing is installed until you press Run.';
+      $('open').href = `pkgmngr://add/${id}`;
+      $('repo').href = `https://github.com/${id}`;
+      $('open').hidden = $('repo').hidden = false;
+      location.href = $('open').href;
+    }
+  </script>
+</body>
+</html>

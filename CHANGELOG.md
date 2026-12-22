@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 ### Added
+- PkgMngr is listed on Installed without being added.
+- Releases are a zip holding a `PkgMngr` folder, and self-update unpacks it.
+- Close to tray (on by default), Start with Windows (off by default) and a notification when new updates appear, checked every 6 hours (not yet tried in the window).
+- "Add to PkgMngr" links: a badge developers can put on a release page opens PkgMngr and searches for their repo (on by default, off in Settings; not yet tried from a browser).
 - Pushes to `main` release the next stable version and pushes to `dev` a pre-release, tagged automatically (not yet run on GitHub). Dev builds update to newer dev builds.
 - PkgMngr updates itself: a newer release shows on Updates, on About and in the terminal, and Run replaces the exe where it is (not yet tried against a real release).
 - MIT license.

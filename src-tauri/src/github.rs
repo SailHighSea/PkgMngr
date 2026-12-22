@@ -97,7 +97,7 @@ const UNKNOWN: &str = "not known";
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 4 << 30;
 
-fn system(program: &str) -> Result<Command, String> {
+pub(crate) fn system(program: &str) -> Result<Command, String> {
     let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
     let mut command = Command::new(PathBuf::from(windows).join("System32").join(program));
     command.creation_flags(CREATE_NO_WINDOW);

@@ -35,7 +35,29 @@ This is an early version: several actions are built but not yet tried on a real 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
 
 ### Updates itself
-When a newer release is published, PkgMngr shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the exe, checks its size and SHA-256, and puts it where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
+When a newer release is published, PkgMngr is always on **Installed** (it cannot be uninstalled from there). When a newer one is out it shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the zip, checks its size and SHA-256, and puts the exe inside where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
+
+### "Add to PkgMngr" badge
+Developers can put this in a README or release notes, with their own `owner/repo`:
+
+```markdown
+[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=owner/repo)
+```
+
+It looks like this:
+
+[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=SailHighSea/PkgMngr)
+
+Right-clicking a GitHub row in PkgMngr copies it ready-made. The badge leads to [docs/add](docs/add/index.html), which opens `pkgmngr://add/owner/repo`. PkgMngr comes to the front and searches for the repo; nothing is installed until you tick it and press Run. A warning above the results says a web link opened the search.
+
+Windows learns about these links when PkgMngr starts (an entry under `HKCU\Software\Classes\pkgmngr`; the copy started last takes them). **Settings → Add to PkgMngr → Off** removes it.
+
+The page needs GitHub Pages: repo **Settings → Pages → Deploy from a branch**, `main`, folder `/docs`.
+
+### In the tray
+Closing the window keeps PkgMngr running beside the clock: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
+
+Starting the same exe again shows the window that is already open.
 
 ### Scoop and Chocolatey
 Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
@@ -77,7 +99,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 ![Installed apps in the light theme](docs/screenshots/light.png)
 
 ## Download
-Get `PkgMngr_v<version>.exe` from [Releases](../../releases). It is a single portable file and needs WebView2 (part of Windows 11) and winget.
+Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs WebView2 (part of Windows 11) and winget.
 
 ## Status
 | Feature | State |
@@ -107,6 +129,8 @@ Get `PkgMngr_v<version>.exe` from [Releases](../../releases). It is a single por
 | Settings and ticks carried over to the admin restart | Built; the elevated restart is not yet tried |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
 | PkgMngr updates itself | Built; replacing a running exe is tested, a real update is not (no release is published yet) |
+| Tray, notifications and Start with Windows | Built; not yet tried in the window |
+| "Add to PkgMngr" links | Built; hand-over between copies tested, not yet opened from a browser |
 | Portable apps from GitHub releases | Built; bat installed and uninstalled by a test, a real update and the window not tried |
 
 ## Build
@@ -136,7 +160,7 @@ GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-re
 | `dev` | pre-release: `v0.0.1-dev-1`, `v0.0.1-dev-2`, …; numbering restarts after each stable release |
 | a `v*` tag | that tag |
 
-Pull requests and manual runs only test and build. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.exe` and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
+Pull requests and manual runs only test and build. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
 
 A stable copy is offered stable releases. A dev or test build is offered the newest of both.
 
@@ -165,6 +189,10 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 
 13. Once a release newer than the running copy is published, copy the exe into a `test\` folder and start it: Updates, About and the terminal offer it. Update, press Run, then Restart PkgMngr: About shows the new version.
 
+14. With Pages on, open `https://sailhighsea.github.io/PkgMngr/add/?repo=sharkdp/bat` while PkgMngr is open, then while it is closed: it shows the search for bat both times. Switch the setting off: the link no longer opens it.
+
+15. Close the window: the icon stays by the clock and clicking it brings the window back. With something in Updates, choose Check for updates from the icon while the window is closed: a notification appears once. Turn on Start with Windows, sign out and in: PkgMngr is in the tray with no window. Exit from the icon ends it.
+
 GitHub allows 60 requests an hour without an account; each tracked app, and PkgMngr itself, costs one on every Updates refresh.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
@@ -177,6 +205,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | `ui/` | HTML, CSS and JS; no npm packages |
 | `scripts/env.ps1` | Toolchain environment |
 | `docs/UI-DESIGN.md` | UI rules |
+| `docs/add/` | Web page behind the "Add to PkgMngr" badge |
 | `docs/logo.svg`, `docs/screenshots/` | Logo and pictures used in this README |
 | `docs/mockup-*.html` | Design mockups for output styles, terminal, fetch screen, logo, settings, search and status bar, sample data |
 | `docs/mockup.html`, `docs/mockup-v2.html` | Design mockups with sample data; C is the default, A is in Settings |
