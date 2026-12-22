@@ -216,6 +216,31 @@ fn network_totals_fit_the_usage_column() {
     assert!(!app.contains("↓${bytes(u.received)} ↑"), "side by side they are wider than the graphs");
 }
 
+// A wide facts column wraps the graphs under the logo.
+#[test]
+fn an_update_notice_does_not_widen_the_facts() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("fact('', own.detail, 'ok'), fact('', 'ready: restart', 'ok')"));
+    assert!(app.contains("fact('', own.detail, 'flag'), fact('', 'available', 'flag')"));
+    assert!(include_str!("../../ui/style.css").contains(".fetch-facts { max-width: 24ch; }"));
+}
+
+#[test]
+fn every_usage_row_is_level_with_a_fact_row() {
+    assert!(!include_str!("../../ui/app.js").contains("'─'.repeat"), "no divider under the user name");
+    let style = include_str!("../../ui/style.css");
+    assert!(style.contains(".meter { display: none; width: 16ch; white-space: nowrap; }"), "the facts' line height");
+    assert!(style.contains(".meter .gauge { display: flex; justify-content: space-between; }"), "nothing between rows");
+}
+
+#[test]
+fn no_leftover_starts_ticked_and_removal_names_the_path() {
+    let app = include_str!("../../ui/app.js");
+    assert!(!app.contains("l.sure ?"), "nothing starts ticked");
+    assert!(app.contains("({ index, path: found.items[index].path })"));
+    assert!(include_str!("../../ui/cleanup.js").contains("({ index, path: cleanup.items[index].path })"));
+}
+
 #[test]
 fn leftovers_name_every_uninstalled_app() {
     let app = include_str!("../../ui/app.js");

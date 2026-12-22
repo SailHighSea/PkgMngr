@@ -48,12 +48,16 @@ pub fn explorer() -> Result<Command, String> {
     Ok(Command::new(windows_dir()?.join("explorer.exe")))
 }
 
-/// The full path, so a `winget.exe` placed next to this portable app is never run instead.
-pub fn winget_path() -> PathBuf {
-    dir("LOCALAPPDATA")
-        .map(|d| d.join(r"Microsoft\WindowsApps\winget.exe"))
-        .filter(|path| path.exists())
-        .unwrap_or_else(|| "winget".into())
+/// Only ever the full path: given a bare name, Windows looks beside this portable app first,
+/// and would run a `winget.exe` dropped there. `None` when the user has no winget.
+pub fn winget_path() -> Option<PathBuf> {
+    winget_in(&dir("LOCALAPPDATA")?)
+}
+
+fn winget_in(local: &Path) -> Option<PathBuf> {
+    let path = local.join(r"Microsoft\WindowsApps\winget.exe");
+    // The entry itself is looked at: an app execution alias cannot be followed like a file.
+    path.symlink_metadata().is_ok().then_some(path)
 }
 
 fn powershell() -> Option<PathBuf> {
@@ -86,7 +90,7 @@ fn on_path(file: &str) -> Option<PathBuf> {
 /// their standard locations.
 pub fn launch(tool: Tool) -> Option<Launch> {
     match tool {
-        Tool::Winget => Some(Launch { program: winget_path(), prefix: Vec::new() }),
+        Tool::Winget => Some(Launch { program: winget_path()?, prefix: Vec::new() }),
         Tool::Choco => {
             let root = dir("ChocolateyInstall").or_else(|| Some(dir("ProgramData")?.join("chocolatey")))?;
             let program = root.join(r"bin\choco.exe");
@@ -206,6 +210,10 @@ pub fn list(query: &Query) -> Listing {
         })
         .collect();
     let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
+    // Said, so that a list without it is not taken for the whole of this computer.
+    if winget_path().is_none() {
+        listing.errors.push("winget was not found. It comes with App Installer from the Microsoft Store.".into());
+    }
     for worker in workers {
         match worker.join() {
             Ok(Ok(packages)) => listing.packages.extend(packages),
@@ -227,6 +235,17 @@ mod tests {
         assert_eq!(find(vec![windows.clone()], None), Some(windows.join("cmd.exe")));
         assert_eq!(find(vec![windows.clone()], Some(&windows)), None);
         assert_eq!(find(vec![PathBuf::from("."), PathBuf::from(r"C:\x\Microsoft\WindowsApps")], None), None);
+    }
+
+    #[test]
+    fn winget_is_never_looked_up_by_its_bare_name() {
+        let local = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\test\no-winget");
+        assert_eq!(winget_in(&local), None);
+        let apps = local.join(r"..\with-winget\Microsoft\WindowsApps");
+        std::fs::create_dir_all(&apps).unwrap();
+        std::fs::write(apps.join("winget.exe"), "").unwrap();
+        let found = winget_in(&local.join(r"..\with-winget")).unwrap();
+        assert!(found.is_absolute() && found.ends_with("winget.exe"));
     }
 
     /// Read-only look at what the real tools answer: `cargo test -p pkgmngr probe -- --ignored --nocapture`.

@@ -34,6 +34,9 @@ struct Tracked {
     /// Shortcuts PkgMngr made, removed with the app.
     #[serde(default)]
     links: Vec<PathBuf>,
+    /// What the release put there, so an update can take out what the next one dropped.
+    #[serde(default)]
+    files: Vec<String>,
 }
 
 /// What was chosen for a new install.
@@ -343,7 +346,7 @@ pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<(), String> {
         return Err(format!("{id} is already tracked."));
     }
     may_track(dir, data)?;
-    apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new() });
+    apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
     save(data, &apps)
 }
 
@@ -399,7 +402,7 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     let before = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
     // Choices count only the first time; an app already here stays where it is.
     let new = new.filter(|_| before.is_none() && !dir.exists());
-    let mut entry = before.unwrap_or(Tracked { id: id.into(), tag: String::new(), dir: None, owned: false, links: Vec::new() });
+    let mut entry = before.unwrap_or(Tracked { id: id.into(), tag: String::new(), dir: None, owned: false, links: Vec::new(), files: Vec::new() });
     if let Some(options) = new {
         check(data, id, options)?;
         let chosen = PathBuf::from(&options.dir);
@@ -424,9 +427,12 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
         }
         overlay(&dir, &backup).map_err(|e| format!("Not backed up, so not updated: {e}"))?;
     }
-    let mut notes = place(file, &dir, work)?;
+    let (mut notes, files) = place(file, &dir, work, &entry.files)?;
+    entry.files = files;
     if let Some(options) = new {
-        finish(&dir, id, options, &mut entry.links, &mut notes);
+        if let Some((from, to)) = finish(&dir, id, options, &mut entry.links, &mut notes) {
+            entry.files.iter_mut().filter(|f| **f == from).for_each(|f| f.clone_from(&to));
+        }
     }
     entry.tag = tag.into();
     apps.push(entry);
@@ -492,10 +498,51 @@ fn overlay(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The files under `dir`, as paths from `root`.
+fn files_under(root: &Path, dir: &Path, found: &mut Vec<String>) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            files_under(root, &entry.path(), found)?;
+        } else if let Ok(relative) = entry.path().strip_prefix(root) {
+            found.push(relative.to_string_lossy().into_owned());
+        }
+    }
+    Ok(())
+}
+
+/// Takes out of `ready` what the last release put there and this one no longer has, so an
+/// old library or plugin does not stay beside the newer program. Programs directly in the
+/// folder stay, as a shortcut may start one.
+fn remove_dropped(ready: &Path, before: &[String], now: &[String]) -> std::io::Result<()> {
+    use std::path::Component;
+    let now: std::collections::HashSet<String> = now.iter().map(|f| f.to_lowercase()).collect();
+    for name in before.iter().filter(|f| !now.contains(&f.to_lowercase())) {
+        let relative = Path::new(name);
+        // The list is read from a file: only a path that stays inside the folder is used.
+        if !relative.components().all(|c| matches!(c, Component::Normal(_))) {
+            continue;
+        }
+        let program = relative.components().count() == 1 && name.to_ascii_lowercase().ends_with(".exe");
+        let file = ready.join(relative);
+        if program || !file.is_file() {
+            continue;
+        }
+        fs::remove_file(&file)?;
+        // And the folders that held nothing else.
+        for folder in file.ancestors().skip(1).take_while(|f| *f != ready) {
+            if fs::remove_dir(folder).is_err() {
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Puts the downloaded file into `dir`, unpacked if it is an archive. An update goes over a
 /// copy of the old folder, so settings the app keeps there stay, and the old folder is only
 /// replaced once the new one is complete.
-fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
+fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec<String>, Vec<String>), String> {
     let io = |e: std::io::Error| e.to_string();
     let new = work.join("unpacked");
     fs::create_dir_all(&new).map_err(io)?;
@@ -517,9 +564,12 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         _ => new.clone(),
     };
     let notes = if dir.exists() { keep_names(&root, dir).map_err(io)? } else { Vec::new() };
+    let mut files = Vec::new();
+    files_under(&root, &root, &mut files).map_err(io)?;
     let ready = work.join("ready");
     if dir.exists() {
         overlay(dir, &ready).map_err(io)?;
+        remove_dropped(&ready, before, &files).map_err(io)?;
     }
     overlay(&root, &ready).map_err(io)?;
     let old = work.join("old");
@@ -533,7 +583,7 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         let _ = fs::rename(&old, dir);
         e.to_string()
     })?;
-    Ok(notes)
+    Ok((notes, files))
 }
 
 /// The program an installed app is started by: the only one, else the one named like the
@@ -561,15 +611,19 @@ pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
 }
 
 /// Gives the program of a new install its chosen name and makes the shortcuts. The app is
-/// installed by now, so what fails here is only reported.
-fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, notes: &mut Vec<String>) {
+/// installed by now, so what fails here is only reported. Returns the rename, if one was made.
+fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, notes: &mut Vec<String>) -> Option<(String, String)> {
     let Some(mut main) = main_name(dir, id) else {
         notes.push("Could not tell which file is the program, so it was not renamed and has no shortcut.".into());
-        return;
+        return None;
     };
+    let mut renamed = None;
     if !options.exe.is_empty() && options.exe != main {
         match fs::rename(dir.join(&main), dir.join(&options.exe)) {
-            Ok(()) => main = options.exe.clone(),
+            Ok(()) => {
+                renamed = Some((main, options.exe.clone()));
+                main = options.exe.clone();
+            }
             Err(e) => notes.push(format!("{main} was not renamed: {e}")),
         }
     }
@@ -591,6 +645,20 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
                 notes.push(format!("Added to the {title}."));
             }
             Err(error) => notes.push(error),
+        }
+    }
+    renamed
+}
+
+/// Removes work folders that a crash left behind. One still holding the folder that was
+/// being replaced is kept: it may be the only whole copy of that app.
+fn clear_old_work(beside: &Path) {
+    for entry in fs::read_dir(beside).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ours = name.strip_prefix(".pkgmngr-work-").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        // A link is left alone: the type is the entry's own, not its target's.
+        if ours && entry.file_type().is_ok_and(|t| t.is_dir()) && !entry.path().join("old").exists() {
+            let _ = fs::remove_dir_all(entry.path());
         }
     }
 }
@@ -630,6 +698,10 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
     let dir = new.map_or(dir, |options| PathBuf::from(&options.dir));
     // The new folder is moved into place, which only works on the same drive.
     let beside = dir.parent().ok_or("unusable folder")?;
+    if !file_name_ok(&asset.name) {
+        return Err(format!("The release's file name cannot be used: {:?}", asset.name));
+    }
+    clear_old_work(beside);
     let work = beside.join(format!(".pkgmngr-work-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
@@ -676,14 +748,14 @@ mod tests {
     fn an_update_keeps_the_apps_own_files() {
         let root = fresh("update");
         let dir = root.join(r"apps\owner_tool");
-        place(&zip(&root, "1"), &dir, &root.join("w1")).unwrap();
+        place(&zip(&root, "1"), &dir, &root.join("w1"), &[]).unwrap();
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "1", "the version folder is left out");
         fs::write(dir.join("settings.ini"), "mine").unwrap();
-        place(&zip(&root, "2"), &dir, &root.join("w2")).unwrap();
+        place(&zip(&root, "2"), &dir, &root.join("w2"), &[]).unwrap();
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "2");
         assert_eq!(fs::read_to_string(dir.join("settings.ini")).unwrap(), "mine");
         fs::write(root.join("broken.zip"), "not a zip").unwrap();
-        assert!(place(&root.join("broken.zip"), &dir, &root.join("w3")).is_err());
+        assert!(place(&root.join("broken.zip"), &dir, &root.join("w3"), &[]).is_err());
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "2");
     }
 
@@ -701,18 +773,18 @@ mod tests {
             fs::create_dir_all(&dir).unwrap();
             fs::write(dir.join(yours), "old").unwrap();
             fs::write(dir.join("unins000.exe"), "keep").unwrap();
-            let notes = place(&exe("tool-2.0.exe", "new"), &dir, &root.join(format!("w{number}"))).unwrap();
+            let notes = place(&exe("tool-2.0.exe", "new"), &dir, &root.join(format!("w{number}")), &[]).unwrap();
             assert_eq!(read(dir.join(yours)), "new");
             assert!(!dir.join("tool-2.0.exe").exists());
             assert_eq!(read(dir.join("unins000.exe")), "keep");
-            assert_eq!(notes.len(), 1);
+            assert_eq!(notes.0.len(), 1);
         }
         // Two programs and neither alike: nothing of the user's is written over.
         let dir = root.join("unsure");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("a.exe"), "a").unwrap();
         fs::write(dir.join("b.exe"), "b").unwrap();
-        place(&exe("tool-2.0.exe", "new"), &dir, &root.join("w9")).unwrap();
+        place(&exe("tool-2.0.exe", "new"), &dir, &root.join("w9"), &[]).unwrap();
         assert_eq!((read(dir.join("a.exe")), read(dir.join("b.exe")), read(dir.join("tool-2.0.exe"))), ("a".into(), "b".into(), "new".into()));
     }
 
@@ -790,6 +862,36 @@ mod tests {
         }
         assert!(may_track(Path::new(r"C:\"), &data).is_err());
         assert!(may_track(data.parent().unwrap(), &data).is_err(), "holds the app's data");
+    }
+
+    #[test]
+    fn an_update_drops_what_the_new_release_no_longer_has() {
+        let root = fresh("dropped");
+        let dir = root.join("app");
+        for file in [r"plugins\old.dll", "old.dll", "kept.dll", "old.exe", "settings.ini"] {
+            fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+            fs::write(dir.join(file), "x").unwrap();
+        }
+        fs::write(root.join("outside.txt"), "x").unwrap();
+        let before = [r"plugins\old.dll", "OLD.dll", "kept.dll", "old.exe", r"..\outside.txt"].map(String::from);
+        let now = ["kept.dll"].map(String::from);
+        remove_dropped(&dir, &before, &now).unwrap();
+        assert!(!dir.join("plugins").exists() && !dir.join("old.dll").exists());
+        assert!(dir.join("kept.dll").exists() && dir.join("settings.ini").exists(), "the user's own stay");
+        assert!(dir.join("old.exe").exists(), "a shortcut may start it");
+        assert!(root.join("outside.txt").exists());
+    }
+
+    #[test]
+    fn old_work_folders_are_cleared() {
+        let root = fresh("work");
+        for folder in [r".pkgmngr-work-1\unpacked", r".pkgmngr-work-2\old", r".pkgmngr-work-mine", "Tool"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        clear_old_work(&root);
+        assert!(!root.join(".pkgmngr-work-1").exists());
+        assert!(root.join(".pkgmngr-work-2").exists(), "holds a replaced app");
+        assert!(root.join(".pkgmngr-work-mine").exists() && root.join("Tool").exists());
     }
 
     #[test]

@@ -27,7 +27,7 @@ This is an early version: several actions are built but not yet tried on a real 
 ### Portable apps from GitHub releases
 - Search `owner/repo` or a github.com address, then choose the folder, names, and Start menu and desktop shortcuts.
 - The Windows 64-bit portable file is picked, and its size and SHA-256 (when GitHub gives one) are checked.
-- Updates keep your settings and file names, so shortcuts still work.
+- Updates keep your settings and file names, so shortcuts still work. Files an earlier release shipped and the new one dropped are removed; programs are not.
 - Follow stable releases or pre-releases, app by app.
 - Track a portable app folder you already have. It is backed up before every update.
 - "Find the repo for a folder" suggests repositories from the program's name.
@@ -60,7 +60,7 @@ If an app you are about to update is open, the terminal asks first: **Close, upd
 ### In the tray
 The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it closes its window to free memory and builds it again when opened: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
 
-Starting the same exe again shows the window that is already open.
+Only one PkgMngr runs at a time. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
 
 ### Scoop and Chocolatey
 Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
@@ -134,6 +134,7 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
 | PkgMngr updates itself | Built; replacing a running exe is tested, a real update is not (no release is published yet) |
 | Tray, notifications and Start with Windows | Built; not yet tried in the window |
+| One copy at a time | Built; the lock is tested, the administrator message is not yet tried |
 | "Add to PkgMngr" links | Built; hand-over between copies tested, not yet opened from a browser |
 | Portable apps from GitHub releases | Built; bat installed and uninstalled by a test, a real update and the window not tried |
 
@@ -196,6 +197,8 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 14. With Pages on, open `https://sailhighsea.github.io/PkgMngr/add/?repo=sharkdp/bat` while PkgMngr is open, then while it is closed: it shows the search for bat both times. Switch the setting off: the link no longer opens it.
 
 15. Close the window: the icon stays by the clock and clicking it brings the window back. With something in Updates, choose Check for updates from the icon while the window is closed: a notification appears once. Turn on Start with Windows, sign out and in: PkgMngr is in the tray with no window. Exit from the icon ends it.
+
+16. With PkgMngr open (or in the tray), start it again, also from another folder: the first window comes to the front and no second one opens.
 
 GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 

@@ -257,7 +257,7 @@ mod tests {
     #[ignore]
     fn probe_winget() {
         let args = ["search", "--query", "vscode", "--disable-interactivity"].map(String::from);
-        let code = stream(&crate::tools::winget_path(), &args, &AtomicBool::new(false), |text| {
+        let code = stream(&crate::tools::winget_path().unwrap(), &args, &AtomicBool::new(false), |text| {
             println!("---- screen ----\n{text}");
         });
         println!("exit {code:?}");

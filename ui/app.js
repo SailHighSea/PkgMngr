@@ -64,7 +64,7 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
       { app: args.apps[0].name, kind: 'folder', path: 'C:\\Users\\user\\AppData\\Roaming\\Sample Editor', size: 2097152, sure: false, note: 'your settings and data', admin: false },
     ] };
   }
-  if (command === 'remove_leftovers') return args.picks.map((i) => [i, null]);
+  if (command === 'remove_leftovers') return args.picks.map(({ index }) => [index, null]);
   if (command === 'is_admin') return false;
   if (command === 'app_icons') return {};
   if (command === 'scan_cleanup') return [
@@ -74,7 +74,7 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
     { app: 'Sample Player', kind: 'folder', path: 'C:\\Users\\user\\AppData\\Local\\SamplePlayer', size: 73400320, sure: true, note: '', admin: false },
     { app: 'Sample Player', kind: 'registry', path: 'HKCU\\Software\\SamplePlayer', size: null, sure: true, note: '', admin: false },
   ];
-  if (command === 'clean_leftovers') return args.picks.map((i) => [i, i === 0 ? 'Demo: not removed, it needs admin.' : null]);
+  if (command === 'clean_leftovers') return args.picks.map(({ index }) => [index, index === 0 ? 'Demo: not removed, it needs admin.' : null]);
   if (command === 'open_cleanup') return null;
   if (command === 'data_info') return { path: 'D:\\Apps\\PkgMngr\\PkgMngrData', settings_bytes: 800, backups: 2, registry_files: 1, logos: 14, logo_bytes: 2400000 };
   if (command === 'open_data_folder') return null;
@@ -664,12 +664,12 @@ function fetchScreen() {
   return [
     el('div', { className: 'fetch' },
       el('div', { className: 'fetch-logo' }, el('pre', { className: 'fetch-art', textContent: LOGO, ariaLabel: 'PkgMngr' }), el('pre', { className: 'fetch-art parcel', textContent: PARCEL, ariaHidden: 'true' })),
-      el('div', {},
+      el('div', { className: 'fetch-facts' },
         line(span('verb bold', system.user), '@', span('verb bold', system.host)),
-        line(span('dim', '─'.repeat(20))),
         fact('PkgMngr', facts.version || '–'),
-        ...(own.state === 'available' ? [fact('', `${own.detail} available`, 'flag')] : []),
-        ...(own.state === 'updated' ? [fact('', `${own.detail} ready: restart`, 'ok')] : []),
+        // Two lines: on one they widen this column and push the graphs under the logo.
+        ...(own.state === 'available' ? [fact('', own.detail, 'flag'), fact('', 'available', 'flag')] : []),
+        ...(own.state === 'updated' ? [fact('', own.detail, 'ok'), fact('', 'ready: restart', 'ok')] : []),
         fact('OS', system.os),
         ...sourceNames().map((name) => fact(name, versionText(name))),
         fact('Packages', `${c.installed} installed`),
@@ -1044,7 +1044,7 @@ let left = null;
 async function findLeftovers(apps) {
   try {
     const found = await invoke('find_leftovers', { apps });
-    showLeftovers({ ...found, apps: apps.map((a) => a.name), ticked: new Set(found.items.flatMap((l, i) => (l.sure ? [i] : []))), results: new Map(), busy: false });
+    showLeftovers({ ...found, apps: apps.map((a) => a.name), ticked: new Set(), results: new Map(), busy: false }); // nothing starts ticked
   } catch (error) {
     log('fail', `Leftovers could not be searched: ${error}`);
   }
@@ -1112,7 +1112,7 @@ function showLeftovers(found) {
 
 async function removeLeftovers() {
   const found = left;
-  const picks = [...found.ticked].filter((i) => !found.results.has(i) || found.results.get(i));
+  const picks = [...found.ticked].filter((i) => !found.results.has(i) || found.results.get(i)).map((index) => ({ index, path: found.items[index].path }));
   found.busy = true;
   showLeftovers(found);
   try {

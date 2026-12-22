@@ -60,7 +60,7 @@ pub fn logo(id: &str, data: &Path) -> Option<String> {
             return None;
         }
     }
-    let shown = Command::new(winget_path())
+    let shown = Command::new(winget_path()?)
         .args(["show", "--id", id, "--exact", "--source", "winget", "--accept-source-agreements", "--disable-interactivity"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()

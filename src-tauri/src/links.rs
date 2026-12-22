@@ -2,9 +2,7 @@
 //! second copy started by a link hands it to the window already open, through a named pipe.
 
 use std::{
-    collections::hash_map::DefaultHasher,
     fs::{File, OpenOptions},
-    hash::{Hash, Hasher},
     io::{Read, Write},
     os::windows::io::{AsRawHandle, FromRawHandle},
     path::Path,
@@ -78,13 +76,6 @@ pub fn autostart(key: &str, exe: &Path, on: bool) -> Result<(), String> {
     } else {
         Ok(())
     }
-}
-
-/// One pipe for each copy of the exe, so that another build still opens beside it.
-pub fn own_pipe(exe: &Path) -> String {
-    let mut hasher = DefaultHasher::new();
-    exe.to_string_lossy().to_lowercase().hash(&mut hasher);
-    format!("{}-{:x}", pipe_name(), hasher.finish())
 }
 
 /// One pipe for each user.

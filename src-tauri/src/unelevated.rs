@@ -138,7 +138,8 @@ pub fn serve(report: &Path, args: &[String]) -> i32 {
             let _ = fs::rename(&next, report);
         }
     };
-    runner::stream(&tools::winget_path(), args, &AtomicBool::new(false), write).unwrap_or(1)
+    let Some(winget) = tools::winget_path() else { return 1 };
+    runner::stream(&winget, args, &AtomicBool::new(false), write).unwrap_or(1)
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@ mod collections;
 mod data;
 mod github;
 mod icons;
+mod instance;
 mod leftovers;
 mod links;
 mod logos;
@@ -349,19 +350,35 @@ async fn find_leftovers_named(text: String) -> Result<leftovers::Found, String> 
     find_leftovers(vec![leftovers::App { id, name: text.trim().into() }]).await
 }
 
+/// A ticked row. The path says what was ticked, in case a newer search has taken its place.
+#[derive(Deserialize)]
+struct Pick {
+    index: usize,
+    path: String,
+}
+
+/// The rows the picks mean, or nothing at all when the list is no longer the one ticked in.
+fn picked<'a>(found: &'a [leftovers::Leftover], picks: &[Pick]) -> Result<Vec<(usize, &'a leftovers::Leftover)>, String> {
+    picks
+        .iter()
+        .map(|p| found.get(p.index).filter(|l| l.path == p.path).map(|l| (p.index, l)))
+        .collect::<Option<_>>()
+        .ok_or_else(|| "The list has changed, so nothing was removed. Search again.".into())
+}
+
 /// Removes entries of the last search; `None` for each one that went.
 #[tauri::command]
-async fn remove_leftovers(app: AppHandle, picks: Vec<usize>) -> Result<Vec<(usize, Option<String>)>, String> {
+async fn remove_leftovers(app: AppHandle, picks: Vec<Pick>) -> Result<Vec<(usize, Option<String>)>, String> {
     if RUNNING.load(Ordering::SeqCst) {
         return Err("Wait for the commands to finish.".into());
     }
     let backups = data_dir(&app).ok_or("no folder for the backup")?.join("backups");
     tauri::async_runtime::spawn_blocking(move || {
         let found = lock(&LEFTOVERS);
-        picks.iter().filter_map(|&i| Some((i, leftovers::remove(found.get(i)?, &backups).err()))).collect()
+        Ok(picked(&found, &picks)?.into_iter().map(|(i, item)| (i, leftovers::remove(item, &backups).err())).collect())
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?
 }
 
 /// Shows a found folder in Explorer.
@@ -537,17 +554,17 @@ async fn scan_cleanup(app: AppHandle) -> Result<Vec<leftovers::Leftover>, String
 
 /// Removes entries of the last Cleanup scan; `None` for each one that went.
 #[tauri::command]
-async fn clean_leftovers(app: AppHandle, picks: Vec<usize>) -> Result<Vec<(usize, Option<String>)>, String> {
+async fn clean_leftovers(app: AppHandle, picks: Vec<Pick>) -> Result<Vec<(usize, Option<String>)>, String> {
     if RUNNING.load(Ordering::SeqCst) {
         return Err("Wait for the commands to finish.".into());
     }
     let backups = data_dir(&app).ok_or("no folder for the backup")?.join("backups");
     tauri::async_runtime::spawn_blocking(move || {
         let found = lock(&CLEANUP);
-        picks.iter().filter_map(|&i| Some((i, leftovers::remove(found.get(i)?, &backups).err()))).collect()
+        Ok(picked(&found, &picks)?.into_iter().map(|(i, item)| (i, leftovers::remove(item, &backups).err())).collect())
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?
 }
 
 /// Shows a folder the Cleanup scan found.
@@ -1014,24 +1031,28 @@ fn main() {
             std::process::exit(unelevated::serve(std::path::Path::new(report), rest));
         }
     }
-    // Started by a link: the window already open takes it, and this copy is done.
     let link = std::env::args().nth(1).filter(|a| pkgmngr_core::link::is_link(a));
-    if let Some(link) = &link {
-        if links::forward(&links::pipe_name(), link) {
-            return;
-        }
-    }
     let flag = |name: &str| std::env::args().skip(1).any(|a| a == name);
     let hidden = flag("--tray");
     AWAY.store(hidden, Ordering::SeqCst);
-    // This exe may already be in the tray: show that one. Not after a restart, when the
-    // old copy is still closing, nor when started as administrator on purpose.
-    let own = std::env::current_exe().map(|exe| links::own_pipe(&exe)).ok();
-    if link.is_none() && !flag("--restart") && !admin::is_elevated() {
-        if own.as_ref().is_some_and(|pipe| links::forward(pipe, if hidden { "ping" } else { "show" })) {
-            return;
+    // One copy at a time: a second one hands over its link, or has the window shown, and is
+    // done. After a restart the old copy is still closing, so that is waited for.
+    let wait = std::time::Duration::from_secs(if flag("--restart") { 10 } else { 0 });
+    let Some(_instance) = instance::claim_within(&instance::name(), wait) else {
+        let message = link.as_deref().unwrap_or(if hidden { "ping" } else { "show" });
+        // The other copy may still be starting, so it is given a moment to listen.
+        let taken = (0..30).any(|_| {
+            links::forward(&links::pipe_name(), message) || {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                false
+            }
+        });
+        // One run as administrator cannot be reached from a normal one.
+        if !taken && !hidden {
+            instance::say_already_running();
         }
-    }
+        return;
+    };
     *lock(&LINK) = link;
     selfupdate::clean_up();
     // `python -m pip` and npm read files from the folder they are started in, which for a
@@ -1081,21 +1102,16 @@ fn main() {
                 std::thread::sleep(CHECK_EVERY);
                 ensure_window(&checking);
             });
-            if let Some(pipe) = own {
-                let shown = app.clone();
-                std::thread::spawn(move || {
-                    links::listen(&pipe, |text| {
-                        if text == "show" {
-                            open_window(&shown);
-                        }
-                    })
-                });
-            }
+            // What later copies hand over before they leave.
             std::thread::spawn(move || {
-                links::listen(&links::pipe_name(), |link| {
-                    *lock(&LINK) = Some(link);
-                    open_window(&app);
-                    let _ = app.emit("link", ());
+                links::listen(&links::pipe_name(), |text| match text.as_str() {
+                    "ping" => {}
+                    "show" => open_window(&app),
+                    _ => {
+                        *lock(&LINK) = Some(text);
+                        open_window(&app);
+                        let _ = app.emit("link", ());
+                    }
                 })
             });
             Ok(())
@@ -1129,4 +1145,20 @@ fn main() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pick_from_an_older_list_removes_nothing() {
+        let row = |path: &str| leftovers::Leftover { app: "A".into(), kind: "folder", path: path.into(), size: None, sure: false, note: "", admin: false };
+        let found = [row(r"C:\a"), row(r"C:\b")];
+        let pick = |index, path: &str| Pick { index, path: path.into() };
+        assert_eq!(picked(&found, &[pick(1, r"C:\b")]).unwrap()[0].0, 1);
+        // One row that no longer matches refuses the lot.
+        assert!(picked(&found, &[pick(0, r"C:\a"), pick(1, r"C:\gone")]).is_err());
+        assert!(picked(&found, &[pick(2, r"C:\a")]).is_err());
+    }
 }
