@@ -1,0 +1,22 @@
+/* The only place colours are defined. Panels are see-through so the acrylic window shows. */
+:root {
+  color-scheme: dark;
+  --window: rgba(17, 20, 33, .76); --pane: rgba(255, 255, 255, .055); --hover: rgba(255, 255, 255, .085); --picked: rgba(128, 160, 255, .17);
+  --solid: #171b2b; --edge: rgba(255, 255, 255, .11); --text: #eef1f8; --muted: #9ea7bf; --accent: #86a8ff; --accent2: #b79cff; --ink: #0a1020; --new: #63d3bd; --fail-on-window: #ffc27a;
+  --term: rgba(5, 7, 14, .4); --term-text: #e4e8f2; --term-muted: #8a93aa; --term-pane: rgba(255, 255, 255, .08); --term-edge: rgba(255, 255, 255, .16);
+  --term-accent: #86a8ff; --term-accent2: #b79cff; --term-ink: #0a1020; --flag: #c3a9ff; --ok: #63d3bd; --fail: #ffc27a; --thumb: rgba(255, 255, 255, .26);
+
+  --on-tile: #ffffff; --close: #c42b1c; --tile0: #3f6fb5; --tile1: #4b53bc; --tile2: #8a4b9c; --tile3: #2f7d5b; --tile4: #b4442e; --tile5: #96600f; --tile6: #1f6f86; --tile7: #5a6172;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --window: rgba(249, 250, 255, .76); --pane: rgba(255, 255, 255, .65); --hover: rgba(255, 255, 255, .95); --picked: rgba(45, 85, 220, .11);
+  --solid: #edf0f8; --edge: rgba(25, 35, 80, .12); --text: #151a2a; --muted: #525c77; --accent: #2b55d4; --accent2: #7048c9; --ink: #ffffff; --new: #0b6b5a; --fail-on-window: #8a4b00; --thumb: rgba(25, 35, 80, .3);
+  --term: rgba(255, 255, 255, .78); --term-text: #1b2030; --term-muted: #545c72; --term-pane: rgba(25, 35, 80, .06); --term-edge: rgba(25, 35, 80, .14);
+  --term-accent: #2b55d4; --term-accent2: #7048c9; --term-ink: #ffffff; --flag: #6b3fc4; --ok: #0b6b5a; --fail: #8a4b00;
+}
+/* Mica is a faint tint of the wallpaper, so less is painted over it. */
+:root[data-material^="mica"] { --window: rgba(17, 20, 33, .4); }
+:root[data-theme="light"][data-material^="mica"] { --window: rgba(249, 250, 255, .45); }
+/* A page opened in a browser has no backdrop behind it. */
+:root.demo body { background: var(--solid); }

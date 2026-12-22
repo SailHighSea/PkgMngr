@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr collections and backup options</title>
+<style>
+:root { --bg:#14161f; --win:#23262f; --term:#0b0e16; --edge:rgba(255,255,255,.11); --card:rgba(255,255,255,.05); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; --ink:#0a1020; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h1 { font-size:17px; margin:6px auto 0; max-width:1300px; }
+h2 { font-size:14px; margin:10px 0 2px; }
+p { margin:0 0 8px; color:var(--muted); }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(400px,1fr)); gap:16px; max-width:1300px; margin:0 auto; }
+.win { height:390px; border-radius:12px; border:1px solid var(--edge); background:var(--win); padding:12px; overflow:hidden; }
+.term { height:390px; border-radius:12px; border:1px solid var(--edge); background:var(--term); padding:12px 14px; overflow:hidden; font:12px/1.7 "Cascadia Mono",Consolas,monospace; white-space:pre-wrap; }
+.top { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.top b { font-size:15px; }
+.sp { flex:1; }
+.btn { border:1px solid var(--edge); border-radius:8px; padding:4px 11px; background:var(--card); white-space:nowrap; }
+.go { background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); border:0; font-weight:700; }
+.card { border:1px solid var(--edge); border-radius:10px; background:var(--card); padding:10px 12px; margin-bottom:8px; display:flex; align-items:center; gap:10px; }
+.card small { display:block; color:var(--muted); }
+.row { display:flex; align-items:center; gap:9px; padding:4px 6px; border-bottom:1px solid var(--edge); }
+.box { width:14px; height:14px; border:1px solid var(--muted); border-radius:4px; flex:none; }
+.box.on { background:var(--blue); border-color:var(--blue); }
+.tag { font-size:11px; border-radius:6px; padding:0 7px; border:1px solid var(--edge); color:var(--muted); }
+.tag.have { color:var(--teal); } .tag.gone { color:var(--amber); }
+.seg { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--edge); border-radius:9px; }
+.seg span { padding:2px 10px; border-radius:7px; }
+.seg .on { background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); font-weight:600; }
+.cols { display:grid; grid-template-columns:140px 1fr; gap:10px; }
+.side div { padding:6px 8px; border-radius:8px; margin-bottom:3px; }
+.side .on { background:rgba(134,168,255,.18); }
+.m { color:var(--muted); } .bl { color:var(--blue); } .te { color:var(--teal); } .am { color:var(--amber); } .bo { font-weight:700; }
+.chip { display:inline-block; padding:0 10px; border:1px solid var(--edge); border-radius:7px; font-family:"Segoe UI",sans-serif; margin-right:6px; }
+.chip.go { background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); border:0; }
+</style>
+</head>
+<body>
+<h1>1 · The Collections tab</h1>
+<div class="wrap" id="tab"></div>
+<h1 style="margin-top:14px">2 · Back up before reinstalling Windows</h1>
+<div class="wrap" id="backup"></div>
+<h1 style="margin-top:14px">3 · After reinstalling</h1>
+<div class="wrap" id="after"></div>
+<script>
+// Static pictures. The collection is the list given as an example.
+const box = (title, note, cls, body) => `<section><h2>${title}</h2><p>${note}</p><div class="${cls}">${body}</div></section>`;
+const tick = (on) => `<span class="box ${on ? 'on' : ''}"></span>`;
+const row = (name, on, tag = '', cls = '') => `<div class="row">${tick(on)}<span>${name}</span><span class="sp"></span>${tag ? `<span class="tag ${cls}">${tag}</span>` : ''}</div>`;
+const card = (name, note, button = 'Open') => `<div class="card"><span><b>${name}</b><small>${note}</small></span><span class="sp"></span><span class="btn">${button}</span></div>`;
+const head = (title, buttons) => `<div class="top"><b>${title}</b><span class="sp"></span>${buttons}</div>`;
+const apps = [['VC++ Redist 2005–2015+ (x86, x64)', 'install'], ['DirectX', 'install'], ['.NET SDK 6 and 8', 'install'], ['.NET Desktop Runtime 8', 'install'], ['WinRAR', 'install'], ['Mozilla Firefox', 'install'], ['Dev Home', 'remove']];
+const list = apps.map(([n, a]) => row(n, true, a, a === 'remove' ? 'gone' : 'have')).join('');
+
+document.getElementById('tab').innerHTML =
+  box('A · Cards', 'One card per collection; open it to tick and run.', 'win',
+    head('Collections', '<span class="btn">Import</span><span class="btn go">New</span>') +
+    card('Fresh Windows install', '18 to install · 1 to remove') + card('Developer tools', '.NET SDK 6, 8 · 2 more') + card('Runtimes only', 'VC++, DirectX, .NET') + '<p style="margin-top:10px">“New” starts from ticked packages, or from a pasted list of winget commands.</p>') +
+  box('B · Two panes', 'Collections on the left, their apps on the right.', 'win',
+    head('Collections', '<span class="btn">Import</span><span class="btn">Export</span>') +
+    `<div class="cols"><div class="side"><div class="on">Fresh install</div><div>Developer</div><div>Runtimes</div><div class="m">+ New</div></div><div>${list}<div class="top" style="margin-top:10px"><span class="sp"></span><span class="btn go">Run collection</span></div></div></div>`) +
+  box('C · In the terminal', 'Choosing a collection writes its commands; you press Run.', 'term',
+    '<span class="bl bo">Fresh Windows install</span>  <span class="m">19 steps</span>\n\n<span class="m">PS></span> <span class="bl">winget install</span> --id Microsoft.VCRedist.2005.x64 ;\n    <span class="bl">winget install</span> --id Microsoft.VCRedist.2005.x86 ;\n    <span class="m">… 13 more …</span>\n    <span class="bl">winget uninstall</span> --id Microsoft.DevHome ;\n    <span class="bl">winget install</span> --id RARLab.WinRAR ;\n    <span class="bl">winget install</span> --id Mozilla.Firefox\n\n<span class="te">✓ 6 already installed, skipped</span>\n\n<span class="chip go">Run 13</span><span class="chip">Show all</span>');
+
+document.getElementById('backup').innerHTML =
+  box('D · One Backup button', 'Saves both lists to one file.', 'win',
+    head('Back up this PC', '') +
+    card('My apps', '34 apps you added: winget can reinstall 29', 'Review') +
+    card('Windows and maker apps', '61 that came with Windows or the PC', 'Review') +
+    '<p>Saved to <b style="color:var(--text)">PkgMngrData\\backup-2026-12-21.json</b>. Keep a copy off the Windows drive, or it goes with the reinstall.</p><span class="btn go">Back up</span> <span class="btn">Save to another folder…</span>') +
+  box('E · Choose first', 'Untick what you do not want back.', 'win',
+    head('Back up', '<span class="seg"><span class="on">My apps</span><span>System apps</span></span>') +
+    row('Mozilla Firefox', true, 'winget') + row('WinRAR', true, 'winget') + row('PDF-XChange Editor', true, 'winget') + row('Sample Game', false, 'winget') + row('FPS Monitor', true, 'install by hand', 'gone') + row('Vendor CAD plug-in', true, 'install by hand', 'gone') +
+    '<p style="margin-top:8px">Apps winget does not know are listed so you remember them; they cannot be installed for you.</p><span class="btn go">Back up 5</span>');
+
+document.getElementById('after').innerHTML =
+  box('F · Restore page', 'Two steps: put yours back, then clear out the extras.', 'win',
+    head('Restore from backup', '<span class="seg"><span>1 · Install</span><span class="on">2 · Clean up</span></span>') +
+    '<p>On this PC but not in your backup. Nothing is ticked until you tick it.</p>' +
+    row('Clipchamp', false, 'new') + row('Solitaire Collection', false, 'new') + row('Xbox', false, 'new') + row('News', false, 'new') + row('Vendor trial antivirus', false, 'new') + row('Audio driver panel', false, 'needed by hardware', 'gone') +
+    '<p style="margin-top:8px"></p><span class="btn">Tick the usual bloat</span> <span class="btn go">Remove ticked</span>') +
+  box('G · Restore in the terminal', 'The same, as a checklist where the commands run.', 'term',
+    '<span class="bl bo">Backup of 2026-12-21</span>\n\n<span class="am">Not in your backup: 9</span>\n\n[ ] Clipchamp\n[ ] Solitaire Collection\n[ ] Xbox\n[ ] News\n[ ] Vendor trial antivirus\n[ ] Audio driver panel  <span class="am">needed by hardware</span>\n\n<span class="chip">Tick the usual bloat</span><span class="chip go">Remove 0</span>\n\n<span class="m">Missing from this PC: 29 apps</span>\n<span class="chip go">Install 29</span>');
+</script>
+</body>
+</html>

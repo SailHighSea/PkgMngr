@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr status bar mockups (sample data)</title>
+<style>
+:root { --bg: #edf0f8; --bar: #f8f9fd; --pill: #fff; --edge: rgba(25,35,80,.12); --text: #151a2a; --muted: #525c77; --accent: #2b55d4; --accent2: #7048c9; --ink: #fff; --ok: #0b6b5a; --warn: #8a4b00; }
+:root[data-theme="dark"] { --bg: #171b2b; --bar: #1b2032; --pill: #252b41; --edge: rgba(255,255,255,.11); --text: #eef1f8; --muted: #9ea7bf; --accent: #86a8ff; --accent2: #b79cff; --ink: #0a1020; --ok: #63d3bd; --warn: #ffc27a; }
+body { margin: 0; padding: 20px; font: 13px "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+h2 { font-size: 14px; margin: 26px 0 4px; }
+p { margin: 0 0 8px; color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; }
+.toggle { min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: var(--pill); }
+.bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: var(--bar); border: 1px solid var(--edge); border-radius: 10px; white-space: nowrap; overflow: hidden; font-size: 12px; color: var(--muted); }
+.grow { flex: 1; }
+.pill { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--pill); }
+.pill b { color: var(--text); font-weight: 600; }
+.mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.up { color: var(--ink); border: 0; background: linear-gradient(135deg, var(--accent), var(--accent2)); font-weight: 600; }
+
+/* B */
+.b { height: 46px; position: relative; }
+.sources { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; }
+.sources:hover { background: var(--pill); }
+.dots { display: flex; gap: 3px; }
+.pop { margin: 6px 0 0 auto; width: 220px; padding: 8px 12px; background: var(--pill); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+.pop div { display: flex; justify-content: space-between; padding: 4px 0; }
+
+/* C */
+.c { padding: 0; gap: 0; height: 30px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; }
+.seg { display: flex; align-items: center; height: 100%; padding: 0 14px; border-right: 1px solid var(--edge); gap: 6px; }
+.seg i { font-style: normal; color: var(--accent); }
+.seg.ready { background: var(--ok); color: var(--bar); font-weight: 700; }
+.seg.upd { color: var(--warn); }
+.seg.last { border: 0; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); font-weight: 700; }
+</style>
+
+<button class="toggle" onclick="const r=document.documentElement; r.dataset.theme=r.dataset.theme==='light'?'dark':'light'">Switch light / dark</button>
+
+<h2>A · Pills (recommended)</h2>
+<p>Every source visible at a glance. The updates pill stands out and can open Updates.</p>
+<div class="bar">
+  <span class="pill"><span class="dot"></span><b>Ready</b></span>
+  <span>163 installed</span>
+  <span class="pill up">6 updates</span>
+  <span class="grow"></span>
+  <span class="pill">winget <span class="mono">1.30.320</span></span>
+  <span class="pill">choco <span class="mono">2.8.0</span></span>
+  <span class="pill">pip <span class="mono">26.3</span></span>
+  <span class="pill">cargo <span class="mono">1.100.1</span></span>
+  <span class="pill">Standard user</span>
+  <span class="mono">v0.0.1</span>
+</div>
+
+<h2>B · Quiet, with a sources menu</h2>
+<p>Cleanest. Versions appear when you press "4 sources" (shown open). The bar is taller so the button is easy to hit.</p>
+<div class="bar b">
+  <span class="dot"></span><b>Ready</b>
+  <span>· 163 installed · <b style="color:var(--accent)">6 updates</b></span>
+  <span class="grow"></span>
+  <button class="sources"><span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>4 sources ▾</button>
+  <span>Standard user</span>
+  <span class="mono">v0.0.1</span>
+</div>
+<div class="pop">
+  <div><span>winget</span><span class="mono">1.30.320</span></div>
+  <div><span>Chocolatey</span><span class="mono">2.8.0</span></div>
+  <div><span>pip</span><span class="mono">26.3</span></div>
+  <div><span>cargo</span><span class="mono">1.100.1</span></div>
+</div>
+
+<h2>C · Terminal segments</h2>
+<p>Matches the terminal panel's look. Densest of the three.</p>
+<div class="bar c">
+  <span class="seg ready">READY</span>
+  <span class="seg">163 installed</span>
+  <span class="seg upd">↑ 6 updates</span>
+  <span class="grow"></span>
+  <span class="seg"><i>winget</i>1.30.320</span>
+  <span class="seg"><i>choco</i>2.8.0</span>
+  <span class="seg"><i>pip</i>26.3</span>
+  <span class="seg"><i>cargo</i>1.100.1</span>
+  <span class="seg">user</span>
+  <span class="seg last">0.0.1</span>
+</div>
+</html>

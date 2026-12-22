@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PkgMngr</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="brand"><span class="logo" title="PkgMngr"><svg viewBox="-2 -4 64 64" aria-hidden="true"><defs><linearGradient id="brand" x1="0" y1="0" x2="0" y2="1"><stop class="from" offset="0"/><stop class="to" offset="1"/></linearGradient></defs><path fill="url(#brand)" d="M0 0h56v4h-56zM0 4h32v4h-32zM40 4h20v4h-20zM0 8h32v4h-32zM40 8h20v4h-20zM0 12h32v4h-32zM40 12h20v4h-20zM0 16h32v4h-32zM40 16h20v4h-20zM0 20h32v4h-32zM40 20h20v4h-20zM0 28h6v4h-6zM20 28h16v4h-16zM54 28h6v4h-6zM0 32h6v4h-6zM54 32h6v4h-6zM0 36h6v4h-6zM54 36h6v4h-6zM0 40h6v4h-6zM54 40h6v4h-6zM0 44h6v4h-6zM54 44h6v4h-6zM0 48h6v4h-6zM54 48h6v4h-6zM0 52h60v4h-60z"/></svg></span><span class="label">PkgMngr</span><span id="admin-mark" class="admin-mark" title="Running as administrator" role="img" aria-label="Running as administrator" hidden></span></div>
+    <div class="grow" data-tauri-drag-region></div>
+    <div class="window-controls">
+      <button id="minimize" title="Minimise" aria-label="Minimise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button id="maximize" title="Maximise or restore" aria-label="Maximise or restore"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+      <button id="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="app">
+  <aside class="rail">
+    <nav class="tabs" role="tablist"></nav>
+    <div class="foot">
+      <button id="admin" title="Restart as admin" aria-label="Restart as admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/></svg><span class="label">Restart as admin</span></button>
+    </div>
+  </aside>
+  <div class="work">
+    <div class="main">
+      <header>
+        <div class="heading"><h1></h1><div id="status" role="status"></div></div>
+        <button id="action"></button>
+        <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input class="search" type="search" aria-label="Search packages"></label>
+      </header>
+      <div id="sources"></div>
+      <main class="list"></main>
+    </div>
+    <div class="split" role="separator" aria-label="Resize terminal"></div>
+    <section class="term">
+      <div class="termbar">
+        <span class="title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg><span id="count"></span></span>
+        <span class="tools">
+          <button id="clear" class="icon" title="Clear" aria-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 14.5 9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H9l-4.5-4.5ZM9 10l6 6M12 19h8"/></svg></button>
+          <button id="copy" class="icon" title="Copy" aria-label="Copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.500V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v5.500a3 3 0 0 0 3 3h1.500"/></svg></button>
+        </span>
+        <button id="run" class="primary"></button>
+      </div>
+      <div class="output"><div id="idle" class="idle"></div><div id="command"></div><div id="jobs" class="jobs"></div><div id="sample"></div><div id="log"></div><div id="leftovers" class="leftovers"></div></div>
+      <div id="total" class="total" hidden></div>
+    </section>
+  </div>
+  </div>
+  <footer class="statusbar">
+    <span id="activity"></span>
+    <span id="installed-total"></span>
+    <span id="updates-total"></span>
+    <span class="grow"></span>
+    <span id="versions"></span>
+    <span id="elevated"></span>
+    <span id="version" title="PkgMngr version"></span>
+  </footer>
+  <script src="motion.js"></script>
+  <script src="collections.js"></script>
+  <script src="cleanup.js"></script>
+  <script src="menu.js"></script>
+  <script src="tip.js"></script>
+  <script src="scroll.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

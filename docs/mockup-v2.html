@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr mockups</title>
+<style>
+:root {
+  --wall: radial-gradient(900px 600px at 10% 0, #3b47b8 0, transparent 60%), radial-gradient(800px 600px at 95% 25%, #0b7480 0, transparent 60%), radial-gradient(900px 700px at 55% 110%, #6d2f92 0, transparent 60%), #0b0e1a;
+  --glass: rgba(17,20,33,.74); --pane: rgba(255,255,255,.055); --hover: rgba(255,255,255,.085); --picked: rgba(128,160,255,.17);
+  --edge: rgba(255,255,255,.11); --text: #eef1f8; --muted: #9ea7bf; --accent: #86a8ff; --accent2: #b79cff; --ink: #0a1020;
+  --term: rgba(5,7,14,.78); --term-text: #e4e8f2; --ok: #63d3bd; --warn: #ffc27a; --shadow: rgba(0,0,0,.45);
+}
+[data-theme="light"] {
+  --wall: radial-gradient(900px 600px at 10% 0, #b5c4ff 0, transparent 60%), radial-gradient(800px 600px at 95% 25%, #aee6e8 0, transparent 60%), radial-gradient(900px 700px at 55% 110%, #e5c4f2 0, transparent 60%), #edf0f8;
+  --glass: rgba(250,251,255,.76); --pane: rgba(255,255,255,.65); --hover: rgba(255,255,255,.95); --picked: rgba(45,85,220,.11);
+  --edge: rgba(25,35,80,.11); --text: #151a2a; --muted: #56607a; --accent: #2b55d4; --accent2: #7048c9; --ink: #fff; --shadow: rgba(30,40,90,.2);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--wall); color: var(--text); font: 14px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); cursor: pointer; }
+button:hover { background: var(--hover); }
+button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--ink); border: 0; font-weight: 600; }
+button.icon { width: 44px; padding: 0; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.picker button[aria-pressed="true"] { background: var(--picked); border-color: var(--accent); }
+.window { flex: 1; min-height: 0; width: min(1180px,100%); margin: 0 auto; display: flex; background: var(--glass); backdrop-filter: blur(40px) saturate(150%); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px var(--shadow); overflow: hidden; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: none; position: relative; color: var(--muted); }
+nav button[aria-selected="true"] { background: var(--picked); color: var(--text); font-weight: 600; }
+.badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+.logo { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--ink); }
+.body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.work { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; }
+.search { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); color: var(--muted); }
+.search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; height: 40px; }
+h2 { margin: 0; font-size: 20px; }
+.sub { color: var(--muted); font-size: 12px; }
+.title { margin-right: auto; }
+.list { flex: 1; min-height: 80px; overflow: auto; padding: 0 12px 10px; }
+.row { display: grid; grid-template-columns: 20px 36px minmax(0,1fr) auto 44px; gap: 12px; align-items: center; min-height: 58px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--picked); }
+.row input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.avatar { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.ver { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.pill { padding: 2px 8px; border-radius: 8px; background: var(--pane); border: 1px solid var(--edge); }
+.new { color: var(--ok); }
+.row button { opacity: 0; border: 0; background: none; }
+.row:hover button, .row button:focus-visible { opacity: 1; }
+.term { display: flex; flex-direction: column; min-height: 0; background: var(--term); color: var(--term-text); border: 1px solid var(--edge); border-radius: 12px; }
+.termbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 0 14px; }
+.termbar span.t { margin-right: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.termbar button { color: #e4e8f2; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); }
+.termbar button.primary { background: linear-gradient(135deg,#86a8ff,#b79cff); color: #0a1020; }
+pre { margin: 0; padding: 8px 14px 12px; overflow: auto; flex: 1; font: 12.5px/1.7 "Cascadia Mono",Consolas,monospace; white-space: pre-wrap; }
+.v { color: #86a8ff; } .f { color: #c3a9ff; } .dim { color: #8a93aa; } .ok { color: #63d3bd; }
+.meter { height: 6px; margin: 0 14px 12px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+.meter i { display: block; width: 54%; height: 100%; background: linear-gradient(90deg,#86a8ff,#b79cff); }
+.list::-webkit-scrollbar, pre::-webkit-scrollbar { width: 9px; }
+.list::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; }
+.list:hover::-webkit-scrollbar-thumb, pre:hover::-webkit-scrollbar-thumb { background: var(--edge); }
+
+/* A: side rail */
+.rail { width: 196px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 10px; border-right: 1px solid var(--edge); }
+.rail nav, .rail .foot { flex-direction: column; }
+.rail nav button, .rail .foot button { justify-content: flex-start; }
+.rail .badge { margin-left: auto; }
+.rail .brand { padding: 0 6px; }
+.foot { display: flex; gap: 6px; margin-top: auto; }
+[data-layout="a"] .term { height: 34%; min-height: 150px; margin: 0 12px 12px; }
+
+/* B: top bar with cards */
+[data-layout="b"] .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--edge); }
+[data-layout="b"] .top .foot { margin: 0 0 0 auto; }
+[data-layout="b"] .list { display: grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr)); gap: 10px; align-content: start; }
+[data-layout="b"] .row { grid-template-columns: 36px minmax(0,1fr) 20px; grid-template-areas: "av name box" "ver ver ver"; border: 1px solid var(--edge); background: var(--pane); padding: 12px; }
+[data-layout="b"] .row.on { background: var(--picked); border-color: var(--accent); }
+[data-layout="b"] .row input { grid-area: box; } [data-layout="b"] .avatar { grid-area: av; } [data-layout="b"] .name { grid-area: name; } [data-layout="b"] .ver { grid-area: ver; }
+[data-layout="b"] .row button { display: none; }
+[data-layout="b"] .term { height: 32%; min-height: 140px; margin: 0 12px 12px; }
+
+/* C: terminal as a side panel */
+[data-layout="c"] .work { flex-direction: row; }
+[data-layout="c"] .main { flex: 1.3; }
+[data-layout="c"] .term { flex: 1; margin: 12px 12px 12px 0; }
+[data-layout="c"] .rail { width: 68px; align-items: center; padding: 14px 8px; }
+[data-layout="c"] .rail .label, [data-layout="c"] .rail .brand span.label { display: none; }
+[data-layout="c"] .rail nav button, [data-layout="c"] .rail .foot button { width: 48px; justify-content: center; padding: 0; }
+[data-layout="c"] .rail .badge { position: absolute; top: 0; right: 0; }
+.main { min-width: 0; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+@media (max-width: 860px) {
+  [data-layout] .rail { width: 68px; align-items: center; padding: 14px 8px; }
+  .rail .label { display: none; }
+  [data-layout="c"] .work { flex-direction: column; }
+  [data-layout="c"] .term { margin: 0 12px 12px; }
+  .row .ver .pill:first-child, .row .ver svg { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="picker"></div>
+<div class="window"></div>
+<script>
+// Sample data only. Nothing here runs a command.
+const ICONS = {
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  installed: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  updates: '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  shield: '<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/>',
+  theme: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
+  term: '<path d="m5 8 4 4-4 4M12 17h7"/>',
+  play: '<path d="M7 5v14l12-7z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const PACKAGES = [
+  ['Windows Terminal','Microsoft.WindowsTerminal','1.25.3131','1.25.3521','#3a3f4b'],
+  ['Microsoft Teams','Microsoft.Teams','26334.1702','26334.1703','#4b53bc'],
+  ['WinRAR','RARLab.WinRAR','7.23','7.30','#8a4b9c'],
+  ['Python Launcher','Python.Launcher','3.15.2','3.15.3','#306998'],
+  ['PDF-XChange Editor','TrackerSoftware.PDF-XChangeEditor','10.8.5','11.1.2','#b4442e'],
+  ['TeraCopy','CodeSector.TeraCopy','4.0','4.0.5','#2f7d5b'],
+  ['CADCraft','ArtCraft.CadCraft','0.21.0','0.22.1','#a66a12'],
+  ['Open CAD Studio','HakanSeven.OpenCADStudio','26.46.0','26.51.0','#1f6f86']
+];
+const LAYOUTS = { a: 'A · Sidebar', b: 'B · Cards', c: 'C · Side terminal' };
+const picked = new Set([0, 3]);
+let layout = 'a';
+
+const nav = () => `<nav>${[['search','Search'],['installed','Installed'],['updates','Updates'],['about','About']]
+  .map(([k,t]) => `<button aria-selected="${k==='updates'}" title="${t}">${icon(k)}<span class="label">${t}</span>${k==='updates'?`<span class="badge">${PACKAGES.length}</span>`:''}</button>`).join('')}</nav>`;
+const brand = `<div class="brand"><span class="logo">${icon('box')}</span><span class="label">PkgMngr</span></div>`;
+const tools = (cls='') => `<div class="foot"><button class="${cls}" title="Restart as admin">${icon('shield')}${cls?'':'<span class="label">Restart as admin</span>'}</button><button class="${cls}" data-act="theme" title="Light or dark">${icon('theme')}${cls?'':'<span class="label">Light / Dark</span>'}</button></div>`;
+const rows = () => PACKAGES.map(([name,id,from,to,colour],i) => `<label class="row ${picked.has(i)?'on':''}">
+  <input type="checkbox" data-i="${i}" ${picked.has(i)?'checked':''}>
+  <span class="avatar" style="background:${colour}">${name[0]}</span>
+  <span class="name"><b>${name}</b><span class="sub">${id} · winget</span></span>
+  <span class="ver"><span class="pill">${from}</span>${icon('arrow')}<span class="pill new">${to}</span></span>
+  <button type="button" class="icon" title="More">${icon('more')}</button></label>`).join('');
+const commands = () => picked.size
+  ? [...picked].map((i) => `<span class="v">winget upgrade</span> <span class="f">--exact --id</span> ${PACKAGES[i][1]}`).join(' <span class="dim">;</span>\n    ')
+  : '<span class="dim">Tick packages to build the command.</span>';
+const terminal = () => `<section class="term"><div class="termbar"><span class="t">${icon('term')}Terminal <span class="badge">${picked.size}</span></span>
+  <button class="icon" data-act="clear" title="Clear">${icon('trash')}</button><button class="icon" title="Copy">${icon('copy')}</button><button class="primary">${icon('play')}Run</button></div>
+  <pre><span class="dim">PS&gt;</span> ${commands()}\n\n<span class="dim">Preview of a running command:</span>\nSuccessfully verified installer hash\n<span class="ok">Starting package install...</span>  54%</pre><div class="meter"><i></i></div></section>`;
+const heading = `<div class="title"><h2>Updates</h2><div class="sub">${PACKAGES.length} available · checked just now</div></div>`;
+const searchBox = `<div class="search">${icon('search')}<input placeholder="Filter packages" aria-label="Filter packages"></div>`;
+const refresh = `<button title="Refresh">${icon('updates')}Refresh</button>`;
+
+function draw() {
+  document.documentElement.dataset.layout = layout;
+  document.querySelector('.picker').innerHTML = Object.entries(LAYOUTS).map(([k,t]) => `<button data-layout-pick="${k}" aria-pressed="${k===layout}">${t}</button>`).join('');
+  const main = `<div class="main"><header>${heading}${searchBox}${refresh}</header><div class="list">${rows()}</div></div>`;
+  document.querySelector('.window').innerHTML = layout === 'b'
+    ? `<div class="body"><div class="top">${brand}${nav()}${tools('icon')}</div><div class="work"><div class="main"><header>${heading}${searchBox}${refresh}</header><div class="list">${rows()}</div></div>${terminal()}</div></div>`
+    : `<aside class="rail">${brand}${nav()}${tools(layout==='c'?'icon':'')}</aside><div class="body"><div class="work">${main}${terminal()}</div></div>`;
+}
+
+document.addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-layout-pick]');
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (pick) { layout = pick.dataset.layoutPick; draw(); }
+  if (act === 'theme') { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark'; }
+  if (act === 'clear') { picked.clear(); draw(); }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.i === undefined) return;
+  const i = Number(e.target.dataset.i);
+  e.target.checked ? picked.add(i) : picked.delete(i);
+  const top = document.querySelector('.list').scrollTop;
+  draw();
+  document.querySelector('.list').scrollTop = top;
+});
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr settings options</title>
+<style>
+:root { --bg:#14161f; --win:#2c2f3a; --card:rgba(255,255,255,.05); --edge:rgba(255,255,255,.1); --text:#e9ecf4; --muted:#9aa2b8; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --ink:#0a1020; --term:#0b0e16; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h2 { font-size:15px; margin:14px 0 2px; }
+p { margin:0 0 8px; color:var(--muted); }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:18px; max-width:1300px; margin:0 auto; }
+.win { height:520px; border-radius:12px; border:1px solid var(--edge); background:var(--win); overflow:hidden; padding:14px; }
+h3 { font-size:17px; margin:0 0 10px; }
+h4 { margin:12px 0 6px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.card { border:1px solid var(--edge); border-radius:10px; background:var(--card); }
+.row { display:flex; align-items:center; gap:10px; padding:8px 11px; }
+.row + .row { border-top:1px solid var(--edge); }
+.ico { width:26px; height:26px; flex:none; border-radius:7px; display:grid; place-items:center; background:rgba(134,168,255,.16); color:var(--blue); font-size:13px; }
+.grow { flex:1; min-width:0; }
+small { display:block; color:var(--muted); font-size:11px; }
+.seg { display:flex; padding:2px; border-radius:8px; background:rgba(0,0,0,.3); }
+.seg span { padding:3px 9px; border-radius:6px; font-size:12px; white-space:nowrap; }
+.seg .on, .go { background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); font-weight:600; }
+.go { padding:3px 11px; border-radius:7px; font-size:12px; }
+.drop { padding:4px 10px; border-radius:7px; border:1px solid var(--edge); font-size:12px; min-width:130px; display:flex; justify-content:space-between; gap:8px; }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--teal); display:inline-block; margin-right:5px; }
+.thumbs { display:flex; gap:8px; }
+.thumb { flex:1; text-align:center; font-size:11px; }
+.thumb i { display:flex; flex-direction:column; justify-content:center; gap:4px; height:50px; padding:8px; margin-bottom:4px; border-radius:8px; border:2px solid var(--edge); background:var(--term); }
+.thumb.on i { border-color:var(--blue); }
+.thumb b { display:block; height:4px; border-radius:2px; background:rgba(255,255,255,.25); }
+.thumb b.a { background:var(--blue); width:55%; }
+.thumb b.c { height:9px; border:1px solid var(--edge); background:var(--card); }
+.split { display:flex; gap:12px; height:450px; }
+.nav { width:104px; flex:none; }
+.nav span { display:block; padding:7px 10px; border-radius:8px; margin-bottom:2px; color:var(--muted); }
+.nav .on { background:rgba(134,168,255,.18); color:var(--text); font-weight:600; }
+.field { margin-bottom:14px; }
+.field small { margin-bottom:5px; }
+.field .seg { display:inline-flex; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="wrap"></div>
+<script>
+// Static pictures with sample data.
+const seg = (items, on) => `<span class="seg">${items.map((t, i) => `<span class="${i === on ? 'on' : ''}">${t}</span>`).join('')}</span>`;
+const row = (icon, title, note, control) => `<div class="row"><span class="ico">${icon}</span><span class="grow">${title}<small>${note}</small></span>${control}</div>`;
+const drop = (value) => `<span class="drop">${value}<span>⌄</span></span>`;
+const box = (title, note, body) => `<section><h2>${title}</h2><p>${note}</p><div class="win">${body}</div></section>`;
+const sources = `<div class="card">${row('w', 'winget', '<span class="dot"></span>1.30.320', '')}${row('s', 'Scoop', 'Not installed', '<span class="go">Install</span>')}${row('c', 'Chocolatey', 'Not installed', '<span class="go">Install</span>')}</div>`;
+const thumbs = (list, on) => `<div class="thumbs">${list.map(([name, art], i) => `<div class="thumb ${i === on ? 'on' : ''}"><i>${art}</i>${name}</div>`).join('')}</div>`;
+const lines = '<b class="a"></b><b></b><b></b>';
+
+document.querySelector('.wrap').innerHTML =
+  box('A · Grouped rows', 'Like Windows 11 Settings: one row per choice, with drop-downs for long lists.',
+    `<h3>Settings</h3><h4>Appearance</h4><div class="card">${row('◐', 'Theme', 'Window colours', seg(['Auto', 'Light', 'Dark'], 2))}${row('▥', 'Layout', 'Where the terminal sits', seg(['Right', 'Below'], 0))}</div>
+    <h4>Terminal</h4><div class="card">${row('›_', 'When empty', 'Idle screen', drop('Fetch screen'))}${row('≡', 'While running', 'How progress looks', drop('Cards'))}${row('⌘', 'Commands', 'Full or shortened', seg(['Full', 'Short'], 0))}</div>
+    <h4>Sources</h4>${sources}`) +
+  box('B · Picture choices', 'Small previews show what each style looks like.',
+    `<h3>Settings</h3><h4>Empty terminal</h4>${thumbs([['Fetch', lines + '<b class="a"></b>'], ['Dashboard', '<b class="c"></b><b class="c"></b>'], ['Login', '<b></b><b></b><b class="a"></b>']], 0)}
+    <h4>While running</h4>${thumbs([['Cards', '<b class="c"></b><b class="c"></b>'], ['Checklist', '<b></b><b></b><b></b><b></b>'], ['Tidy', lines], ['Full', '<b></b><b></b><b></b><b></b><b></b>']], 0)}
+    <h4>Appearance</h4><div class="card">${row('◐', 'Theme', '', seg(['Auto', 'Light', 'Dark'], 2))}${row('▥', 'Layout', '', seg(['Right', 'Below'], 0))}${row('⌘', 'Commands', '', seg(['Full', 'Short'], 0))}</div>
+    <h4>Sources</h4>${sources}`) +
+  box('C · Categories', 'A short menu on the left; each page stays small.',
+    `<h3>Settings</h3><div class="split"><div class="nav"><span class="on">Terminal</span><span>Appearance</span><span>Sources</span><span>About</span></div><div class="grow">
+    <div class="field">Empty terminal<small>Shown when nothing is ticked</small>${seg(['Fetch', 'Dashboard', 'Login'], 0)}</div>
+    <div class="field">While running<small>A sample appears in the terminal</small>${seg(['Cards', 'List', 'Tidy', 'Full'], 0)}</div>
+    <div class="field">Commands<small>Short hides the options; Run is unchanged</small>${seg(['Full', 'Short'], 0)}</div></div></div>`);
+</script>
+</body>
+</html>

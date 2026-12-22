@@ -1,0 +1,62 @@
+# UI design
+
+- The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
+- A status bar at the bottom, in monospace terminal segments divided by `--edge` lines: activity (filled `--new` when Ready), installed count, update count (`--fail-on-window`), then every found source with its version (name in `--accent`), Administrator or Standard user, and the app version on the accent gradient. A narrow window drops the sources and version; a middling one clips the sources first.
+- One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath.
+- Rail: tab icons (Search, Installed, Updates with a count badge, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden.
+- One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
+- Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
+- A progress bar under the terminal follows winget's percentage.
+- Settings are grouped rows (icon, title, note, control): a segmented control for two or three short choices, a drop-down for longer lists. Settings rows use `.setrow`, never the package list's `.row`, and have no hover. In a wide list every segment is 96px, so the groups start in columns. Notes are short enough for one line.
+- Choosing an output or command style in Settings shows a labelled sample in the terminal.
+- A source that is missing has an Install button in Settings (Scoop and Chocolatey only; pip, npm and cargo come with their language). It only puts the command in the terminal.
+- pip, npm and cargo packages show a letter tile (a leading "@" is skipped) and offer no leftover search or restart button. GitHub apps show their program's icon but are otherwise the same; their rows add "Open folder" to the right-click menu, and the terminal shows `github <verb> owner/repo`, which only PkgMngr runs. A GitHub search result has a button beside the source chips to choose an existing folder for it; a second press, showing the folder, confirms. A Stable / Pre-release segmented control appears there for a GitHub repository; installed GitHub rows offer the same in the right-click menu. "Find the repo for a folder…" sits there too; its suggestions are settings-style rows above the results, each with "Use this".
+- Run output has four styles, chosen in Settings: Cards (default), Checklist, Tidy log and Full log. In the first three, clicking a package shows its full output, and the command preview is hidden while running. Messages from the app itself show in every style.
+- The app icon is a parcel drawn from terminal block characters: on black for the exe, without a box inside the window (title bar, About, fetch screen).
+- The terminal starts with an idle screen (it stays while packages are ticked and while commands run, with the command and output below it; only installed sources are listed) showing the fetch screen.
+- Each row has a tick box. The terminal shows one command per tick, joined by `;`, exactly as it will run. Ticks are kept across tabs.
+- Run turns into Stop while commands run. Uninstall needs a second click. A failed package stays ticked.
+- Installed rows have a small trash button at the right edge (red once chosen) in place of the checkbox; it only builds the command, and Run then Confirm starts it.
+- After an uninstall, leftovers are a checklist in the terminal: `[x]` for program folders and registry keys, `[ ]` for data folders; Remove, Keep all; a path opens the folder.
+- The terminal follows the theme (`--term` over the same acrylic): a 40% dark tint, or a 78% white one with darker accent, ok, fail and flag colours. Buttons inside it hover in `--term-pane`.
+- Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a capsule; Run is a rounded solid button, outlined when it has nothing to do.
+- Material (Appearance): Acrylic (default), Mica, Mica Alt. With Mica the window tint is lighter so the wallpaper colour shows.
+- Copy and Clear are confirmed in the status bar for 2.5 seconds (`--new`).
+- Settings rows fill the width of the list.
+- Collections tab: a Collections / Back up / Restore switch; lists beside their apps; every action only fills the terminal. Removal suggestions start unticked and what Windows needs cannot be ticked.
+- When the Installed filter matches nothing, a Find leftovers button takes the source chips' place; its results start unticked.
+- When winget asks for an app restart, the finished job shows a Restart button that takes a second press. A Windows restart is only said, never offered as a button.
+- A running command's progress is a text bar, `[####----] 64%`, filling the line.
+- Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
+- Settings holds Full or Short commands and the theme (Follow Windows, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
+- The window uses Windows acrylic. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
+- Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
+- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.
+- Scroll bars show only while the pointer is over the area.
+- A narrow list hides the old version.
+- Design mockup: `docs/mockup-v2.html`, layout C.
+- A row with no picture on this PC (not installed, or a runtime or add-in) shows the maker's logo when Logos is set to Download (default), otherwise a letter tile; installed entries outside every package manager show the Windows installer icon. Logos are fitted, never stretched, and arrive without moving the list.
+- Motion (`motion.js`): a new tab or new search results rise 8px and fade in over 180ms; a segmented switch glides its highlight over 220ms; buttons shrink slightly while pressed. Redraws of the same view never animate. All of it stops when Windows animations are off.
+- Restore opens on a list of the backups in PkgMngrData (date and app count, newest first); "Choose a file…" reaches ones kept elsewhere, and "All backups" returns to the list.
+- A failed job shows the likely reason under it; its retry button only ticks the package (and restarts as admin when needed), so Run still does the work.
+- About: a centred card (logo, name, version pills), three feature tiles, the data folder (path, Open, Copy, then Settings, Backups and Logos sizes) and short notes with the credits.
+- Restore: the backup on a card, chips (All, Missing, Extra, Bloat, Already here), one list with a button per row, then "Tick the usual bloat" and "Add to terminal". It only fills the terminal, and nothing is removed unless ticked.
+- Inside the window the logo is the glyph alone in the accent gradient (the exe icon keeps its black square). The divider grip shows only on hover, drag or keyboard focus. Pages fill the width up to it.
+- Scrollbars, everywhere: they float over the content and take no room (`ui/scroll.js`), a `--thumb` bar that shows for the area under the pointer and can be dragged. Never `scrollbar-gutter`.
+- Every page ends 12px before the divider. Pages add no right padding of their own.
+- Cleanup tab (eraser icon): a card with the result and Scan, then each app as a heading over its folders and registry keys, then "Remove n". Nothing starts ticked, also after a new scan. A folder path opens in Explorer; a removed row is struck through and a failed one says why under it.
+- Right-click menu: `--solid` panel, 1px `--edge`, 10px corners, 32px entries, highlight `--picked`. "Add to collection" swaps the menu to the list of collections and a name field. Escape or a click outside closes it; arrows move. Text fields keep the system menu.
+- "Select all" and "Unselect all": on Updates beside the source chips, on the three Collections lists in the bottom bar. They act on the rows shown. Installed has none, and Restore never selects hardware software this way.
+- Buttons: the one main action of a page has words (Add to terminal, Back up n, Remove n, Scan); secondary ones are icons with a tooltip and `aria-label`. A confirm step ("Confirm delete") is always in words.
+- Title bar: while running as administrator a shield sits after the app name, in the same colour as "Administrator" in the status bar.
+- Restore, backup list: one card per backup (date, "Latest" on the newest, apps and how many are missing) with open, show file and delete. Delete asks in the row, in words, and sends the file to the Recycle Bin.
+- Right-click on a Cleanup row: Open folder (folders only) and Copy path.
+- Tooltips are drawn by the app (`ui/tip.js`) on the menu surface, never by Windows. Set `title` as usual.
+- Collections: a row of chips across the top holds each collection with its app count, then New and Import. Apps are grouped under folding headings (Not on this PC, To remove, Installed, Already removed); each row has its icon and a remove button. Removing needs no confirm because Undo follows.
+- A popup is a `<dialog class="install">` on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
+- A muted channel pill sits before the version: "stable" or "pre" on GitHub rows, or the word in the version.
+- A usage widget, 16 characters wide like its graphs (CPU, RAM, down, up as block graphs) sits beside the facts and hides when the terminal is narrower than 465px.
+- Cards sit straight on the page, never inside a second bordered box.
+- Every page: title, one line under it, its refresh or scan button on the right.
+- Above a list: filter chips on the left, select all and unselect all on the right. Tabs are only for switching views.
+- A list sits in a card as tall as its rows, scrolling only when it must; the main action follows it.

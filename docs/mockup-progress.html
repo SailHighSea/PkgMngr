@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Progress bar mockups</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0d0f16; color: #e8eaf4; font: 14px/1.6 "Cascadia Mono", Consolas, monospace; }
+  h2 { font: 600 14px "Segoe UI", sans-serif; margin: 0 0 6px; color: #b4bcd2; }
+  section { background: #13151e; border: 1px solid #2a2e40; border-radius: 12px; padding: 12px 16px; margin: 0 auto 14px; max-width: 620px; }
+  .verb { color: #8fa8ff; } .dim { color: #8b90a8; font-size: 12px; } .row { display: flex; justify-content: space-between; gap: 12px; }
+  .blocks { white-space: nowrap; overflow: hidden; letter-spacing: 0; }
+  .fill { background: linear-gradient(90deg, #8fa8ff, #b59cff); -webkit-background-clip: text; color: transparent; }
+  .rest { color: #2f3447; }
+  .cells { display: grid; grid-template-columns: repeat(32, 1fr); gap: 3px; margin: 6px 0; }
+  .cells i { height: 14px; border-radius: 2px; background: #252a3c; } .cells i.on { background: #9ea6ff; }
+  .cells i.on:nth-of-type(21) { background: #e4e6ff; box-shadow: 0 0 8px #9ea6ff; }
+  .glow { height: 3px; border-radius: 3px; background: #252a3c; margin: 10px 0 6px; }
+  .glow b { display: block; width: 64%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8fa8ff, #c59cff); box-shadow: 0 0 10px #a5a0ff; }
+  .pill { position: relative; border: 1px solid #2f3447; border-radius: 10px; overflow: hidden; padding: 8px 12px; }
+  .pill::before { content: ""; position: absolute; inset: 0 36% 0 0; background: linear-gradient(90deg, rgba(143,168,255,.12), rgba(181,156,255,.34)); border-right: 2px solid #b59cff; }
+  .pill > * { position: relative; }
+</style>
+
+<section>
+  <h2>A · Block characters (matches the parcel logo)</h2>
+  <div class="verb">› upgrade Windows Terminal</div>
+  <div class="blocks"><span class="fill">████████████████████████</span><span class="rest">░░░░░░░░░░░░░</span> 64%</div>
+  <div class="dim">hash ok · installing · 0:10</div>
+</section>
+
+<section>
+  <h2>B · Segments, with the leading one lit</h2>
+  <div class="row"><span class="verb">› upgrade Windows Terminal</span><span>64%</span></div>
+  <div class="cells" id="cells"></div>
+  <div class="dim">hash ok · installing · 0:10</div>
+</section>
+
+<section>
+  <h2>C · Thin glowing line</h2>
+  <div class="row"><span class="verb">› upgrade Windows Terminal</span><span>64%</span></div>
+  <div class="glow"><b></b></div>
+  <div class="dim">hash ok · installing · 0:10</div>
+</section>
+
+<section>
+  <h2>D · The whole job fills up</h2>
+  <div class="pill">
+    <div class="row"><span class="verb">› upgrade Windows Terminal</span><span>64%</span></div>
+    <div class="dim">hash ok · installing · 0:10</div>
+  </div>
+</section>
+
+<section>
+  <h2>E · Classic package manager (pacman style)</h2>
+  <div class="verb">› upgrade Windows Terminal</div>
+  <div class="blocks">installing&nbsp;&nbsp;[<span class="fill">##################</span><span class="rest">------------</span>]&nbsp;&nbsp;64%</div>
+  <div class="dim">hash ok · 0:10</div>
+</section>
+
+<h2 style="max-width:620px;margin:28px auto 10px">The bar at the bottom of the terminal (E is used above)</h2>
+
+<section>
+  <h2>F · Total across all packages</h2>
+  <div class="blocks">(2/3) total&nbsp;&nbsp;[<span class="fill">####################</span><span class="rest">----------</span>]&nbsp;&nbsp;66%</div>
+</section>
+
+<section>
+  <h2>G · One block per package</h2>
+  <div class="row"><span><span style="color:#63d6b0">■ Terminal</span>&nbsp;&nbsp;<span class="verb">▣ CADCraft 64%</span>&nbsp;&nbsp;<span class="dim">□ VectorCraft</span></span><span>0:10</span></div>
+</section>
+
+<section>
+  <h2>H · Pac-Man eats the total</h2>
+  <div class="blocks">(2/3) [<span class="dim">------------------</span><span style="color:#f2c94c">C</span><span class="rest">&nbsp;o&nbsp;&nbsp;o&nbsp;&nbsp;o&nbsp;&nbsp;o</span>]&nbsp;&nbsp;66%</div>
+</section>
+
+<section>
+  <h2>I · A line along the edge of the terminal</h2>
+  <div class="dim">last lines of the terminal</div>
+  <div style="margin:10px -16px -12px;height:3px;background:#252a3c"><b style="display:block;width:66%;height:100%;background:linear-gradient(90deg,#8fa8ff,#c59cff)"></b></div>
+</section>
+
+<section>
+  <h2>J · No bottom bar</h2>
+  <div class="dim">Each command already has its own bar, and the header says "Running 0:10 · 1 done".</div>
+</section>
+
+<script>
+  document.getElementById('cells').innerHTML = Array.from({ length: 32 }, (_, i) => `<i class="${i < 21 ? 'on' : ''}"></i>`).join('');
+</script>

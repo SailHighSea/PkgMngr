@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr run output options</title>
+<style>
+:root { --bg:#14161f; --term:#0b0e16; --bar:#121725; --edge:rgba(255,255,255,.11); --card:rgba(255,255,255,.04); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; --red:#ff8f8f; --ink:#0a1020; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h2 { font-size:15px; margin:14px 0 2px; }
+p { margin:0 0 8px; color:var(--muted); }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:18px; max-width:1300px; margin:0 auto; }
+.term { height:500px; display:flex; flex-direction:column; border-radius:12px; border:1px solid var(--edge); background:var(--term); overflow:hidden; }
+.bar { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 12px; border-bottom:1px solid var(--edge); background:var(--bar); font-weight:600; }
+.sp { flex:1; }
+.b { padding:4px 10px; border-radius:7px; border:1px solid var(--edge); font-weight:400; }
+.screen { flex:1; padding:12px; overflow:hidden; }
+.mono { font:12px/1.7 "Cascadia Mono",Consolas,monospace; white-space:pre-wrap; }
+.m { color:var(--muted); } .bl { color:var(--blue); } .te { color:var(--teal); } .am { color:var(--amber); } .re { color:var(--red); } .bo { font-weight:700; }
+.meter { height:5px; border-radius:3px; background:rgba(255,255,255,.1); overflow:hidden; }
+.meter i { display:block; height:100%; background:linear-gradient(90deg,var(--blue),var(--violet)); }
+.card { border:1px solid var(--edge); background:var(--card); border-radius:10px; padding:9px 11px; margin-bottom:7px; }
+.row { display:flex; align-items:center; gap:9px; }
+.dot { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; color:var(--ink); background:var(--teal); flex:none; }
+.dot.run { background:var(--blue); } .dot.bad { background:var(--red); } .dot.wait { background:transparent; border:1px solid var(--edge); color:var(--muted); }
+.small { font-size:11px; color:var(--muted); }
+.card .meter { margin:8px 0 2px; }
+.line { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid var(--edge); align-items:center; }
+.raw { margin:8px 0 0; padding:8px 10px; border-radius:8px; background:rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<div class="wrap"></div>
+<script>
+// Static pictures with sample data.
+const bar = '<div class="bar">›_ 2 of 8 done<span class="sp"></span><span class="b">Details</span><span class="b">⧉</span><span class="b">■ Stop</span></div>';
+const box = (title, note, screen) => `<section><h2>${title}</h2><p>${note}</p><div class="term">${bar}<div class="screen">${screen}</div></div></section>`;
+const card = (dot, mark, name, sub, right, extra = '') => `<div class="card"><div class="row"><span class="dot ${dot}">${mark}</span><div><div class="bo">${name}</div><div class="small">${sub}</div></div><span class="sp"></span><span class="small">${right}</span></div>${extra}</div>`;
+const line = (dot, mark, name, right) => `<div class="line"><span class="dot ${dot}">${mark}</span><span>${name}</span><span class="sp"></span><span class="small">${right}</span></div>`;
+document.querySelector('.wrap').innerHTML =
+  box('A · Cards', 'One card per app. Click a card to see its full winget output.',
+    card('', '✓', 'Windows Terminal', '1.25.3131.0 → 1.25.3521.0', '41 s ›', '<div class="small" style="margin-top:6px"><span class="am">Restart the app to finish the upgrade</span></div>') +
+    card('run', '↓', 'WinRAR', '7.23.0 → 7.30.0 · installing', '64%', '<div class="meter"><i style="width:64%"></i></div>') +
+    card('bad', '!', 'TeraCopy', 'Installer hash does not match', 'Show log ›') +
+    card('wait', '3', 'VectorCraft', 'waiting', '') +
+    card('wait', '4', 'Python Launcher', 'waiting', '')) +
+  box('B · Checklist', 'One line per app. The shortest; eight apps fit without scrolling.',
+    '<div class="meter" style="margin-bottom:8px"><i style="width:30%"></i></div>' +
+    line('', '✓', 'Windows Terminal', '1.25.3521.0 · 41 s') + line('run', '↓', 'WinRAR', '64% of 3.56 MB') +
+    line('bad', '!', 'TeraCopy', '<span class="re">hash mismatch</span>') + line('wait', '3', 'VectorCraft', 'waiting') +
+    line('wait', '4', 'Python Launcher', 'waiting') + line('wait', '5', 'Private Internet Access', 'waiting') +
+    line('wait', '6', 'Open CAD Studio', 'waiting') + line('wait', '7', 'CADCraft', 'waiting') +
+    '<div class="small" style="margin-top:8px">Click a line for its full output.</div>') +
+  box('C · Tidy log', 'Still a terminal, with licence text, flags and repeated lines removed.',
+    `<div class="mono"><span class="bl bo">› upgrade Windows Terminal</span>\n  <span class="m">downloaded · hash ok · installed</span>\n  <span class="te">✓ 1.25.3521.0</span> <span class="m">41 s</span>\n  <span class="am">! restart the app to finish</span>\n\n<span class="bl bo">› upgrade WinRAR</span>\n  <span class="m">downloaded 3.56 MB · hash ok</span>\n  installing</div><div class="meter" style="margin:4px 0 0 16px"><i style="width:64%"></i></div>`);
+</script>
+</body>
+</html>

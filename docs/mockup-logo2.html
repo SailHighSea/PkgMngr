@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr more terminal logos</title>
+<style>
+:root { --bg:#14161f; --term:#0b0e16; --edge:rgba(255,255,255,.1); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h2 { font-size:14px; margin:4px 0; }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:12px; max-width:1300px; margin:0 auto; }
+.term { display:flex; gap:18px; padding:14px; height:165px; border-radius:12px; border:1px solid var(--edge); background:var(--term); overflow:hidden; font:11.5px/1.7 "Cascadia Mono",Consolas,monospace; }
+pre { margin:0; font:inherit; white-space:pre; }
+.logo { width:130px; flex:none; }
+.art { width:max-content; line-height:1.15; font-size:12.5px; }
+.grad { background:linear-gradient(160deg,var(--blue),var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.vi { color:var(--violet); } .bl { color:var(--blue); } .te { color:var(--teal); } .am { color:var(--amber); } .m { color:var(--muted); } .bo { font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap"></div>
+<script>
+// Static pictures with sample data.
+const facts = `<pre><span class="bl bo">user</span>@<span class="bl bo">my-pc</span>
+<span class="m">────────────────────</span>
+<span class="vi">OS        </span>Windows 11
+<span class="vi">winget    </span>1.30.320
+<span class="vi">Packages  </span>145 installed
+<span class="vi">Updates   </span><span class="am">10 available</span></pre>`;
+const grad = (t) => `<pre class="art grad">${t}</pre>`;
+const plain = (t) => `<pre class="art">${t}</pre>`;
+const box = (title, logo) => `<section><h2>${title}</h2><div class="term"><div class="logo">${logo}</div>${facts}</div></section>`;
+document.querySelector('.wrap').innerHTML =
+  box('G · PKG block word', grad(`
+█▀█ █▄▀ █▀▀
+█▀▀ █ █ █▄█
+
+█▀▄▀█ █▄ █ █▀▀ █▀█
+█ ▀ █ █ ▀█ █▄█ █▀▄`)) +
+  box('H · Big prompt', grad(`
+██▄
+ ▀██▄
+   ▀██▄
+   ▄██▀
+ ▄██▀
+██▀    ▄▄▄▄▄▄`)) +
+  box('I · Windows tiles', plain(`
+<span class="bl">██████  </span><span class="vi">██████</span>
+<span class="bl">██████  </span><span class="vi">██████</span>
+<span class="bl">██████  </span><span class="vi">██████</span>
+
+<span class="te">██████  </span><span class="am">██████</span>
+<span class="te">██████  </span><span class="am">██████</span>`)) +
+  box('J · Stacked boxes', plain(`
+    <span class="vi">╔══════╗</span>
+    <span class="vi">║  ▪▪  ║</span>
+ <span class="bl">╔══╩═══╦══╩═══╗</span>
+ <span class="bl">║  ▪▪  ║  ▪▪  ║</span>
+ <span class="bl">╚══════╩══════╝</span>`)) +
+  box('K · Parcel', grad(`
+ ▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+ ████████  █████
+ ▀▀▀▀▀▀▀▀  ▀▀▀▀▀
+ █▌   ▀▀▀▀    ▐█
+ █▌           ▐█
+ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀`)) +
+  box('L · Mascot', plain(`
+<span class="bl">   ▄▄▄▄▄▄▄▄▄
+  █         █
+  █  </span><span class="te">●   ●</span><span class="bl">  █
+  █   </span><span class="te">╰─╯</span><span class="bl">   █
+  █▄▄▄▄▄▄▄▄▄█
+     █   █</span>`)) +
+  box('M · Slanted PM', grad(`
+    ____  __  ___
+   / __ \\/  |/  /
+  / /_/ / /|_/ /
+ / ____/ /  / /
+/_/   /_/  /_/`)) +
+  box('N · Progress bars', plain(`
+<span class="bl">████████████</span>
+<span class="vi">█████████</span><span class="m">░░░</span>
+<span class="te">██████</span><span class="m">░░░░░░</span>
+<span class="am">███</span><span class="m">░░░░░░░░░</span>
+
+<span class="m">  PkgMngr</span>`)) +
+  box('O · No logo', plain(`<span class="bl bo">❯_ PkgMngr</span>
+<span class="m">v0.0.1</span>`));
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+//! Finds each package manager and runs its list commands.
+
+use std::{
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::{Command, Output},
+    thread,
+    time::Duration,
+};
+
+use pkgmngr_core::{cargo, scoop, tools::Tool, winget, Package, Query};
+use serde::Serialize;
+
+use crate::CREATE_NO_WINDOW;
+
+pub struct Launch {
+    pub program: PathBuf,
+    /// Arguments that come before the tool's own.
+    pub prefix: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct Listing {
+    pub packages: Vec<Package>,
+    /// One message for each source that failed.
+    pub errors: Vec<String>,
+}
+
+fn dir(variable: &str) -> Option<PathBuf> {
+    std::env::var_os(variable).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// The full path, so a `winget.exe` placed next to this portable app is never run instead.
+pub fn winget_path() -> PathBuf {
+    dir("LOCALAPPDATA")
+        .map(|d| d.join(r"Microsoft\WindowsApps\winget.exe"))
+        .filter(|path| path.exists())
+        .unwrap_or_else(|| "winget".into())
+}
+
+fn powershell() -> Option<PathBuf> {
+    Some(dir("SystemRoot")?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+}
+
+/// Runs exactly the line shown in the terminal. The policy applies to this process only.
+pub fn scoop_setup() -> Option<Launch> {
+    let prefix = ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-Command", scoop::SETUP].map(String::from).to_vec();
+    Some(Launch { program: powershell()?, prefix })
+}
+
+/// The first of these folders that holds `file`. Relative folders, the app's own folder
+/// and Windows' Store stand-ins are passed over, so nothing dropped beside the app runs.
+fn find_in(folders: impl Iterator<Item = PathBuf>, file: &str, own: Option<&Path>) -> Option<PathBuf> {
+    folders
+        .filter(|folder| folder.is_absolute() && Some(folder.as_path()) != own)
+        .filter(|folder| !folder.ends_with(r"Microsoft\WindowsApps"))
+        .map(|folder| folder.join(file))
+        .find(|path| path.is_file())
+}
+
+/// pip, npm and cargo are installed wherever the user chose, so PATH says where.
+fn on_path(file: &str) -> Option<PathBuf> {
+    let own = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+    find_in(std::env::split_paths(&std::env::var_os("PATH")?), file, own.as_deref())
+}
+
+/// `None` when the tool is not installed. winget, Scoop and Chocolatey are used only from
+/// their standard locations.
+pub fn launch(tool: Tool) -> Option<Launch> {
+    match tool {
+        Tool::Winget => Some(Launch { program: winget_path(), prefix: Vec::new() }),
+        Tool::Choco => {
+            let root = dir("ChocolateyInstall").or_else(|| Some(dir("ProgramData")?.join("chocolatey")))?;
+            let program = root.join(r"bin\choco.exe");
+            program.exists().then_some(Launch { program, prefix: Vec::new() })
+        }
+        Tool::Pip => {
+            let prefix = ["-m", "pip", "--disable-pip-version-check", "--no-input"].map(String::from).to_vec();
+            Some(Launch { program: on_path("python.exe")?, prefix })
+        }
+        // npm.cmd would pass the package name through cmd.exe, so node runs npm's script.
+        Tool::Npm => {
+            let node = on_path("node.exe")?;
+            let script = node.parent()?.join(r"node_modules\npm\bin\npm-cli.js");
+            script.is_file().then(|| Launch { program: node, prefix: vec![script.to_string_lossy().into_owned()] })
+        }
+        Tool::Cargo => {
+            let program = dir("CARGO_HOME")
+                .or_else(|| Some(dir("USERPROFILE")?.join(".cargo")))
+                .map(|home| home.join(r"bin\cargo.exe"))
+                .filter(|path| path.is_file())
+                .or_else(|| on_path("cargo.exe"))?;
+            Some(Launch { program, prefix: Vec::new() })
+        }
+        Tool::Scoop => {
+            let root = dir("SCOOP").or_else(|| Some(dir("USERPROFILE")?.join("scoop")))?;
+            let script = root.join(r"shims\scoop.ps1");
+            if !script.exists() {
+                return None;
+            }
+            // -File passes each argument as it is; nothing is read as PowerShell code.
+            let program = powershell()?;
+            let prefix = ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File"]
+                .map(String::from)
+                .into_iter()
+                .chain([script.to_string_lossy().into_owned()])
+                .collect();
+            Some(Launch { program, prefix })
+        }
+    }
+}
+
+pub fn version(tool: Tool) -> Option<String> {
+    let launch = launch(tool)?;
+    let ask = || {
+        let output = Command::new(&launch.program)
+            .args(&launch.prefix)
+            .arg("--version")
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .ok()?;
+        Tool::version_in(&String::from_utf8_lossy(&output.stdout)).filter(|_| output.status.success())
+    };
+    // winget now and then fails a call made while others are starting, so try twice.
+    ask().or_else(|| {
+        thread::sleep(Duration::from_secs(3));
+        ask()
+    })
+}
+
+fn output(launch: &Launch, args: &[String]) -> std::io::Result<Output> {
+    Command::new(&launch.program).args(&launch.prefix).args(args).creation_flags(CREATE_NO_WINDOW).output()
+}
+
+fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Vec<Package>, String> {
+    let name = tool.name();
+    let output = output(launch, args).map_err(|e| format!("{name} is unavailable: {e}"))?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let errors = String::from_utf8_lossy(&output.stderr);
+    let packages = tool.parse(query, &text);
+    let code = output.status.code().unwrap_or(-1);
+    // Finding nothing is reported as a failure by some of them.
+    let nothing = match tool {
+        Tool::Winget => code == winget::NO_MATCH_EXIT,
+        Tool::Scoop => text.contains("No matches") || text.contains("Everything is ok"),
+        Tool::Choco => code == 2,
+        Tool::Pip => errors.contains("No matching distribution"),
+        // `npm outdated` exits with 1 whenever it lists something.
+        Tool::Npm | Tool::Cargo => false,
+    };
+    if packages.is_empty() && !output.status.success() && !nothing {
+        // npm prints its error as JSON; the plain words are on the other stream.
+        let said = if text.trim().is_empty() || tool == Tool::Npm { &errors } else { &text };
+        let last = said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
+        return Err(format!("{name} failed (exit {code:#010x}): {}", last.trim()));
+    }
+    if tool == Tool::Cargo && *query == Query::Updates {
+        return cargo_updates(launch, packages);
+    }
+    Ok(packages)
+}
+
+/// Cargo cannot say what is outdated, so each installed crate is looked up.
+fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package>, String> {
+    let mut updates = Vec::new();
+    for mut package in installed {
+        let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { continue };
+        let output = output(launch, &args).map_err(|e| format!("cargo is unavailable: {e}"))?;
+        if !output.status.success() {
+            return Err(format!("cargo could not look up {}", package.name));
+        }
+        if let Some(latest) = cargo::newer(&package, &String::from_utf8_lossy(&output.stdout)) {
+            package.available = Some(latest);
+            updates.push(package);
+        }
+    }
+    Ok(updates)
+}
+
+/// Asks every installed tool at the same time.
+pub fn list(query: &Query) -> Listing {
+    let workers: Vec<_> = Tool::ALL
+        .into_iter()
+        .filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?)))
+        .map(|(tool, launch, args)| {
+            let query = query.clone();
+            thread::spawn(move || run(tool, &launch, &query, &args))
+        })
+        .collect();
+    let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
+    for worker in workers {
+        match worker.join() {
+            Ok(Ok(packages)) => listing.packages.extend(packages),
+            Ok(Err(error)) => listing.errors.push(error),
+            Err(_) => listing.errors.push("A source stopped unexpectedly.".into()),
+        }
+    }
+    listing
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn programs_are_not_taken_from_unsafe_folders() {
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        let find = |folders: Vec<PathBuf>, own: Option<&Path>| find_in(folders.into_iter(), "cmd.exe", own);
+        assert_eq!(find(vec![windows.clone()], None), Some(windows.join("cmd.exe")));
+        assert_eq!(find(vec![windows.clone()], Some(&windows)), None);
+        assert_eq!(find(vec![PathBuf::from("."), PathBuf::from(r"C:\x\Microsoft\WindowsApps")], None), None);
+    }
+
+    /// Read-only look at what the real tools answer: `cargo test -p pkgmngr probe -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn probe_sources() {
+        for query in [Query::Installed, Query::Updates, Query::Search("requests".into())] {
+            let listing = list(&query);
+            for source in ["pip", "npm", "cargo"] {
+                let found: Vec<_> = listing.packages.iter().filter(|p| p.source == source).map(|p| p.id.as_str()).collect();
+                println!("{query:?} {source}: {} {:?}", found.len(), found.iter().take(5).collect::<Vec<_>>());
+            }
+            println!("errors: {:?}", listing.errors);
+        }
+    }
+}

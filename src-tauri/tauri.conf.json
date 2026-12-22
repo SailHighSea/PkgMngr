@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PkgMngr",
+  "version": "0.0.1",
+  "identifier": "com.pkgmngr.app",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "PkgMngr", "label": "main", "decorations": false, "width": 1280, "height": 780, "minWidth": 560, "minHeight": 520, "transparent": true, "windowEffects": { "effects": ["acrylic"] } }],
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico", "icons/icon.png"] }
+}

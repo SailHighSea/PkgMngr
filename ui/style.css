@@ -1,0 +1,412 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--window); color: var(--text); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); cursor: pointer; }
+button:hover:enabled { background: var(--hover); }
+button:disabled { opacity: .45; cursor: default; }
+button.icon { width: 44px; padding: 0; flex: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.titlebar { flex: none; display: flex; align-items: center; gap: 12px; padding-left: 14px; height: 52px; user-select: none; }
+.titlebar .brand { pointer-events: none; min-width: 168px; }
+.titlebar .logo { width: 28px; height: 28px; border-radius: 9px; }
+.grow { flex: 1; min-width: 0; align-self: stretch; }
+.window-controls { display: flex; align-self: flex-start; }
+.window-controls button { width: 46px; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; }
+.window-controls #close:hover { background: var(--close); color: var(--on-tile); }
+.app { flex: 1; min-height: 0; display: flex; }
+.statusbar { flex: none; display: flex; align-items: stretch; height: 30px; border-top: 1px solid var(--edge); color: var(--muted); font: 11.5px "Cascadia Mono", Consolas, monospace; white-space: nowrap; overflow: hidden; }
+/* Terminal-style segments, each closed off by a line. */
+.statusbar > span:not(.grow, #versions), #versions > span { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 12px; border-right: 1px solid var(--edge); }
+.statusbar > span:empty:not(.grow) { display: none; }
+.statusbar .grow { border-left: 0; }
+#versions { display: flex; min-width: 0; overflow: hidden; border-left: 1px solid var(--edge); }
+#versions .source { color: var(--accent); }
+#activity.ready { color: var(--ink); background: var(--new); font-weight: 700; text-transform: uppercase; }
+#updates-total { color: var(--fail-on-window); }
+#version { color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); font-weight: 700; }
+#elevated.admin-on { color: var(--new); font-weight: 700; }
+.tile img { width: 32px; height: 32px; }
+.tile.picture { background: none; }
+
+.rail { flex: none; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 8px; border-right: 1px solid var(--edge); }
+.logo { width: 36px; height: 36px; display: grid; place-items: center; }
+/* The parcel: the app icon, also drawn under the name on the fetch screen. */
+.logo svg { width: 100%; height: 100%; fill: none; stroke: none; }
+.logo .from { stop-color: var(--accent); }
+.logo .to { stop-color: var(--accent2); }
+.fetch pre.parcel { margin-top: 12px; }
+.tabs, .foot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.foot { margin-top: auto; }
+.rail button { width: 48px; min-height: 48px; padding: 0; }
+.tabs button { position: relative; border-color: transparent; background: none; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--picked); color: var(--text); }
+.badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.tabs .badge { position: absolute; top: 0; right: -2px; }
+
+.work { flex: 1; min-width: 0; display: flex; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; }
+.heading { margin-right: auto; min-width: 110px; }
+h1 { margin: 0; font-size: 20px; }
+#status { color: var(--muted); font-size: 12px; }
+#status.error { color: var(--fail); }
+.field { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); color: var(--muted); }
+.field:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.search { flex: 1; min-width: 0; height: 40px; border: 0; background: none; outline: 0; color: var(--text); }
+#sources { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 8px; }
+#sources:empty { display: none; }
+#sources button { border-radius: 22px; }
+#sources button[aria-pressed="true"] { background: var(--picked); border-color: var(--accent); }
+
+/* Every page ends this far from the terminal; scrollbars float and take no room. */
+.list { flex: 1; min-height: 60px; overflow: auto; padding: 0 12px 12px 12px; }
+.row { display: grid; grid-template-columns: 18px 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 58px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--picked); }
+.row input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: var(--on-tile); }
+.tile0 { background: var(--tile0); } .tile1 { background: var(--tile1); } .tile2 { background: var(--tile2); } .tile3 { background: var(--tile3); }
+.tile4 { background: var(--tile4); } .tile5 { background: var(--tile5); } .tile6 { background: var(--tile6); } .tile7 { background: var(--tile7); }
+.name { min-width: 0; }
+.name b, .name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.name b > span:first-child { min-width: 0; }
+.admin { flex: none; color: var(--fail-on-window); }
+.admin svg { display: block; width: 15px; height: 15px; }
+.name span { color: var(--muted); font-size: 12px; }
+.ver { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--edge); background: var(--pane); }
+.pill.new { color: var(--new); }
+.ver svg { width: 14px; height: 14px; }
+.about { display: flex; flex-direction: column; gap: 12px; padding: 0 0 12px 8px; }
+@container (max-width: 520px) {
+  .ver .old, .ver svg { display: none; }
+  .pill { max-width: 110px; }
+}
+
+.split { flex: none; width: 12px; cursor: col-resize; display: grid; place-items: center; touch-action: none; }
+.split::after { content: ""; width: 4px; height: 44px; border-radius: 2px; background: var(--thumb); opacity: 0; transition: opacity .18s; }
+.split:hover::after, .split:active::after, .split:focus-visible::after { opacity: 1; }
+.term { flex: none; width: 42%; min-width: 320px; max-width: calc(100% - 360px); display: flex; flex-direction: column; margin: 12px 12px 12px 0; border-radius: 12px; overflow: hidden; background: var(--term); color: var(--term-text); border: 1px solid var(--term-edge); }
+/* Buttons inside the terminal hover in its own tint, not the window's, which would hide their text. */
+.term { --hover: var(--term-pane); }
+.termbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 4px 14px; }
+.title { margin-right: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.termbar button { color: var(--term-text); border-color: var(--term-edge); background: var(--term-pane); }
+.termbar button.primary { border: 0; font-weight: 600; color: var(--term-ink); background: linear-gradient(135deg, var(--term-accent), var(--term-accent2)); }
+.output { flex: 1; min-height: 0; padding: 6px 14px 12px; overflow: auto; font: 12.5px/1.7 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.verb { color: var(--term-accent); } .flag { color: var(--flag); white-space: nowrap; } .ok { color: var(--ok); } .fail { color: var(--fail); } .dim { color: var(--term-muted); }
+
+/* Scroll bars stay hidden until the pointer is over the area. */
+/* Every scrolling box: no track or arrows, and a thumb that shows only under the pointer. */
+::-webkit-scrollbar { width: 0; height: 8px; background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 4px; }
+/* Drawn by scroll.js, over the content. */
+.scrollthumb { position: fixed; z-index: 45; width: 6px; border-radius: 3px; background: var(--thumb); cursor: default; touch-action: none; }
+.scrollthumb:hover, .scrollthumb:active { width: 8px; margin-left: -2px; }
+.scrollthumb[hidden] { display: none; }
+
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.rail .label { display: none; }
+
+/* Idle screen. */
+.idle .line { min-height: 1.6em; }
+.idle.picking .waiting { display: none; }
+.idle.picking { margin-bottom: 12px; }
+.idle .flag { white-space: pre; } /* keeps the padding that lines the values up */
+.bold { font-weight: 700; }
+.fetch { display: flex; flex-wrap: wrap; gap: 18px; }
+.fetch pre { margin: 0; font: inherit; }
+.fetch-logo { align-self: flex-start; }
+.fetch pre.fetch-art { line-height: 1.15; color: transparent; background: linear-gradient(160deg, var(--term-accent), var(--term-accent2)); -webkit-background-clip: text; background-clip: text; align-self: flex-start; }
+.cursor { display: inline-block; width: 7px; height: 14px; vertical-align: -2px; background: var(--term-text); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+
+/* Compact output styles: the raw lines stay in #log, shown only as "Full log". */
+.output:not([data-style="full"]) #log > :not(.note) { display: none; }
+.output.busy:not([data-style="full"]) #command { display: none; }
+.jobs { white-space: normal; }
+.output.previewing > :not(#sample) { display: none; }
+.job { margin-top: 6px; }
+.jobhead { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 30px; padding: 4px 2px; text-align: left; color: var(--term-text); background: none; border: 0; }
+.jobhead .grow { flex: 1; min-width: 0; }
+.jobhead b, .jobhead small, .jobhead .grow > * { display: block; }
+.jobhead small { color: var(--term-muted); }
+.jobhead small.fail { color: var(--fail); }
+.output[data-style="cards"] .job { padding: 5px 11px; border: 1px solid var(--term-edge); border-radius: 10px; background: var(--term-pane); font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.output[data-style="list"] .job { margin: 0; border-bottom: 1px solid var(--term-edge); font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.output[data-style="tidy"] .jobhead { font: inherit; }
+.mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--term-edge); color: var(--term-muted); font-size: 11px; font-weight: 700; }
+.mark.run { background: var(--term-accent); }
+.mark.ok { background: var(--ok); }
+.mark.fail { background: var(--fail); }
+.mark.run, .mark.ok, .mark.fail { border: 0; color: var(--term-ink); }
+.total { flex: none; margin: 0 14px 12px; color: var(--term-text); font: 12px/1.6 "Cascadia Mono", Consolas, monospace; }
+.total .line { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.total .blocks { display: flex; flex-wrap: wrap; column-gap: 16px; max-height: 3.2em; overflow: auto; min-width: 0; }
+.total .dim { opacity: .55; }
+.total .now { color: var(--term-accent); }
+.total .ok { color: var(--ok); }
+.total .fail { color: var(--fail); }
+.textbar { display: flex; align-items: center; white-space: nowrap; }
+.textbar .done, .textbar .left { flex-basis: 0; min-width: 0; overflow: hidden; }
+.textbar .done { color: var(--term-accent); }
+.textbar .left { opacity: .3; }
+.textbar .number { width: 5ch; text-align: right; }
+.restart { color: var(--flag); }
+.restart button { margin-top: 4px; min-height: 30px; color: var(--term-accent); background: transparent; border: 1px solid var(--term-accent); }
+.restart small { color: var(--term-text); opacity: .7; }
+.restart button + small { margin-left: 6px; }
+.raw { margin: 6px 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 8px; border: 1px solid var(--term-edge); font: 11.5px/1.6 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; }
+
+
+.settings { display: flex; flex-direction: column; gap: 14px; padding: 0 0 12px 8px; }
+.settings h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.group { border: 1px solid var(--edge); border-radius: 10px; background: var(--pane); }
+/* Settings rows have their own class: the package list's .row styles must not reach them. */
+.setrow { display: flex; align-items: center; gap: 11px; padding: 8px 12px; }
+.setrow + .setrow { border-top: 1px solid var(--edge); }
+.setrow .ico { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; color: var(--accent); background: var(--picked); }
+.setrow .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.setrow .grow { flex: 1; min-width: 0; }
+.setrow .grow > * { display: block; }
+.setrow small { font-size: 11.5px; color: var(--muted); }
+.setrow small.found { color: var(--new); }
+.seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; border-radius: 9px; border: 1px solid var(--edge); }
+.seg button { min-height: 26px; padding: 0 11px; border: 0; border-radius: 7px; background: none; white-space: nowrap; }
+.seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+/* One button width in Settings, so the groups start in neat columns; a narrow list keeps natural widths. */
+@container (min-width: 620px) { .settings .seg button { width: 96px; padding: 0 4px; } }
+select { min-height: 30px; min-width: 150px; padding: 0 8px; font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 8px; }
+
+/* A narrow window puts the terminal underneath. */
+@media (max-width: 860px) {
+  .titlebar .brand { min-width: 0; }
+  .titlebar .brand .label, #versions, #version { display: none !important; }
+  .work { flex-direction: column; }
+  .split { display: none; }
+  .term { width: auto !important; min-width: 0; max-width: none; height: 40%; min-height: 170px; margin: 0 12px 12px; }
+}
+
+/* Compact sizes. Rows stay 44px tall; buttons are smaller by choice (docs/UI-DESIGN.md). */
+body { font-size: 13px; }
+button { min-height: 32px; padding: 0 12px; border-radius: 8px; gap: 6px; }
+button.icon { width: 32px; }
+svg { width: 16px; height: 16px; }
+.titlebar { height: 42px; }
+.titlebar .logo { width: 26px; height: 26px; border-radius: 8px; }
+.window-controls button { width: 44px; height: 34px; min-height: 34px; }
+.field { min-height: 32px; border-radius: 8px; }
+.search { height: 30px; }
+header { padding: 8px 14px; gap: 8px; }
+h1 { font-size: 17px; }
+#sources { gap: 6px; padding-bottom: 6px; }
+#sources button { min-height: 28px; border-radius: 14px; }
+.rail { width: 52px; padding: 8px 6px; gap: 10px; }
+.rail button { width: 38px; min-height: 36px; }
+.tabs, .foot { gap: 4px; }
+.row { grid-template-columns: 16px 28px minmax(0, 1fr) auto; gap: 10px; min-height: 44px; padding: 3px 10px; border-radius: 8px; }
+.row input { width: 15px; height: 15px; }
+.tile { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; }
+.tile img { width: 24px; height: 24px; object-fit: contain; }
+.name span { font-size: 11.5px; line-height: 1.3; }
+.name b > span:first-child { font-size: 13px; }
+.pill { padding: 1px 6px; border-radius: 6px; font-size: 11.5px; }
+.admin svg { width: 13px; height: 13px; }
+.termbar { padding: 6px 6px 2px 12px; gap: 6px; }
+.output { font-size: 12px; line-height: 1.6; }
+@media (max-width: 860px) {
+  .titlebar .brand { min-width: 0; }
+}
+
+/* The count sits clear of the icon in the slim rail. */
+.tabs .badge { top: -4px; right: -5px; min-width: 14px; padding: 0 3px; border-radius: 7px; font-size: 9px; line-height: 14px; }
+
+/* Installed rows carry a button instead of a checkbox. */
+.row.act { grid-template-columns: 28px minmax(0, 1fr) auto auto; cursor: default; }
+.row .uninstall { display: grid; place-items: center; flex: none; margin-left: auto; width: 30px; height: 30px; min-height: 0; padding: 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px; }
+.row .uninstall svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.row .uninstall:not(:disabled):hover { color: var(--fail); background: var(--hover); border-color: var(--edge); }
+.row .uninstall[aria-pressed="true"] { color: var(--fail); background: var(--picked); border-color: var(--fail); }
+
+/* Leftovers: a checklist written like the rest of the terminal. */
+.leftovers { white-space: normal; }
+.output.previewing > .leftovers { display: none; }
+.leftovers > * { margin-top: 4px; }
+.leftovers > .head { margin-top: 12px; color: var(--fail); }
+.leftovers .fail { white-space: pre-wrap; }
+.leftovers .item { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; min-height: 26px; }
+.leftovers .item button { padding: 2px 0; min-height: 26px; font: inherit; color: var(--term-text); background: none; border: 0; text-align: left; }
+.leftovers .mark { white-space: pre; }
+.leftovers .mark[aria-pressed="true"] { color: var(--ok); }
+.leftovers .kind { width: 8ch; color: var(--term-muted); }
+.leftovers .path { overflow-wrap: anywhere; min-width: 0; }
+.leftovers button.path:hover { text-decoration: underline; }
+.leftovers .gone { opacity: .55; }
+.leftovers .gone .path { text-decoration: line-through; }
+.leftovers .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.leftovers .actions button { min-height: 32px; padding: 0 14px; color: var(--term-text); background: var(--term-pane); border: 1px solid var(--term-edge); border-radius: 8px; }
+.leftovers .actions .go { color: var(--term-ink); background: var(--fail); border-color: var(--fail); font-weight: 700; }
+.leftovers .actions button:disabled { opacity: .5; }
+
+/* Terminal toolbar: Clear and Copy share one quiet capsule; Run is the only solid button. */
+.termbar .tools { display: flex; padding: 2px; gap: 2px; background: var(--term-pane); border: 1px solid var(--term-edge); border-radius: 999px; }
+.termbar .tools button.icon { width: 34px; min-height: 28px; height: 28px; border: 0; border-radius: 999px; background: none; }
+.termbar .tools button:hover:enabled { background: var(--term-pane); color: var(--term-accent); }
+.termbar .tools button:disabled { opacity: .4; }
+.termbar button#run { min-height: 34px; min-width: 88px; padding: 0 18px 0 15px; gap: 8px; border-radius: 999px; letter-spacing: .02em; }
+.termbar button#run svg { width: 13px; height: 13px; fill: currentColor; stroke-width: 2.2; }
+.termbar button#run:enabled:hover { filter: brightness(1.08); }
+.termbar button#run:disabled { opacity: 1; color: var(--term-muted); background: none; border: 1px solid var(--term-edge); }
+
+.statusbar .done { color: var(--new); font-weight: 600; }
+
+/* Collections: lists, backup and restore. */
+.collections { display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: 100%; min-height: 320px; padding: 0 0 0 8px; }
+.collections > .seg { align-self: flex-start; flex: none; justify-content: flex-start; }
+.collections .hint { margin: 0; color: var(--muted); }
+.collections .hint:empty { display: none; }
+.collections .hint.said { color: var(--new); }
+.collections .hint.error { color: var(--fail-on-window); }
+.collections .checks { flex: 0 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--edge); border-radius: 12px; background: var(--pane); }
+.collections .check { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 2px 10px; border-bottom: 1px solid var(--edge); cursor: pointer; }
+.collections .check:hover { background: var(--hover); }
+.collections button.check { flex: none; width: 100%; justify-content: flex-start; text-align: left; border-width: 0 0 1px; border-radius: 0; background: none; }
+.collections button.check:active:enabled { transform: none; }
+.collections .check input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.collections .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collections .checks .hint { padding: 8px 10px; }
+.collections .tag { flex: none; padding: 0 7px; border: 1px solid var(--edge); border-radius: 6px; font-size: 11px; color: var(--muted); }
+.collections .tag.have { color: var(--new); }
+.collections .tag.gone { color: var(--fail-on-window); }
+.collections .bar { display: flex; flex-wrap: wrap; gap: 8px; flex: none; padding-bottom: 4px; }
+.collections button.go { border: 0; font-weight: 700; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.collections .text, .collections textarea { width: 100%; padding: 6px 10px; font: inherit; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 8px; }
+.collections textarea { resize: vertical; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+
+/* Motion: quick enough not to be waited for. motion.js moves whole views and switches. */
+button, .row, .check, .field, .pill { transition: background-color .16s, border-color .16s, color .16s, opacity .16s, transform .1s, filter .16s; }
+button:active:enabled { transform: scale(.96); }
+.row input { transition: transform .12s; } .row input:active { transform: scale(.85); }
+.seg { position: relative; isolation: isolate; }
+.glide { position: absolute; z-index: -1; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--accent2)); pointer-events: none; }
+.seg button.arriving[aria-pressed="true"] { background: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active:enabled { transform: none; } }
+
+/* Restore: the backup on a card, filter chips and one list. */
+.collections .card-line { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--pane); }
+.collections .card-line > span:first-child { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--accent); background: var(--picked); }
+.collections .what b, .collections .what small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.collections .what small { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.collections button.chip { min-height: 28px; border-radius: 14px; }
+.collections button.chip[aria-pressed="true"] { border-color: transparent; font-weight: 600; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.collections .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
+.collections .chips .grow, #sources .grow { flex: 1; }
+.collections .chips button.icon-only { min-height: 28px; }
+.collections .check .tile { flex: none; }
+.collections .checks .check { min-height: 44px; }
+.collections button.act { flex: none; min-height: 28px; min-width: 84px; }
+.collections button.act.install[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--picked); }
+.collections button.act.remove[aria-pressed="true"] { border-color: var(--fail-on-window); color: var(--fail-on-window); background: var(--picked); }
+.collections .bar.summary { align-items: center; justify-content: flex-end; }
+.collections .bar.summary .hint { margin-right: auto; }
+
+/* About: a centred card, three things it does, and what the data folder holds. */
+.about .hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 12px; text-align: center; }
+.about .hero .logo { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 6px; }
+.about .app-name { font-size: 20px; }
+.about small { color: var(--muted); font-size: 11.5px; }
+.about .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.about .pills .pill { max-width: none; }
+.about .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.about .feature { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--pane); }
+.about .feature svg { color: var(--accent); }
+.about .feature b { font-size: 12.5px; }
+.about .where { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.about .where > span:first-child { display: grid; color: var(--accent); }
+.about .what { flex: 1; min-width: 0; }
+.about .what b, .about .what small { display: block; overflow-wrap: anywhere; user-select: text; }
+.about .held { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 38px; border-top: 1px solid var(--edge); }
+.about .notes p { margin: 0 0 6px; color: var(--muted); font-size: 11.5px; }
+
+/* Cleanup: each app as a heading over what was found under its name. */
+.collections .check.group-head .what { font-weight: 600; }
+.collections .check.found { padding-left: 30px; cursor: default; }
+.collections button.what.path { min-height: 28px; padding: 0; justify-content: flex-start; text-align: left; font: inherit; color: var(--text); background: none; border: 0; }
+.collections button.what.path:hover { text-decoration: underline; }
+.collections .check .hint { flex: none; font-size: 11.5px; }
+.collections .check.gone .what { opacity: .55; text-decoration: line-through; }
+.collections .checks > .hint.error { padding: 2px 10px 6px 30px; }
+
+/* Right-click menu. */
+.menu { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 200px; max-width: 300px; max-height: calc(100% - 8px); overflow: auto; padding: 5px; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.menu button { display: flex; align-items: center; justify-content: flex-start; flex: none; min-height: 32px; padding: 0 10px; font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: 6px; }
+.menu button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu button:enabled:hover, .menu button:focus-visible { background: var(--picked); outline: 0; }
+.menu button:disabled { color: var(--muted); opacity: .6; }
+.menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--edge); }
+.menu input { flex: none; min-height: 32px; margin-top: 4px; padding: 0 10px; font: inherit; color: var(--text); background: var(--pane); border: 1px solid var(--edge); border-radius: 6px; }
+.collections .check.found > svg, .collections.cleanup .card-line button svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.collections .card-line > span:first-child svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Secondary buttons are a picture alone, with the words in the tooltip. */
+button.icon-only { display: grid; place-items: center; flex: none; min-width: 40px; padding: 0 10px; }
+button.icon-only svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Beside the app's name while it runs as administrator. */
+.admin-mark { display: inline-flex; pointer-events: auto; color: var(--new); }
+.admin-mark[hidden] { display: none; }
+.admin-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The kept backups, a card each. */
+.collections .checks.saved { display: flex; flex-direction: column; gap: 8px; border: 0; border-radius: 0; background: none; }
+.collections .saved button.from-file { flex: none; justify-content: flex-start; text-align: left; font: inherit; color: var(--text); border-style: dashed; background: none; }
+.collections .checks.saved .card-line { flex: none; }
+.collections .saved button.what { display: block; min-height: 40px; padding: 0; text-align: left; font: inherit; color: var(--text); background: none; border: 0; }
+.collections .tag.latest { display: inline-block; margin-left: 8px; font-weight: 400; color: var(--accent); }
+.collections .card-line.confirm { border-color: var(--fail-on-window); }
+.collections .card-line.confirm > span:first-child { color: var(--fail-on-window); }
+.collections .card-line.confirm > span:first-child svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.collections button.danger { color: var(--fail-on-window); border-color: var(--fail-on-window); }
+
+/* Tooltips, in the same surface as the right-click menu. */
+.tip { position: fixed; z-index: 60; max-width: min(360px, calc(100% - 8px)); padding: 5px 9px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); }
+
+/* A collection: its apps grouped by what this PC still needs. */
+.collections button.fold { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex: none; width: 100%; min-height: 32px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--pane); border-width: 0 0 1px; border-radius: 0; }
+.collections button.fold:active:enabled { transform: none; }
+.collections button.fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.collections button.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.collections .check.member { cursor: default; }
+.collections .check.member label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
+.collections .check.member button { min-width: 44px; min-height: 36px; background: none; border-color: transparent; color: var(--muted); }
+.collections .check.member button:hover { color: var(--fail-on-window); border-color: var(--edge); }
+.collections .undo { display: flex; align-items: center; gap: 10px; flex: none; padding: 4px 6px 4px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--pane); }
+.collections button.chip.add { color: var(--muted); border-style: dashed; background: none; }
+
+/* Install popup for an app from GitHub. */
+dialog.install { width: min(460px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 18px 20px; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 12px; }
+dialog.install::backdrop { background: var(--window); }
+dialog.install form { display: flex; flex-direction: column; gap: 6px; }
+dialog.install h2 { margin: 0; font-size: 16px; }
+dialog.install small { font-size: 11.5px; color: var(--muted); }
+dialog.install input[type="text"] { width: 100%; min-width: 0; min-height: 32px; padding: 0 10px; font: inherit; color: var(--text); background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; }
+dialog.install .pair { display: flex; gap: 8px; }
+dialog.install .choice { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+dialog.install .problem { margin: 0; min-height: 1.4em; color: var(--fail); }
+dialog.install .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+dialog.install button.main-action { border: 0; font-weight: 600; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.pill.channel { color: var(--muted); }
+
+/* CPU, memory and network; only where it fits beside the facts. */
+.output { container-type: inline-size; }
+.meter { display: none; width: 16ch; line-height: 1.35; white-space: nowrap; }
+.meter .gauge { display: flex; justify-content: space-between; margin-top: 4px; }
+.meter .graph { overflow: hidden; color: var(--term-accent); }
+.meter .graph.up { color: var(--ok); }
+@container (min-width: 465px) { .meter { display: block; } .fetch { column-gap: 14px; justify-content: space-between; } }

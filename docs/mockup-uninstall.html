@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr uninstall and leftovers options</title>
+<style>
+:root { --bg:#14161f; --win:#2c2f3a; --term:#0b0e16; --edge:rgba(255,255,255,.11); --card:rgba(255,255,255,.05); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; --red:#ff8f8f; --ink:#0a1020; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h1 { font-size:17px; margin:4px auto 0; max-width:1300px; }
+h2 { font-size:14px; margin:10px 0 2px; }
+p { margin:0 0 8px; color:var(--muted); }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:16px; max-width:1300px; margin:0 auto; }
+.win { height:260px; border-radius:12px; border:1px solid var(--edge); background:var(--win); padding:12px; overflow:hidden; }
+.term { height:400px; border-radius:12px; border:1px solid var(--edge); background:var(--term); padding:12px 14px; overflow:hidden; font:12px/1.75 "Cascadia Mono",Consolas,monospace; white-space:pre-wrap; }
+.row { display:flex; align-items:center; gap:10px; padding:8px; border-radius:9px; }
+.row.on { background:rgba(134,168,255,.18); }
+.row small { display:block; color:var(--muted); }
+.ico { width:28px; height:28px; border-radius:7px; background:var(--violet); color:var(--ink); display:grid; place-items:center; font-weight:700; flex:none; }
+.sp { flex:1; }
+.btn { border:1px solid var(--edge); border-radius:8px; padding:4px 11px; background:var(--card); white-space:nowrap; }
+.btn.red { border-color:var(--red); color:var(--red); }
+.btn.go { background:var(--red); color:var(--ink); border:0; font-weight:700; }
+.box { display:inline-block; width:15px; height:15px; border:1px solid var(--muted); border-radius:4px; flex:none; }
+.box.on { background:var(--blue); border-color:var(--blue); }
+.foot { display:flex; align-items:center; gap:10px; margin-top:10px; padding:9px 11px; border:1px solid var(--edge); border-radius:10px; background:var(--card); }
+.menu { margin:-4px 8px 0 auto; width:190px; border:1px solid var(--edge); border-radius:9px; background:#1d202b; padding:5px; }
+.menu div { padding:5px 9px; border-radius:6px; }
+.menu .hot { background:rgba(255,143,143,.16); color:var(--red); }
+.m { color:var(--muted); } .bl { color:var(--blue); } .te { color:var(--teal); } .am { color:var(--amber); } .re { color:var(--red); } .bo { font-weight:700; }
+.chip { display:inline-block; padding:0 10px; border:1px solid var(--edge); border-radius:7px; font-family:"Segoe UI",sans-serif; margin-right:6px; }
+.chip.go { background:var(--red); color:var(--ink); border:0; font-weight:700; }
+.cur { display:inline-block; width:7px; height:13px; vertical-align:-2px; background:var(--text); }
+</style>
+</head>
+<body>
+<h1>1 · How to uninstall</h1>
+<div class="wrap" id="pick"></div>
+<h1 style="margin-top:14px">2 · Leftovers, in the terminal</h1>
+<div class="wrap" id="left"></div>
+<script>
+// Static pictures with sample data.
+const box = (title, note, cls, body) => `<section><h2>${title}</h2><p>${note}</p><div class="${cls}">${body}</div></section>`;
+const row = (name, size, end, on) => `<div class="row ${on ? 'on' : ''}">${end.left || ''}<span class="ico">${name[0]}</span><span>${name}<small>${size}</small></span><span class="sp"></span>${end.right || ''}</div>`;
+const tick = (on) => ({ left: `<span class="box ${on ? 'on' : ''}"></span>` });
+document.getElementById('pick').innerHTML =
+  box('A · Tick, then one button', 'Works today on the Installed page; adds a clear red bar.', 'win',
+    row('Sample Editor', '1.2 · 340 MB', tick(true), true) + row('Sample Player', '3.0 · 95 MB', tick(true), true) + row('Sample Viewer', '2.1 · 12 MB', tick(false)) +
+    '<div class="foot"><span>2 selected · 435 MB</span><span class="sp"></span><span class="btn go">Uninstall 2</span></div>') +
+  box('B · Button on each row', 'One click for one app.', 'win',
+    ['Sample Editor', 'Sample Player', 'Sample Viewer', 'Sample Tool'].map((n, i) => row(n, '1.0', { right: `<span class="btn ${i ? '' : 'red'}">Uninstall</span>` })).join('')) +
+  box('C · Right-click menu', 'Keeps the list clean.', 'win',
+    row('Sample Editor', '1.2 · 340 MB', {}, true) + '<div class="menu"><div class="hot">Uninstall…</div><div>Find leftovers</div><div>Open install folder</div><div>Copy command</div></div>' + row('Sample Viewer', '2.1', {}));
+
+const head = '<span class="bl bo">› uninstall Sample Editor</span>\n<span class="te">✓ removed</span> <span class="m">18 s</span>\n\n';
+document.getElementById('left').innerHTML =
+  box('D · Checklist', 'Tick what to delete. Only sure matches start ticked.', 'term',
+    head + '<span class="am">Leftovers found: 4</span>\n\n[<span class="te">x</span>] folder    C:\\Program Files\\Sample Editor   <span class="m">18 MB</span>\n[<span class="te">x</span>] registry  HKCU\\Software\\SampleEditor\n[ ] folder    %APPDATA%\\Sample Editor        <span class="m">2 MB</span>\n              <span class="am">your settings and projects</span>\n[ ] folder    %LOCALAPPDATA%\\Sample         <span class="am">maybe shared</span>\n\n<span class="chip go">Remove 2</span><span class="chip">Keep all</span><span class="chip">Open folder</span>\n\n<span class="m">Folders go to the Recycle Bin.\nRegistry keys are saved to a .reg file first.</span>') +
+  box('E · Ask like a command line', 'Short questions, answered by key or click.', 'term',
+    head + '<span class="am">2 folders and 1 registry key are left.</span>\n\n  C:\\Program Files\\Sample Editor\n  %APPDATA%\\Sample Editor\n  HKCU\\Software\\SampleEditor\n\n<span class="bo">Remove them?</span> <span class="chip go">y · yes</span><span class="chip">n · no</span><span class="chip">s · select</span> <span class="cur"></span>') +
+  box('F · Show the commands', 'Matches the rest of the app: you see exactly what runs.', 'term',
+    head + '<span class="am">Leftovers found. Review, then Run:</span>\n\n<span class="m">PS></span> <span class="bl">Remove-ToRecycleBin</span> \'C:\\Program Files\\Sample Editor\' ;\n    <span class="bl">reg export</span> \'HKCU\\Software\\SampleEditor\' backup.reg ;\n    <span class="bl">reg delete</span> \'HKCU\\Software\\SampleEditor\' /f\n\n<span class="chip go">Run</span><span class="chip">Skip</span>\n\n<span class="m">%APPDATA%\\Sample Editor holds your data\nand is not included.</span>');
+</script>
+</body>
+</html>

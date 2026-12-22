@@ -1,0 +1,11 @@
+target/
+test/
+PkgMngrData/
+*.log
+*.pdb
+.env*
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+src-tauri/gen/

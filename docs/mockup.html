@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr mockup</title>
+<style>
+:root {
+  --wall: radial-gradient(900px 600px at 12% 8%, #4c5bd4 0, transparent 60%), radial-gradient(800px 600px at 92% 20%, #0e8f9e 0, transparent 60%), radial-gradient(900px 700px at 60% 105%, #8b3fb0 0, transparent 60%), #0d1020;
+  --glass: rgba(22, 26, 42, .55); --pane: rgba(255, 255, 255, .055); --hover: rgba(255, 255, 255, .08); --picked: rgba(122, 162, 255, .18);
+  --edge: rgba(255, 255, 255, .13); --text: #eef1f8; --muted: #a6aec4; --accent: #8ab4ff; --accent-text: #0a1122;
+  --term: rgba(6, 8, 16, .72); --term-text: #e4e8f2; --verb: #8ab4ff; --flag: #c8a6ff; --ok: #6fd6c0; --warn: #ffc27a; --thumb: rgba(255, 255, 255, .28);
+}
+[data-theme="light"] {
+  --wall: radial-gradient(900px 600px at 12% 8%, #a9bcff 0, transparent 60%), radial-gradient(800px 600px at 92% 20%, #9fe3e6 0, transparent 60%), radial-gradient(900px 700px at 60% 105%, #e6bff2 0, transparent 60%), #eef1f8;
+  --glass: rgba(255, 255, 255, .55); --pane: rgba(255, 255, 255, .45); --hover: rgba(255, 255, 255, .6); --picked: rgba(29, 78, 216, .13);
+  --edge: rgba(20, 30, 70, .12); --text: #151926; --muted: #525b73; --accent: #1d4ed8; --accent-text: #fff; --thumb: rgba(20, 30, 70, .28);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--wall); color: var(--text); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", sans-serif; display: grid; place-items: center; padding: 20px; }
+.window { width: min(1180px, 100%); height: min(780px, 100%); display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(40px) saturate(160%); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.4); overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); cursor: pointer; }
+button:hover { background: var(--hover); }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--edge); }
+.brand { font-weight: 700; margin-right: 6px; }
+.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 13px; background: var(--pane); border: 1px solid var(--edge); }
+.tabs button { border: 0; background: none; min-height: 44px; }
+.tabs button[aria-selected="true"] { background: var(--picked); font-weight: 600; }
+.search { flex: 1; min-width: 180px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--edge); background: var(--pane); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 0; }
+.chips button { border-radius: 22px; }
+.chips button[aria-pressed="true"] { background: var(--picked); border-color: var(--accent); }
+.list { flex: 1; min-height: 90px; margin: 10px 8px; padding: 0 8px; overflow: auto; }
+.row { display: grid; grid-template-columns: 24px minmax(0,1.3fr) minmax(0,1.4fr) 130px 90px; gap: 12px; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 10px; cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--picked); }
+.row input { width: 18px; height: 18px; accent-color: var(--accent); }
+.row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--muted); }
+.tag { justify-self: start; padding: 2px 10px; border-radius: 12px; border: 1px solid var(--edge); font-size: 12px; }
+.split { height: 14px; cursor: row-resize; display: grid; place-items: center; border-top: 1px solid var(--edge); touch-action: none; }
+.split::after { content: ""; width: 44px; height: 4px; border-radius: 2px; background: var(--thumb); }
+.term { height: 260px; min-height: 130px; display: flex; flex-direction: column; margin: 0 12px 12px; border-radius: 12px; background: var(--term); color: var(--term-text); border: 1px solid var(--edge); }
+.termbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; }
+.termbar b { margin-right: auto; font-weight: 600; }
+.termbar button { color: var(--term-text); border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.07); }
+.termbar button.primary { background: #8ab4ff; color: #0a1122; }
+pre { flex: 1; margin: 0; padding: 4px 16px 14px; overflow: auto; font: 13px/1.7 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.verb { color: var(--verb); } .flag { color: var(--flag); } .ok { color: var(--ok); } .warn { color: var(--warn); } .dim { color: #8b93a8; }
+/* Scroll bars stay hidden until the pointer is over the area. */
+.list::-webkit-scrollbar, pre::-webkit-scrollbar { width: 10px; }
+.list::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+.list:hover::-webkit-scrollbar-thumb, pre:hover::-webkit-scrollbar-thumb { background-color: var(--thumb); }
+@media (max-width: 760px) { body { padding: 0; } .row { grid-template-columns: 24px minmax(0,1fr) 110px; } .row .id, .row .tag { display: none; } }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="bar">
+    <span class="brand">PkgMngr</span>
+    <div class="tabs" role="tablist"></div>
+    <input class="search" type="search" placeholder="Search packages" aria-label="Search packages">
+    <button id="theme">Light / Dark</button>
+  </div>
+  <div class="chips"></div>
+  <div class="list"></div>
+  <div class="split" role="separator" aria-label="Resize terminal"></div>
+  <section class="term">
+    <div class="termbar">
+      <b id="count"></b>
+      <button id="clear">Clear</button>
+      <button id="copy">Copy</button>
+      <button id="run" class="primary">Run</button>
+    </div>
+    <pre></pre>
+  </section>
+</div>
+<script>
+// Sample data only. Nothing here runs a real command.
+const DATA = {
+  Search: [['Microsoft Visual Studio Code','Microsoft.VisualStudioCode','1.151.1','winget'],['VSCodium','VSCodium.VSCodium','1.143','winget'],['7-Zip','7zip.7zip','26.01','winget'],['VLC media player','VideoLAN.VLC','3.0.23','winget'],['ripgrep','ripgrep','15.1.0','scoop'],['Git','git','2.55.0','choco'],['Everything','voidtools.Everything','1.4.1','winget'],['Notepad++','Notepad++.Notepad++','8.9','winget'],['PowerToys','Microsoft.PowerToys','0.99','winget'],['Blender','BlenderFoundation.Blender','5.1','winget']],
+  Installed: [['Claude','Anthropic.Claude','19.39161','winget'],['ArtCraft Launcher','ArtCraft.CraftLauncher','0.21.0','winget'],['App Installer','Microsoft.AppInstaller','1.30.320','winget'],['typescript','typescript','5.9.3','npm'],['requests','requests','2.33.0','pip'],['ripgrep','ripgrep','15.0.0','cargo']],
+  Updates: [['Windows Terminal','Microsoft.WindowsTerminal','1.25.3131 → 1.25.3521','winget'],['WinRAR','RARLab.WinRAR','7.23 → 7.30','winget'],['Python Launcher','Python.Launcher','3.15.2 → 3.15.3','winget'],['PDF-XChange Editor','TrackerSoftware.PDF-XChangeEditor','10.8 → 11.1','winget'],['TeraCopy','CodeSector.TeraCopy','4.0 → 4.0.5','winget'],['Microsoft Teams','Microsoft.Teams','26334.1702 → 26334.1703','winget']]
+};
+const ACTION = { Search: 'install', Installed: 'uninstall', Updates: 'upgrade' };
+const COMMANDS = {
+  winget: { install: 'winget install --exact --id', upgrade: 'winget upgrade --exact --id', uninstall: 'winget uninstall --exact --id' },
+  scoop: { install: 'scoop install', upgrade: 'scoop update', uninstall: 'scoop uninstall' },
+  choco: { install: 'choco install', upgrade: 'choco upgrade', uninstall: 'choco uninstall' },
+  npm: { uninstall: 'npm uninstall -g' }, pip: { uninstall: 'pip uninstall' }, cargo: { uninstall: 'cargo uninstall' }
+};
+let tab = 'Updates', source = 'all';
+const picked = new Map();
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+
+function toggle(key, value) { picked.has(key) ? picked.delete(key) : picked.set(key, value); draw(); }
+
+function draw() {
+  $('.tabs').replaceChildren(...Object.keys(DATA).map((name) => {
+    const b = el('button', '', name === 'Updates' ? `Updates (${DATA.Updates.length})` : name);
+    b.role = 'tab'; b.ariaSelected = String(name === tab);
+    b.onclick = () => { tab = name; source = 'all'; draw(); };
+    return b;
+  }));
+  const sources = ['all', ...new Set(DATA[tab].map((r) => r[3]))];
+  $('.chips').replaceChildren(...sources.map((s) => {
+    const b = el('button', '', s === 'all' ? 'All sources' : s);
+    b.ariaPressed = String(s === source);
+    b.onclick = () => { source = s; draw(); };
+    return b;
+  }));
+  const needle = $('.search').value.toLowerCase();
+  const top = $('.list').scrollTop;
+  $('.list').replaceChildren(...DATA[tab].filter((r) => (source === 'all' || r[3] === source) && `${r[0]} ${r[1]}`.toLowerCase().includes(needle)).map(([name, id, version, src]) => {
+    const key = `${tab}/${src}/${id}`;
+    const row = el('label', 'row' + (picked.has(key) ? ' on' : ''));
+    const box = el('input'); box.type = 'checkbox'; box.checked = picked.has(key);
+    box.onchange = () => toggle(key, { id, src, action: ACTION[tab] });
+    row.append(box, el('span', '', name), el('span', 'muted id', id), el('span', 'muted', version), el('span', 'tag', src));
+    return row;
+  }));
+  $('.list').scrollTop = top;
+  drawTerminal();
+}
+
+function drawTerminal() {
+  const pre = $('pre');
+  pre.replaceChildren(el('span', 'dim', 'PS> '));
+  [...picked.values()].forEach((p, i) => {
+    if (i) pre.append(el('span', 'dim', ' ;\n    '));
+    const words = COMMANDS[p.src][p.action].split(' ');
+    pre.append(el('span', 'verb', `${words[0]} ${words[1]}`), el('span', 'flag', words.slice(2).map((w) => ' ' + w).join('')), ` ${p.id}`);
+  });
+  if (!picked.size) pre.append(el('span', 'dim', 'Tick packages above to build the command.'));
+  $('#count').textContent = `Terminal · ${picked.size} selected`;
+  for (const id of ['#run', '#copy', '#clear']) $(id).disabled = !picked.size;
+}
+
+$('.search').oninput = draw;
+$('#theme').onclick = () => { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark'; };
+$('#clear').onclick = () => { picked.clear(); draw(); };
+$('#copy').onclick = () => navigator.clipboard?.writeText($('pre').textContent.replace(/^PS> /, '').replace(/\n\s+/g, ' '));
+$('#run').onclick = () => {
+  const pre = $('pre');
+  [...picked.values()].forEach((p, i) => pre.append(el('span', 'dim', `\n\n[${i + 1}/${picked.size}] ${p.id}`), el('span', 'ok', `\n${p.action} finished (simulated)`)));
+  pre.scrollTop = pre.scrollHeight;
+};
+$('.split').onpointerdown = (down) => {
+  const start = $('.term').offsetHeight;
+  down.target.setPointerCapture(down.pointerId);
+  down.target.onpointermove = (move) => { $('.term').style.height = `${Math.max(130, Math.min(start + down.clientY - move.clientY, $('.window').offsetHeight - 260))}px`; };
+  down.target.onpointerup = () => { down.target.onpointermove = null; };
+};
+
+// Start with two ticked so the command line is visible.
+for (const [, id, , src] of DATA.Updates.slice(0, 2)) picked.set(`Updates/${src}/${id}`, { id, src, action: 'upgrade' });
+draw();
+</script>
+</body>
+</html>

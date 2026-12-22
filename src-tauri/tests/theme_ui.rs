@@ -1,0 +1,210 @@
+//! The light theme once left the terminal dark, and hovering a job painted a white box over it.
+
+const THEME: &str = include_str!("../../ui/theme.css");
+const STYLE: &str = include_str!("../../ui/style.css");
+
+#[test]
+fn the_light_theme_recolours_the_whole_terminal() {
+    let light = THEME.split(r#":root[data-theme="light"] {"#).nth(1).unwrap();
+    let light = light.split('}').next().unwrap();
+    for name in ["term", "term-text", "term-muted", "term-pane", "term-edge", "term-accent", "term-accent2", "term-ink", "flag", "ok", "fail"] {
+        assert!(light.contains(&format!("--{name}:")), "light theme lacks --{name}");
+    }
+}
+
+#[test]
+fn the_idle_screen_has_one_style() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("function fetchScreen()"));
+    for gone in ["dashboard", "Login message", "setting('idle')"] {
+        assert!(!app.contains(gone), "{gone}");
+    }
+}
+
+#[test]
+fn terminal_buttons_hover_in_the_terminal_tint() {
+    assert!(STYLE.contains(".term { --hover: var(--term-pane); }"));
+}
+
+#[test]
+fn only_installed_search_results_ask_for_an_icon() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("here.has(p.id.toLowerCase())"));
+}
+
+#[test]
+fn motion_stops_when_windows_turns_animations_off() {
+    assert!(include_str!("../../ui/motion.js").contains("if (still.matches || !node) return;"));
+    assert!(STYLE.contains("@media (prefers-reduced-motion: reduce) { * { transition: none !important; }"));
+    assert!(include_str!("../../ui/index.html").contains("motion.js"));
+}
+
+#[test]
+fn restore_is_one_list_and_hyper_glass_is_gone() {
+    let app = include_str!("../../ui/app.js");
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.contains("function restoreList(state, all)") && views.contains("'Tick the usual bloat'"));
+    assert!(!app.contains("Restore layout") && !app.contains("Hyper Glass"));
+    assert!(!include_str!("../../ui/theme.css").contains("glass\"]"));
+}
+
+#[test]
+fn about_shows_the_data_folder() {
+    let app = include_str!("../../ui/app.js");
+    for part in ["invoke('data_info')", "invoke('open_data_folder')", "'App data folder'"] {
+        assert!(app.contains(part), "{part}");
+    }
+}
+
+#[test]
+fn the_window_logo_has_no_box_and_the_grip_hides() {
+    let style = include_str!("../../ui/style.css");
+    assert!(!style.contains("var(--brand-bg)"));
+    assert!(style.contains(".split:hover::after") && style.contains("background: var(--thumb); opacity: 0;"));
+}
+
+#[test]
+fn scrollbars_float_over_the_content_in_the_theme() {
+    let style = include_str!("../../ui/style.css");
+    assert!(style.contains("::-webkit-scrollbar { width: 0;") && !style.contains("scrollbar-gutter"));
+    assert!(style.lines().any(|l| l.starts_with(".scrollthumb {") && l.contains("var(--thumb)")));
+    assert!(include_str!("../../ui/index.html").contains(r#"<script src="scroll.js"></script>"#));
+    // Either of these would make WebView2 ignore the rules above.
+    assert!(!style.contains("scrollbar-color") && !style.contains("scrollbar-width"));
+}
+
+#[test]
+fn every_page_ends_the_same_distance_from_the_terminal() {
+    let style = include_str!("../../ui/style.css");
+    assert!(style.contains("padding: 0 12px 12px 12px;"));
+    for page in [".about {", ".settings {", ".collections {"] {
+        let rule = style.lines().find(|l| l.starts_with(page)).unwrap();
+        assert!(rule.contains(" 0 12px 8px;") || rule.contains("padding: 0 0 0 8px;"), "{rule}");
+    }
+}
+
+#[test]
+fn cleanup_has_a_tab_and_removes_only_what_was_ticked() {
+    let app = include_str!("../../ui/app.js");
+    let tab = include_str!("../../ui/cleanup.js");
+    assert!(app.contains("cleanup: 'Cleanup'") && app.contains("renderCleanup()"));
+    assert!(include_str!("../../ui/index.html").contains("cleanup.js"));
+    assert!(tab.contains("invoke('scan_cleanup')") && tab.contains("invoke('clean_leftovers', { picks })"));
+    assert!(tab.contains("cleanup.ticked.clear()")); // a new scan starts with nothing ticked
+}
+
+#[test]
+fn the_right_click_menu_is_ours_and_adds_to_collections() {
+    let menu = include_str!("../../ui/menu.js");
+    assert!(menu.contains("addEventListener('contextmenu'") && menu.contains("event.preventDefault()"));
+    assert!(menu.contains("'Add to collection ›'") && menu.contains("keep((all) => all[i].items.push(step))"));
+    assert!(include_str!("../../ui/index.html").contains("menu.js"));
+    assert!(include_str!("../../ui/app.js").contains("row.pkg = p;"));
+}
+
+#[test]
+fn lists_can_be_selected_and_unselected_at_once() {
+    let views = include_str!("../../ui/collections.js");
+    assert_eq!(views.matches("allOrNone(state.off,").count(), 2); // saved collection and back up
+    assert!(views.contains("if (on && needed) continue;"));
+    assert!(include_str!("../../ui/app.js").contains("choose('Select all', true), choose('Unselect all', false)"));
+}
+
+#[test]
+fn a_backup_is_deleted_only_after_asking() {
+    let views = include_str!("../../ui/collections.js");
+    assert_eq!(views.matches("invoke('delete_backup'").count(), 1);
+    assert!(views.contains("function confirmRow") && views.contains("It goes to the Recycle Bin."));
+}
+
+#[test]
+fn a_cleanup_row_opens_its_folder_from_the_right_click_menu() {
+    let menu = include_str!("../../ui/menu.js");
+    let rows = include_str!("../../ui/cleanup.js");
+    assert!(menu.contains("['Open folder',") && menu.contains("['Copy path',"));
+    assert!(rows.contains("line.found = { path: item.path, open: open ? show : null };"));
+}
+
+#[test]
+fn tooltips_are_drawn_in_the_theme() {
+    assert!(include_str!("../../ui/index.html").contains(r#"<script src="tip.js"></script>"#));
+    assert!(include_str!("../../ui/tip.js").contains("target.removeAttribute('title');"));
+    assert!(include_str!("../../ui/style.css").contains(".tip { position: fixed;"));
+}
+
+#[test]
+fn an_app_can_be_taken_out_of_a_collection_and_put_back() {
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.contains("'Remove from this collection'") && views.contains("button('Undo'"));
+    assert!(views.contains("missing: 'Not on this PC'") && views.contains("here: 'Installed'"));
+}
+
+#[test]
+fn the_backup_list_has_no_box_around_its_cards() {
+    let style = include_str!("../../ui/style.css");
+    let rule = style.lines().find(|l| l.starts_with(".collections .checks.saved {")).unwrap();
+    assert!(rule.contains("border: 0;"), "{rule}");
+    assert!(include_str!("../../ui/collections.js").contains("function fromFileRow"));
+}
+
+#[test]
+fn pages_share_one_layout() {
+    let style = include_str!("../../ui/style.css");
+    let list = style.lines().find(|l| l.starts_with(".collections .checks {")).unwrap();
+    assert!(list.contains("flex: 0 1 auto;"), "a list card ends with its rows: {list}");
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.matches("toolRow(").count() == 3 && views.contains("return [toolRow(names, choosers), ...body];") && views.contains("$('#status').textContent = collectionsNote(state);"));
+    let cleanup = include_str!("../../ui/cleanup.js");
+    assert!(cleanup.contains("iconize(action, 'updates', 'Scan again');"));
+}
+
+#[test]
+fn secondary_buttons_are_icons_that_still_have_a_name() {
+    let app = include_str!("../../ui/app.js");
+    let views = include_str!("../../ui/collections.js");
+    assert!(app.contains("made.title = label;") && app.contains("made.ariaLabel = label;"));
+    for name in ["'selectAll', 'Select all'", "'selectNone', 'Unselect all'", "'export', 'Export to a file'", "'trash', 'Delete this collection'"] {
+        assert!(views.contains(name), "{name}");
+    }
+    assert!(views.contains("button('Add to terminal'") && !views.contains("Run collection"));
+}
+
+/// The scripts share one set of names; a name declared twice stops the second file.
+#[test]
+fn no_two_scripts_declare_the_same_name() {
+    let scripts = [
+        include_str!("../../ui/motion.js"),
+        include_str!("../../ui/collections.js"),
+        include_str!("../../ui/cleanup.js"),
+        include_str!("../../ui/menu.js"),
+        include_str!("../../ui/tip.js"),
+        include_str!("../../ui/scroll.js"),
+        include_str!("../../ui/app.js"),
+    ];
+    let mut seen = std::collections::HashSet::new();
+    for line in scripts.iter().flat_map(|s| s.lines()) {
+        let rest = ["const ", "let ", "function ", "async function "].iter().find_map(|k| line.strip_prefix(k));
+        let Some(rest) = rest else { continue };
+        let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$').collect();
+        assert!(name.is_empty() || seen.insert(name.clone()), "{name} is declared twice");
+    }
+}
+
+
+// The Restore page's Install buttons have the class `install` too.
+#[test]
+fn the_install_popup_styles_only_the_popup() {
+    let style = include_str!("../../ui/style.css");
+    assert!(style.contains("dialog.install {"));
+    assert!(!style.lines().any(|l| l.starts_with(".install")));
+}
+
+#[test]
+fn the_status_bar_lists_every_found_source() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("sourceNames().map((name) => el('span', {}, span('source', name), versionText(name)))"));
+    assert!(include_str!("../../ui/index.html").contains(r#"<span id="versions"></span>"#));
+    assert!(include_str!("../../ui/style.css").contains("#versions > span {"));
+    // The empty spacer keeps the sources on the right.
+    assert!(include_str!("../../ui/style.css").contains(".statusbar > span:empty:not(.grow)"));
+}

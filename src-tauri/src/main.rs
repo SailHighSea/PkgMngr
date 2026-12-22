@@ -1,0 +1,811 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod admin;
+mod cache;
+mod restart;
+mod collections;
+mod data;
+mod github;
+mod icons;
+mod leftovers;
+mod logos;
+mod meter;
+mod runner;
+mod settings;
+mod shortcuts;
+mod system;
+mod tools;
+
+use std::os::windows::process::CommandExt;
+use std::{
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex, MutexGuard,
+    },
+};
+
+use pkgmngr_core::{developer, failure, backup, scoop, summary, tools::Tool, winget, Action, Package, Query};
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+use serde::{Deserialize, Serialize};
+use tauri::{
+    ipc::Channel,
+    window::{Effect, EffectsBuilder},
+    AppHandle, Manager, Theme, WebviewWindow, WindowEvent,
+};
+
+static RUNNING: AtomicBool = AtomicBool::new(false);
+static STOP: AtomicBool = AtomicBool::new(false);
+/// Install folders noted before an uninstall, and the last search for leftovers.
+static PLACES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+static LEFTOVERS: Mutex<Vec<leftovers::Leftover>> = Mutex::new(Vec::new());
+/// The Cleanup tab's last scan, apart so that an uninstall cannot change what its rows mean.
+static CLEANUP: Mutex<Vec<leftovers::Leftover>> = Mutex::new(Vec::new());
+
+#[derive(Deserialize)]
+struct Item {
+    action: Action,
+    id: String,
+    source: String,
+    /// Tell the installer to install for all users, after it refused to do otherwise.
+    #[serde(default)]
+    everyone: bool,
+    /// Where and how to install an app from GitHub.
+    #[serde(default)]
+    options: Option<github::Options>,
+}
+
+#[derive(Clone, Serialize)]
+struct Event {
+    /// "command", "screen" (all output of the command so far), "ok" or "fail".
+    kind: &'static str,
+    text: String,
+    /// Position of the item in the list given to `execute`.
+    index: usize,
+    /// Only with "screen".
+    summary: Option<summary::Summary>,
+    /// Only with "fail": what went wrong, when more is known than the exit code.
+    advice: Option<failure::Advice>,
+}
+
+struct Planned {
+    /// An app from GitHub, which the app handles itself; `tool` and `args` then mean nothing.
+    github: Option<(Action, String, Option<github::Options>)>,
+    tool: Tool,
+    args: Vec<String>,
+    /// Installs Scoop itself; `args` is then empty.
+    setup: bool,
+}
+
+impl Planned {
+    fn line(&self) -> String {
+        if let Some((action, id, options)) = &self.github {
+            // Not a program: PkgMngr does the work, so this only says what it will do.
+            let verb = match action {
+                Action::Install => "install",
+                Action::Upgrade => "upgrade",
+                Action::Uninstall => "uninstall",
+            };
+            let mut args = vec![verb.to_string(), id.clone()];
+            if let Some(o) = options.as_ref().filter(|_| *action == Action::Install) {
+                args.extend(["--to".into(), o.dir.clone()]);
+                if !o.exe.is_empty() {
+                    args.extend(["--as".into(), o.exe.clone()]);
+                }
+                args.extend(o.start_menu.then(|| "--start-menu".to_string()));
+                args.extend(o.desktop.then(|| "--desktop".to_string()));
+            }
+            return winget::command_line_for("github", &args);
+        }
+        if self.setup {
+            return scoop::SETUP.into();
+        }
+        winget::command_line_for(self.tool.name(), &self.args)
+    }
+}
+
+fn plan(items: &[Item]) -> Result<Vec<Planned>, String> {
+    items
+        .iter()
+        .map(|i| {
+            if i.source == "github" {
+                pkgmngr_core::github::folder(&i.id).ok_or_else(|| format!("This id cannot be used: {:?}", i.id))?;
+                return Ok(Planned { github: Some((i.action, i.id.clone(), i.options.clone())), tool: Tool::Winget, args: Vec::new(), setup: false });
+            }
+            if i.source == "setup" {
+                // Only this one thing can be set up this way; nothing from the UI reaches the script.
+                return match (i.action, i.id.as_str()) {
+                    (Action::Install, "scoop") => Ok(Planned { github: None, tool: Tool::Scoop, args: Vec::new(), setup: true }),
+                    _ => Err(format!("unknown setup: {}", i.id)),
+                };
+            }
+            let tool = Tool::of(&i.source);
+            let mut args = tool.action_args(i.action, &i.id, &i.source)?;
+            if i.everyone && matches!(tool, Tool::Winget) && i.action != Action::Uninstall {
+                args.extend(["--custom".into(), "ALLUSERS=1".into()]);
+            }
+            Ok(Planned { github: None, tool, args, setup: false })
+        })
+        .collect()
+}
+
+/// The installer's log, read only from the folder winget writes them in.
+fn installer_log(screen: &str) -> Option<String> {
+    let folder = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        .join(r"Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir")
+        .canonicalize()
+        .ok()?;
+    let file = PathBuf::from(failure::log_path(screen)?).canonicalize().ok()?;
+    if !file.starts_with(folder) || std::fs::metadata(&file).ok()?.len() > 16 << 20 {
+        return None;
+    }
+    let bytes = std::fs::read(file).ok()?;
+    // Windows Installer writes UTF-16 with a mark in front; others write bytes.
+    Some(match bytes.strip_prefix(&[0xFF, 0xFE]) {
+        Some(wide) => String::from_utf16_lossy(&wide.chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect::<Vec<_>>()),
+        None => String::from_utf8_lossy(&bytes).into_owned(),
+    })
+}
+
+/// The command lines `execute` would run, built by the same code.
+#[tauri::command]
+fn preview(items: Vec<Item>) -> Result<Vec<String>, String> {
+    Ok(plan(&items)?.iter().map(Planned::line).collect())
+}
+
+/// Runs the commands one after another. A failure does not stop the ones after it.
+#[tauri::command]
+async fn execute(app: AppHandle, items: Vec<Item>, events: Channel<Event>) -> Result<(), String> {
+    let data = data_dir(&app);
+    let commands = plan(&items)?; // all checked before any runs
+    if RUNNING.swap(true, Ordering::SeqCst) {
+        return Err("Commands are already running.".into());
+    }
+    STOP.store(false, Ordering::SeqCst);
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        for (index, planned) in commands.iter().enumerate() {
+            let send = |kind, text: String| {
+                // A closed window only loses the display; the commands carry on.
+                let summary = (kind == "screen").then(|| summary::summarize(&text));
+                let _ = events.send(Event { kind, text, index, summary, advice: None });
+            };
+            if STOP.load(Ordering::SeqCst) {
+                send("fail", "Skipped: stopped.".into());
+                continue;
+            }
+            send("command", planned.line());
+            if let Some((action, id, options)) = &planned.github {
+                let done = match &data {
+                    Some(data) => github::run(data, *action, id, options.as_ref(), &STOP, |text| send("screen", text)),
+                    None => Err("There is no data folder.".into()),
+                };
+                match done {
+                    Ok(text) => send("ok", text),
+                    Err(error) => send("fail", error),
+                }
+                continue;
+            }
+            let name = planned.tool.name();
+            if planned.setup && admin::is_elevated() {
+                send("fail", "Scoop's installer refuses to run as administrator. Start PkgMngr normally.".into());
+                continue;
+            }
+            let launch = if planned.setup { tools::scoop_setup() } else { tools::launch(planned.tool) };
+            let Some(launch) = launch else {
+                send("fail", format!("{name} is not installed."));
+                continue;
+            };
+            let args: Vec<String> = launch.prefix.iter().chain(&planned.args).cloned().collect();
+            let mut screen = String::new();
+            let finished = runner::stream(&launch.program, &args, &STOP, |text| {
+                screen.clone_from(&text);
+                send("screen", text);
+            });
+            match finished {
+                // The installer's exit code says little; the installed script says it all.
+                Ok(_) if planned.setup && tools::launch(Tool::Scoop).is_some() => send("ok", "Scoop is installed.".into()),
+                Ok(code) if !planned.setup && planned.tool.succeeded(code, &screen) => send("ok", "Succeeded.".into()),
+                Ok(_) if STOP.load(Ordering::SeqCst) => send("fail", format!("Stopped {name}. An installer, or a Windows app download already started, carries on by itself.")),
+                Ok(code) => {
+                    let advice = failure::explain(&screen, &installer_log(&screen).unwrap_or_default());
+                    let text = format!("Failed (exit {code:#010x}).");
+                    let _ = events.send(Event { kind: "fail", text, index, summary: None, advice });
+                }
+                Err(e) => send("fail", format!("Could not start {name}: {e}")),
+            }
+        }
+    })
+    .await
+    .map_err(|e| e.to_string());
+    RUNNING.store(false, Ordering::SeqCst);
+    result
+}
+
+/// A panic elsewhere cannot leave these lists half written.
+fn lock<T>(list: &Mutex<T>) -> MutexGuard<'_, T> {
+    list.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Call before uninstalling: afterwards Windows no longer says where the program was.
+#[tauri::command]
+async fn note_places(apps: Vec<leftovers::App>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || *lock(&PLACES) = leftovers::locations(&apps, &leftovers::installed()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn find_leftovers(apps: Vec<leftovers::App>) -> Result<leftovers::Found, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let known = lock(&PLACES).clone();
+        let places = leftovers::Places::of_this_computer();
+        let found = leftovers::scan(&apps, &known, &places, &leftovers::installed(), admin::is_elevated());
+        *lock(&LEFTOVERS) = found.items.clone();
+        found
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Closes an updated app and opens it again.
+#[tauri::command]
+async fn restart_app(app: leftovers::App) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let folders = leftovers::locations(std::slice::from_ref(&app), &leftovers::installed());
+        restart::restart(&app.id, &folders)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Searches for an app by a typed name, when it was removed earlier or elsewhere.
+#[tauri::command]
+async fn find_leftovers_named(text: String) -> Result<leftovers::Found, String> {
+    let id = pkgmngr_core::leftovers::typed_id(&text);
+    find_leftovers(vec![leftovers::App { id, name: text.trim().into() }]).await
+}
+
+/// Removes entries of the last search; `None` for each one that went.
+#[tauri::command]
+async fn remove_leftovers(app: AppHandle, picks: Vec<usize>) -> Result<Vec<(usize, Option<String>)>, String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish.".into());
+    }
+    let backups = data_dir(&app).ok_or("no folder for the backup")?.join("backups");
+    tauri::async_runtime::spawn_blocking(move || {
+        let found = lock(&LEFTOVERS);
+        picks.iter().filter_map(|&i| Some((i, leftovers::remove(found.get(i)?, &backups).err()))).collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Shows a found folder in Explorer.
+#[tauri::command]
+fn open_leftover(index: usize) -> Result<(), String> {
+    show_folder(&lock(&LEFTOVERS), index)
+}
+
+fn show_folder(found: &[leftovers::Leftover], index: usize) -> Result<(), String> {
+    let item = found.get(index).filter(|l| l.kind == "folder").ok_or("not a folder")?;
+    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
+    std::process::Command::new(PathBuf::from(windows).join("explorer.exe"))
+        .arg(&item.path)
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn stop() {
+    STOP.store(true, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn is_admin() -> bool {
+    admin::is_elevated()
+}
+
+/// `data:` PNGs by package id, for the installed packages that have an icon.
+/// A logo from the app maker's website, for one that is not installed.
+#[tauri::command]
+async fn web_logo(app: AppHandle, id: String) -> Result<Option<String>, String> {
+    let Some(data) = data_dir(&app) else { return Ok(None) };
+    tauri::async_runtime::spawn_blocking(move || logos::logo(&id, &data)).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn data_info(app: AppHandle) -> Option<data::Contents> {
+    data_dir(&app).map(|dir| data::contents(&dir))
+}
+
+#[tauri::command]
+fn open_data_folder(app: AppHandle) -> Result<(), String> {
+    let dir = data_dir(&app).ok_or("There is no data folder.")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let windows = std::env::var_os("SystemRoot").ok_or("no Windows folder")?;
+    std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn app_icons(app: AppHandle, mut rows: Vec<icons::Row>) -> Result<std::collections::HashMap<String, String>, String> {
+    let data = data_dir(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(data) = &data {
+            for row in rows.iter_mut().filter(|r| r.source == "github") {
+                row.program = github::program(data, &row.id);
+            }
+        }
+        icons::for_rows(rows)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn system_info() -> system::Info {
+    system::info()
+}
+
+/// (name, version) for every source; `None` when it is missing or does not answer.
+#[tauri::command]
+async fn versions() -> Result<Vec<(&'static str, Option<String>)>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let workers = Tool::ALL.map(|tool| (tool.name(), std::thread::spawn(move || tools::version(tool))));
+        workers.map(|(name, worker)| (name, worker.join().ok().flatten())).to_vec()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Starts an elevated copy and closes this one.
+#[tauri::command]
+async fn restart_as_admin(app: AppHandle) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish, or stop them first.".into());
+    }
+    admin::start_elevated().map_err(|e| format!("Not restarted: {e}"))?;
+    app.exit(0);
+    Ok(())
+}
+
+/// The acrylic backdrop takes its tint from the window theme.
+#[tauri::command]
+fn set_theme(window: WebviewWindow, dark: Option<bool>) -> Result<(), String> {
+    let theme = dark.map(|dark| if dark { Theme::Dark } else { Theme::Light });
+    window.set_theme(theme).map_err(|e| e.to_string())
+}
+
+/// The Windows backdrop behind the window.
+#[tauri::command]
+fn set_material(window: WebviewWindow, material: &str) -> Result<(), String> {
+    let effect = match material {
+        "acrylic" => Effect::Acrylic,
+        "mica" => Effect::Mica,
+        "micaalt" => Effect::Tabbed,
+        _ => return Err(format!("unknown material: {material}")),
+    };
+    // One backdrop at a time: the old one would otherwise stay on top.
+    window.set_effects(None).map_err(|e| e.to_string())?;
+    window.set_effects(EffectsBuilder::new().effect(effect).build()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn classify(apps: Vec<backup::App>) -> Vec<Option<backup::Info>> {
+    apps.iter()
+        .map(|a| {
+            if developer(&a.source) {
+                return Some(backup::Info { group: "mine", needed: None, bloat: false });
+            }
+            (!backup::add_on(&a.id)).then(|| backup::describe(&a.id, &a.name))
+        })
+        .collect()
+}
+
+#[tauri::command]
+fn compare_backup(apps: Vec<backup::App>, installed: Vec<Package>) -> backup::Comparison {
+    backup::compare(&apps, &installed)
+}
+
+#[tauri::command]
+fn parse_commands(text: String) -> Vec<backup::Step> {
+    backup::parse_commands(&text)
+}
+
+/// Keeps `seen.json`: every app listed as installed, so Cleanup knows the ones that went.
+fn remember(dir: &std::path::Path, now: &[Package]) -> Vec<backup::App> {
+    let file = dir.join("seen.json");
+    let seen: Vec<backup::App> = if file.exists() {
+        match collections::read(&file) {
+            Some(seen) => seen,
+            None => return Vec::new(), // unreadable: keep it as it is
+        }
+    } else {
+        // The backups already say what was here.
+        collections::backups(dir).into_iter().flat_map(|(_, b)| b.apps).filter(|a| !developer(&a.source)).collect()
+    };
+    let seen = pkgmngr_core::leftovers::remember(seen, now);
+    // Losing this only means fewer apps are recognised later.
+    let _ = collections::write(&file, &seen);
+    seen
+}
+
+/// Looks for what every removed app left behind.
+#[tauri::command]
+async fn scan_cleanup(app: AppHandle) -> Result<Vec<leftovers::Leftover>, String> {
+    let dir = data_dir(&app).ok_or("no data folder")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let now = cache::load(&dir.join("installed.json")).unwrap_or_default();
+        let seen = remember(&dir, &now);
+        let places = leftovers::Places::of_this_computer();
+        let mut gone: Vec<leftovers::App> = pkgmngr_core::leftovers::gone(&seen, &now)
+            .into_iter()
+            .map(|a| leftovers::App { id: a.id.clone(), name: a.name.clone() })
+            .collect();
+        // Removed before PkgMngr ever listed them: Windows still notes that they ran.
+        let listed = |name: &str| now.iter().any(|p| pkgmngr_core::leftovers::key(&p.name) == pkgmngr_core::leftovers::key(name));
+        gone.extend(leftovers::removed(&leftovers::ran_before(), &places).into_iter().filter(|a| !listed(&a.name)));
+        let found = leftovers::cleanup(&gone, &places, &leftovers::installed(), admin::is_elevated());
+        *lock(&CLEANUP) = found.clone();
+        found
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Removes entries of the last Cleanup scan; `None` for each one that went.
+#[tauri::command]
+async fn clean_leftovers(app: AppHandle, picks: Vec<usize>) -> Result<Vec<(usize, Option<String>)>, String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish.".into());
+    }
+    let backups = data_dir(&app).ok_or("no folder for the backup")?.join("backups");
+    tauri::async_runtime::spawn_blocking(move || {
+        let found = lock(&CLEANUP);
+        picks.iter().filter_map(|&i| Some((i, leftovers::remove(found.get(i)?, &backups).err()))).collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Shows a folder the Cleanup scan found.
+#[tauri::command]
+fn open_cleanup(index: usize) -> Result<(), String> {
+    show_folder(&lock(&CLEANUP), index)
+}
+
+fn data_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+    Ok(data_dir(app).ok_or("no folder for the file")?.join(name))
+}
+
+#[tauri::command]
+fn load_collections(app: AppHandle) -> Result<Vec<collections::Collection>, String> {
+    let file = data_file(&app, "collections.json")?;
+    if !file.exists() {
+        return Ok(Vec::new());
+    }
+    // Saving an empty list over a file that did not read would lose it.
+    collections::read(&file).ok_or_else(|| format!("{} cannot be read", file.display()))
+}
+
+#[tauri::command]
+fn save_collections(app: AppHandle, lists: Vec<collections::Collection>) -> Result<(), String> {
+    collections::write(&data_file(&app, "collections.json")?, &lists)
+}
+
+fn owner(window: &WebviewWindow) -> Result<isize, String> {
+    Ok(window.hwnd().map_err(|e| e.to_string())?.0 as isize)
+}
+
+/// Saves beside the exe, or where the user says. `None` when the dialog is cancelled.
+#[tauri::command]
+async fn save_backup(app: AppHandle, window: WebviewWindow, apps: Vec<backup::App>, created: String, choose: bool) -> Result<Option<String>, String> {
+    if created.len() != 10 || !created.chars().all(|c| c.is_ascii_digit() || c == '-') {
+        return Err("unusable date".into());
+    }
+    let name = format!("backup-{created}.json");
+    let file = if choose {
+        let owner = owner(&window)?;
+        match tauri::async_runtime::spawn_blocking(move || collections::pick(owner, Some(&name))).await.map_err(|e| e.to_string())? {
+            Some(file) => file,
+            None => return Ok(None),
+        }
+    } else {
+        data_file(&app, &name)?
+    };
+    let backup = collections::Backup { kind: collections::KIND.into(), created, apps };
+    collections::write(&file, &backup)?;
+    Ok(Some(file.display().to_string()))
+}
+
+#[derive(serde::Serialize)]
+struct Saved {
+    name: String,
+    created: String,
+    apps: usize,
+    /// How many are not installed now; unknown before the installed list was ever read.
+    missing: Option<usize>,
+}
+
+/// The backups kept beside the exe, newest first.
+#[tauri::command]
+fn list_backups(app: AppHandle) -> Vec<Saved> {
+    let Some(dir) = data_dir(&app) else { return Vec::new() };
+    let installed = cache::load(&dir.join("installed.json"));
+    let missing = |apps: &[backup::App]| {
+        installed.as_deref().map(|now| {
+            let gone = backup::compare(apps, now);
+            gone.install.len() + gone.by_hand.len()
+        })
+    };
+    collections::backups(&dir)
+        .into_iter()
+        .map(|(name, b)| Saved { name, missing: missing(&b.apps), created: b.created, apps: b.apps.len() })
+        .collect()
+}
+
+/// To the Recycle Bin, and only a backup that is beside the exe.
+#[tauri::command]
+async fn delete_backup(app: AppHandle, name: String) -> Result<(), String> {
+    let file = collections::backup_in(&data_dir(&app).ok_or("no data folder")?, &name)?;
+    tauri::async_runtime::spawn_blocking(move || leftovers::trash(&file)).await.map_err(|e| e.to_string())?
+}
+
+/// Opens the folder with the backup picked out.
+#[tauri::command]
+fn show_backup(app: AppHandle, name: String) -> Result<(), String> {
+    let file = collections::backup_in(&data_dir(&app).ok_or("no data folder")?, &name)?;
+    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
+    std::process::Command::new(PathBuf::from(windows).join("explorer.exe"))
+        .raw_arg(format!("/select,\"{}\"", file.display())) // a path holds no quotes
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
+/// A backup from beside the exe by its file name, or without one a file the user picks.
+#[tauri::command]
+async fn open_backup(app: AppHandle, window: WebviewWindow, name: Option<String>) -> Result<Option<(String, collections::Backup)>, String> {
+    let file = match name {
+        Some(name) if collections::is_backup_name(&name) => Some(data_file(&app, &name)?),
+        Some(_) => return Err("not a backup".into()),
+        None => {
+            let owner = owner(&window)?;
+            tauri::async_runtime::spawn_blocking(move || collections::pick(owner, None)).await.map_err(|e| e.to_string())?
+        }
+    };
+    let Some(file) = file else { return Ok(None) };
+    let backup = collections::read_backup(&file).ok_or_else(|| format!("{} is not a PkgMngr backup", file.display()))?;
+    Ok(Some((file.display().to_string(), backup)))
+}
+
+#[tauri::command]
+async fn export_collection(window: WebviewWindow, list: collections::Collection) -> Result<Option<String>, String> {
+    let owner = owner(&window)?;
+    let name: String = list.name.chars().filter(|c| c.is_alphanumeric() || " -_".contains(*c)).collect();
+    let file = tauri::async_runtime::spawn_blocking(move || collections::pick(owner, Some(&format!("{name}.json"))))
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(file) = file else { return Ok(None) };
+    collections::write(&file, &list)?;
+    Ok(Some(file.display().to_string()))
+}
+
+#[tauri::command]
+async fn import_collection(window: WebviewWindow) -> Result<Option<collections::Collection>, String> {
+    let owner = owner(&window)?;
+    let file = tauri::async_runtime::spawn_blocking(move || collections::pick(owner, None)).await.map_err(|e| e.to_string())?;
+    let Some(file) = file else { return Ok(None) };
+    collections::read(&file).map(Some).ok_or_else(|| format!("{} is not a collection", file.display()))
+}
+
+fn to_query(kind: &str, text: String) -> Result<Query, String> {
+    match kind {
+        "search" => Ok(Query::Search(text)),
+        "installed" => Ok(Query::Installed),
+        "updates" => Ok(Query::Updates),
+        "machine" => Ok(Query::Machine),
+        _ => Err(format!("unknown list: {kind}")),
+    }
+}
+
+/// Beside the exe, or in the app's local folder when that cannot be written.
+fn data_dir(app: &AppHandle) -> Option<PathBuf> {
+    data::portable_dir().or_else(|| app.path().app_local_data_dir().ok())
+}
+
+fn cache_file(app: &AppHandle, query: &Query) -> Option<PathBuf> {
+    let name = match query {
+        Query::Search(_) => return None,
+        Query::Installed => "installed.json",
+        Query::Updates => "updates.json",
+        Query::Machine => "machine.json",
+    };
+    Some(data_dir(app)?.join(name))
+}
+
+#[tauri::command]
+fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
+    cache::load(&cache_file(&app, &to_query(&kind, String::new()).ok()?)?)
+}
+
+#[tauri::command]
+async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::Listing, String> {
+    let query = to_query(&kind, text)?;
+    if let Query::Search(_) = query {
+        winget::args(&query)?; // reports an unusable search text
+    }
+    let file = cache_file(&app, &query);
+    let data = data_dir(&app);
+    let dir = data.clone().filter(|_| matches!(query, Query::Installed));
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut listing = tools::list(&query);
+        if let Some(data) = &data {
+            let (packages, errors) = github::list(data, &query);
+            listing.packages.extend(packages);
+            listing.errors.extend(errors);
+        }
+        // A partial list would hide a source's packages at the next start.
+        if let Some(file) = file.filter(|_| listing.errors.is_empty()) {
+            // A cache that cannot be written only costs the instant start next time.
+            let _ = cache::save(&file, &listing.packages);
+        }
+        if let Some(dir) = dir.filter(|_| listing.errors.is_empty()) {
+            remember(&dir, &listing.packages);
+        }
+        listing
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Shows the folder of an app installed from GitHub, where it is started from.
+#[tauri::command]
+fn open_github(app: AppHandle, id: String) -> Result<(), String> {
+    let dir = github::app_dir(&data_dir(&app).ok_or("no data folder")?, &id)?;
+    if !dir.is_dir() {
+        return Err("It is not installed.".into());
+    }
+    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
+    std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+/// Asks for the folder of an app the user already has; `None` when cancelled.
+#[tauri::command]
+async fn pick_app_folder(app: AppHandle, window: WebviewWindow) -> Result<Option<String>, String> {
+    let data = data_dir(&app).ok_or("no data folder")?;
+    let owner = owner(&window)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(dir) = collections::pick_folder(owner) else { return Ok(None) };
+        github::may_track(&dir, &data)?;
+        Ok(Some(dir.display().to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Asks for a folder and suggests where its program comes from; `None` when cancelled.
+#[tauri::command]
+async fn find_repo(app: AppHandle, window: WebviewWindow) -> Result<Option<github::Found>, String> {
+    let data = data_dir(&app).ok_or("no data folder")?;
+    let owner = owner(&window)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(dir) = collections::pick_folder(owner) else { return Ok(None) };
+        github::may_track(&dir, &data)?;
+        github::find(&dir).map(Some)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Tracks a chosen folder. It is checked again here, not taken on trust from the page.
+#[tauri::command]
+async fn track_app(app: AppHandle, id: String, path: String) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish.".into());
+    }
+    let data = data_dir(&app).ok_or("no data folder")?;
+    tauri::async_runtime::spawn_blocking(move || github::adopt(&data, &id, std::path::Path::new(&path)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn prereleases(app: AppHandle) -> Vec<String> {
+    data_dir(&app).map(|dir| github::prereleases(&dir)).unwrap_or_default()
+}
+
+#[tauri::command]
+fn set_prerelease(app: AppHandle, id: String, on: bool) -> Result<(), String> {
+    github::set_prerelease(&data_dir(&app).ok_or("no data folder")?, &id, on)
+}
+
+/// What the install popup starts with.
+#[tauri::command]
+fn install_defaults(app: AppHandle, id: String) -> Result<github::Options, String> {
+    github::defaults(&data_dir(&app).ok_or("no data folder")?, &id)
+}
+
+/// So the popup can say what is wrong before anything is downloaded.
+#[tauri::command]
+fn check_install(app: AppHandle, id: String, options: github::Options) -> Result<(), String> {
+    github::check(&data_dir(&app).ok_or("no data folder")?, &id, &options)
+}
+
+/// The folder to make the app's folder in; `None` when cancelled.
+#[tauri::command]
+async fn pick_location(window: WebviewWindow) -> Result<Option<String>, String> {
+    let owner = owner(&window)?;
+    tauri::async_runtime::spawn_blocking(move || collections::pick_folder(owner).map(|dir| dir.display().to_string()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn usage() -> Result<meter::Usage, String> {
+    tauri::async_runtime::spawn_blocking(meter::usage).await.map_err(|e| e.to_string())
+}
+
+/// Which package managers were found.
+#[tauri::command]
+fn sources() -> Vec<(&'static str, bool)> {
+    Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).collect()
+}
+
+fn settings_file(app: &AppHandle) -> Option<PathBuf> {
+    Some(data_dir(app)?.join("settings.json"))
+}
+
+#[tauri::command]
+fn load_settings(app: AppHandle) -> Option<settings::Settings> {
+    // Earlier builds kept the file in the local app folder; it moves on the next save.
+    let old = || settings::load(&app.path().app_local_data_dir().ok()?.join("settings.json"));
+    settings::load(&settings_file(&app)?).or_else(old)
+}
+
+#[tauri::command]
+fn save_settings(app: AppHandle, settings: settings::Settings) -> Result<(), String> {
+    let file = settings_file(&app).ok_or("no settings folder")?;
+    settings::save(&file, &settings).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn version() -> String {
+    match option_env!("PKGMNGR_BUILD") {
+        Some(build) => format!("{}-dev-{build}", env!("CARGO_PKG_VERSION")),
+        None => env!("CARGO_PKG_VERSION").to_string(),
+    }
+}
+
+fn main() {
+    // `python -m pip` and npm read files from the folder they are started in, which for a
+    // portable app may be Downloads.
+    if let Some(windows) = std::env::var_os("SystemRoot") {
+        // If this fails the folder simply stays what it was.
+        let _ = std::env::set_current_dir(PathBuf::from(windows).join("System32"));
+    }
+    // WebView2 cannot share its data folder between an elevated and a normal process,
+    // and the normal one may still be closing when the elevated one starts.
+    let admin = admin::is_elevated();
+    let local = || Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("com.pkgmngr.app"));
+    let folder = match data::portable_dir() {
+        Some(dir) => Some(dir.join(if admin { "webview-admin" } else { "webview" })),
+        None => local().filter(|_| admin).map(|dir| dir.join("admin-webview")),
+    };
+    if let Some(folder) = folder {
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", folder);
+    }
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage])
+        .on_window_event(|_, event| {
+            // Closing mid-run could leave a package half installed. Stop first.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if RUNNING.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("failed to start PkgMngr");
+}

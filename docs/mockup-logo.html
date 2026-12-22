@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr terminal logo options</title>
+<style>
+:root { --bg:#14161f; --term:#0b0e16; --edge:rgba(255,255,255,.1); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; --ink:#0a1020; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h2 { font-size:14px; margin:6px 0; }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:14px; max-width:1300px; margin:0 auto; }
+.term { display:flex; gap:20px; padding:16px; height:235px; border-radius:12px; border:1px solid var(--edge); background:var(--term); overflow:hidden; font:12px/1.7 "Cascadia Mono",Consolas,monospace; }
+pre { margin:0; font:inherit; white-space:pre; }
+.logo { width:105px; flex:none; }
+.logo svg { width:92px; height:92px; display:block; }
+.vi { color:var(--violet); } .bl { color:var(--blue); font-weight:700; } .m { color:var(--muted); } .am { color:var(--amber); }
+.grad { width:max-content; font-size:13px; background:linear-gradient(160deg,var(--blue),var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; line-height:1.1; }
+</style>
+</head>
+<body>
+<div class="wrap"></div>
+<script>
+// Static pictures with sample data.
+const facts = `<pre><span class="bl">user</span>@<span class="bl">my-pc</span>
+<span class="m">────────────────────</span>
+<span class="vi">OS        </span>Windows 11
+<span class="vi">winget    </span>1.30.320
+<span class="vi">Packages  </span>145 installed
+<span class="vi">Updates   </span><span class="am">10 available</span>
+<span class="vi">Disk C:   </span>25 GB free</pre>`;
+const art = (text) => `<pre class="grad">${text}</pre>`;
+const box = (title, logo) => `<section><h2>${title}</h2><div class="term"><div class="logo">${logo}</div>${facts}</div></section>`;
+document.querySelector('.wrap').innerHTML =
+  box('A · Shaded cube', art(`     ▄▄▄
+  ▄▄▀▀▀▀▀▄▄
+ █▀▄▄   ▄▄▀█
+ █▒▒▒▀▄▀░░░█
+ █▒▒▒▒█░░░░█
+ ▀▀▄▒▒█░░▄▀▀
+    ▀▀█▀▀`)) +
+  box('B · Solid cube', art(`      ▄██▄
+   ▄██████▀▀▄
+  ▀▀████▀▄▄██
+  ███▄▄ █████
+  █████ █████
+  ▀████ ████▀
+     ▀▀ ▀▀`)) +
+  box('C · Line cube', art(`      ╱╲
+   ╱╲╱  ╲╱╲
+  │╲      ╱│
+  │  ╲  ╱  │
+  │    │   │
+   ╲   │  ╱
+     ╲ │╱`)) +
+  box('D · Block letters', art(`
+█▀▀▄ █▄ ▄█
+█▄▄▀ █ ▀ █
+█    █   █
+▀    ▀   ▀
+▀▀▀▀▀▀▀▀▀▀▀`)) +
+  box('E · Prompt window', art(`╭──────────╮
+│ ● ● ●    │
+├──────────┤
+│          │
+│  ❯ pkg▌  │
+│          │
+╰──────────╯`)) +
+  box('F · Download', art(`     ██
+     ██
+  ▀█▄██▄█▀
+    ▀██▀
+ █▄   ▀  ▄█
+ ██▄▄▄▄▄▄██
+`));
+</script>
+</body>
+</html>

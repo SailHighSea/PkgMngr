@@ -1,0 +1,62 @@
+//! Package source adapters: build the command line and parse its output.
+//! No UI, Tauri or process code here.
+
+use serde::{Deserialize, Serialize};
+
+pub mod names;
+pub mod restart;
+pub mod screen;
+pub mod backup;
+pub mod cargo;
+pub mod choco;
+pub mod failure;
+pub mod github;
+pub mod leftovers;
+pub mod logo;
+pub mod npm;
+pub mod pip;
+pub mod scoop;
+pub mod summary;
+pub mod tools;
+pub mod winget;
+
+/// A package name that is safe to hand to a command: no spaces, quotes or leading dash.
+pub(crate) fn plain_name(name: &str) -> Option<&str> {
+    let ok = !name.is_empty()
+        && !name.starts_with(['-', '.'])
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "._+-".contains(c));
+    ok.then_some(name)
+}
+
+/// Packages of a programming language, and apps unpacked from GitHub. Windows does not
+/// know them, so their names must not be matched against folders, registry keys or other apps.
+pub fn developer(source: &str) -> bool {
+    matches!(source, "pip" | "npm" | "cargo" | "github")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Package {
+    pub name: String,
+    pub id: String,
+    pub version: String,
+    /// Newer version, when the source reports one.
+    pub available: Option<String>,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Query {
+    Search(String),
+    Installed,
+    Updates,
+    /// Installed for all users.
+    Machine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Action {
+    Install,
+    Upgrade,
+    Uninstall,
+}

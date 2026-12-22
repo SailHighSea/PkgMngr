@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 64 64" width="128" height="128" role="img" aria-label="PkgMngr">
+  <defs><linearGradient id="brand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86a8ff"/><stop offset="1" stop-color="#b79cff"/></linearGradient></defs>
+  <path fill="url(#brand)" d="M0 0h56v4h-56zM0 4h32v4h-32zM40 4h20v4h-20zM0 8h32v4h-32zM40 8h20v4h-20zM0 12h32v4h-32zM40 12h20v4h-20zM0 16h32v4h-32zM40 16h20v4h-20zM0 20h32v4h-32zM40 20h20v4h-20zM0 28h6v4h-6zM20 28h16v4h-16zM54 28h6v4h-6zM0 32h6v4h-6zM54 32h6v4h-6zM0 36h6v4h-6zM54 36h6v4h-6zM0 40h6v4h-6zM54 40h6v4h-6zM0 44h6v4h-6zM54 44h6v4h-6zM0 48h6v4h-6zM54 48h6v4h-6zM0 52h60v4h-60z"/>
+</svg>

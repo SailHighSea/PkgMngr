@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PkgMngr fetch screen options</title>
+<style>
+:root { --bg:#14161f; --term:#0b0e16; --bar:#121725; --edge:rgba(255,255,255,.1); --card:rgba(255,255,255,.04); --text:#e4e8f2; --muted:#8a93aa; --blue:#86a8ff; --violet:#c3a9ff; --teal:#63d3bd; --amber:#ffc27a; --red:#ff8f8f; --ink:#0a1020; }
+* { box-sizing:border-box; }
+body { margin:0; padding:14px; background:var(--bg); color:var(--text); font:13px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif; }
+h2 { font-size:15px; margin:14px 0 2px; }
+p { margin:0 0 8px; color:var(--muted); }
+.wrap { display:grid; grid-template-columns:repeat(auto-fit,minmax(390px,1fr)); gap:18px; max-width:1300px; margin:0 auto; }
+.term { height:500px; display:flex; flex-direction:column; border-radius:12px; border:1px solid var(--edge); background:var(--term); overflow:hidden; }
+.bar { padding:9px 12px; border-bottom:1px solid var(--edge); background:var(--bar); font-weight:600; }
+.screen { flex:1; padding:16px; overflow:hidden; white-space:pre-wrap; line-height:1.75; }
+.fetch { display:flex; gap:18px; white-space:pre; }
+.fetch pre { margin:0; font:inherit; }
+.vi { color:var(--violet); } .bo { font-weight:700; }
+.mono { font-family:"Cascadia Mono",Consolas,monospace; font-size:12px; }
+.m { color:var(--muted); } .bl { color:var(--blue); } .te { color:var(--teal); } .am { color:var(--amber); }
+.logo { width:54px; height:54px; flex:none; border-radius:15px; display:grid; place-items:center; background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); }
+.logo svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
+.head { display:flex; gap:14px; align-items:center; margin-bottom:14px; }
+.head b { font-size:19px; }
+.pill { display:inline-block; padding:1px 9px; border-radius:10px; border:1px solid var(--edge); font-size:11px; }
+.banner { display:flex; align-items:center; gap:10px; padding:9px 12px; margin-bottom:12px; border-radius:10px; border:1px solid rgba(134,168,255,.45); background:rgba(134,168,255,.12); }
+.banner span:first-child { flex:1; }
+.go { padding:4px 12px; border-radius:8px; background:linear-gradient(135deg,var(--blue),var(--violet)); color:var(--ink); font-weight:700; white-space:nowrap; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tile { border:1px solid var(--edge); background:var(--card); border-radius:10px; padding:8px 11px; }
+.tile small { display:block; color:var(--muted); }
+.tile b { font-size:15px; }
+.disk { height:5px; border-radius:3px; background:rgba(255,255,255,.1); margin-top:5px; }
+.disk i { display:block; height:100%; width:86%; border-radius:3px; background:var(--amber); }
+.centre { text-align:center; }
+.centre .logo { margin:6px auto 10px; width:66px; height:66px; }
+.stats { display:flex; justify-content:center; gap:26px; margin:16px 0; }
+.stats b { display:block; font-size:24px; line-height:1.1; }
+.list { text-align:left; max-width:300px; margin:0 auto; }
+.list div { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--edge); }
+.box { border:1px solid var(--edge); border-radius:10px; padding:14px; line-height:1.9; white-space:pre; }
+.title { margin:-24px 0 8px; display:inline-block; padding:0 8px; background:var(--term); }
+.sw i { display:inline-block; width:22px; height:8px; border-radius:4px; margin-right:4px; }
+.foot { margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap"></div>
+<script>
+// Static pictures with sample data, all in the app's current terminal look.
+const art = `<span class="bl">  ┌──────┐
+ ╱      ╱│
+┌──────┐ │
+│ PKG  │ │
+│ MNGR │╱
+└──────┘</span>`;
+const row = (k, v) => `<span class="vi">${k.padEnd(10)}</span>${v}`;
+const rule = '<span class="m">────────────────────</span>';
+const facts = [
+  row('OS', 'Windows 11'), row('winget', '1.30.320'), row('scoop', '<span class="m">not installed</span>'), row('choco', '<span class="m">not installed</span>'), row('Packages', '145 installed'),
+  row('Updates', '<span class="am">10 available</span>'), row('Admin', 'no'),
+  row('Disk C:', '25 GB free'), row('Checked', 'just now'),
+];
+const who = '<span class="bl bo">user</span>@<span class="bl bo">my-pc</span>';
+const swatch = '<span class="sw"><i style="background:var(--red)"></i><i style="background:var(--amber)"></i><i style="background:var(--teal)"></i><i style="background:var(--blue)"></i><i style="background:var(--violet)"></i></span>';
+const prompt = '\n\n<span class="m">Tick packages to build a command.</span>\n<span class="te bo">PS</span> <span class="bl">winget</span> <span class="m">›</span> ▌';
+const fetch = (left, right) => `<div class="fetch"><pre>${left}</pre><pre>${right.join('\n')}</pre></div>`;
+const box = (title, note, screen) => `<section><h2>${title}</h2><p>${note}</p><div class="term"><div class="bar">›_ 0 selected</div><div class="screen mono">${screen}</div></div></section>`;
+document.querySelector('.wrap').innerHTML =
+  box('A · Version as a fact', 'Today’s screen with a PkgMngr line; an update shows on that line.',
+    fetch(art, [who, rule, row('PkgMngr', '0.0.1  <span class="te">▲ 0.1.0 [Update]</span>'), ...facts, swatch]) + prompt) +
+  box('B · Version under the logo', 'The logo column carries the version and the update button.',
+    fetch(`${art}\n\n<span class="bo">PkgMngr</span>\n<span class="m">v0.0.1</span>\n<span class="te">▲ v0.1.0</span>\n<span class="bl">[Update]</span>`, [who, rule, ...facts, swatch]) + prompt) +
+  box('C · Update line on top', 'A one-line notice first, only when there is an update.',
+    `<span class="te bo">▲ PkgMngr 0.1.0 is available</span>  <span class="bl">[Update]</span>\n\n` +
+    fetch(art, [who + '  <span class="m">· PkgMngr 0.0.1</span>', rule, ...facts, swatch]) + prompt);
+</script>
+</body>
+</html>
