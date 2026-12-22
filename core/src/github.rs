@@ -45,6 +45,12 @@ pub fn newest(id: &str, json: &str) -> Option<Release> {
     read(id, list.iter().find(|r| r.get("draft").and_then(Value::as_bool) != Some(true))?)
 }
 
+/// Every published release of `.../releases`.
+pub fn all(id: &str, json: &str) -> Vec<Release> {
+    let list: Vec<Value> = serde_json::from_str(json).unwrap_or_default();
+    list.iter().filter(|r| r.get("draft").and_then(Value::as_bool) != Some(true)).filter_map(|r| read(id, r)).collect()
+}
+
 fn read(id: &str, json: &Value) -> Option<Release> {
     let tag = json.get("tag_name")?.as_str()?;
     if tag.is_empty() || tag.len() > 100 || tag.chars().any(char::is_control) {

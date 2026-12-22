@@ -11,6 +11,7 @@ mod leftovers;
 mod logos;
 mod meter;
 mod runner;
+mod selfupdate;
 mod settings;
 mod shortcuts;
 mod system;
@@ -627,7 +628,9 @@ fn cache_file(app: &AppHandle, query: &Query) -> Option<PathBuf> {
 
 #[tauri::command]
 fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
-    cache::load(&cache_file(&app, &to_query(&kind, String::new()).ok()?)?)
+    let mut packages = cache::load(&cache_file(&app, &to_query(&kind, String::new()).ok()?)?)?;
+    packages.retain(|p| p.available.is_none() || selfupdate::still_wanted(p));
+    Some(packages)
 }
 
 #[tauri::command]
@@ -645,6 +648,9 @@ async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::List
             let (packages, errors) = github::list(data, &query);
             listing.packages.extend(packages);
             listing.errors.extend(errors);
+            if let Query::Updates = query {
+                listing.packages.extend(selfupdate::check(data));
+            }
         }
         // A partial list would hide a source's packages at the next start.
         if let Some(file) = file.filter(|_| listing.errors.is_empty()) {
@@ -663,12 +669,35 @@ async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::List
 /// Shows the folder of an app installed from GitHub, where it is started from.
 #[tauri::command]
 fn open_github(app: AppHandle, id: String) -> Result<(), String> {
-    let dir = github::app_dir(&data_dir(&app).ok_or("no data folder")?, &id)?;
+    // PkgMngr is wherever it is run from.
+    let dir = if pkgmngr_core::selfupdate::is_self(&id) {
+        std::env::current_exe().map_err(|e| e.to_string())?.parent().ok_or("unusable folder")?.into()
+    } else {
+        github::app_dir(&data_dir(&app).ok_or("no data folder")?, &id)?
+    };
     if !dir.is_dir() {
         return Err("It is not installed.".into());
     }
     let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
     std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+/// What is known about a newer PkgMngr, and where this one is.
+#[tauri::command]
+fn self_status() -> selfupdate::Status {
+    selfupdate::status()
+}
+
+/// Starts the exe again, which after an update is the new one, and closes this copy.
+#[tauri::command]
+fn restart_self(app: AppHandle) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish, or stop them first.".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    std::process::Command::new(exe).spawn().map_err(|e| format!("Not restarted: {e}"))?;
+    app.exit(0);
+    Ok(())
 }
 
 /// Asks for the folder of an app the user already has; `None` when cancelled.
@@ -772,13 +801,11 @@ fn save_settings(app: AppHandle, settings: settings::Settings) -> Result<(), Str
 
 #[tauri::command]
 fn version() -> String {
-    match option_env!("PKGMNGR_BUILD") {
-        Some(build) => format!("{}-dev-{build}", env!("CARGO_PKG_VERSION")),
-        None => env!("CARGO_PKG_VERSION").to_string(),
-    }
+    selfupdate::version()
 }
 
 fn main() {
+    selfupdate::clean_up();
     // `python -m pip` and npm read files from the folder they are started in, which for a
     // portable app may be Downloads.
     if let Some(windows) = std::env::var_os("SystemRoot") {
@@ -797,7 +824,7 @@ fn main() {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", folder);
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage])
+        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage, self_status, restart_self])
         .on_window_event(|_, event| {
             // Closing mid-run could leave a package half installed. Stop first.
             if let WindowEvent::CloseRequested { api, .. } = event {

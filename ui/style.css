@@ -333,6 +333,8 @@ button:active:enabled { transform: scale(.96); }
 .about .what b, .about .what small { display: block; overflow-wrap: anywhere; user-select: text; }
 .about .held { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 38px; border-top: 1px solid var(--edge); }
 .about .notes p { margin: 0 0 6px; color: var(--muted); font-size: 11.5px; }
+.about .group.new { border-color: var(--accent); }
+.about button.go { flex: none; border: 0; font-weight: 700; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 
 /* Cleanup: each app as a heading over what was found under its name. */
 .collections .check.group-head .what { font-weight: 600; }

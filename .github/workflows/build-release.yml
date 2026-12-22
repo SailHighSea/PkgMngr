@@ -1,0 +1,117 @@
+name: Build and Release PkgMngr
+
+#   push to main   -> stable release   (v0.0.1, v0.0.2, ...), tagged automatically
+#   push to dev    -> pre-release      (v0.0.1-dev-1, v0.0.1-dev-2, ...), tagged automatically
+#   push of v* tag -> release for that tag
+#   pull request   -> build + tests only
+#   Run workflow   -> build + tests only (Actions tab > Run workflow)
+on:
+  push:
+    branches: [main, dev]
+    tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.gitattributes'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per branch at a time, so two quick pushes cannot race for the same release tag.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Work out version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      number: ${{ steps.v.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - id: v
+        run: |
+          TAG=$(bash scripts/next-version.sh "$GITHUB_REF")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Version: $TAG"
+
+  build:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - run: cargo test --workspace --locked
+
+      - run: cargo build --release --locked -p pkgmngr
+        env:
+          # What the app says it is, and compares with when it looks for updates.
+          PKGMNGR_VERSION: ${{ needs.version.outputs.number }}
+
+      # PkgMngr's self-update looks for exactly this name.
+      - name: Name the exe
+        shell: pwsh
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          $exe = "PkgMngr_$env:TAG.exe"
+          Copy-Item target\release\pkgmngr.exe "dist\$exe"
+          "$((Get-FileHash "dist\$exe" -Algorithm SHA256).Hash.ToLower())  $exe" | Set-Content "dist\$exe.sha256"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PkgMngr
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [version, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: PkgMngr
+          path: dist
+
+      - name: Create the tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          # The notes: what kind of release this is, then the pushed commit's message, then GitHub's own.
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          case "$TAG" in
+            *-*)
+              kind="Dev build"
+              about="**Dev build (pre-release).** The newest changes from the \`dev\` branch, not fully tried. For everyday use take the latest stable release."
+              channel=(--prerelease --latest=false) ;;
+            *)
+              kind="Stable"
+              about="**Stable release.**"
+              channel=() ;;
+          esac
+          printf '%s\n\nDownload `PkgMngr_%s.exe`: one portable file, nothing to install. Needs Windows with WebView2 and winget.\n\n%s\n' "$about" "$TAG" "$MESSAGE" > notes.md
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "PkgMngr $TAG ($kind)" --notes-file notes.md --generate-notes "${channel[@]}"

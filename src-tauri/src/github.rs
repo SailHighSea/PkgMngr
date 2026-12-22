@@ -13,6 +13,7 @@ use std::{
 
 use pkgmngr_core::{
     github::{folder, guesses, newest, pick, release, repo_id, repos, Asset, Release, Repo},
+    selfupdate::is_self,
     Action, Package, Query,
 };
 use serde::{Deserialize, Serialize};
@@ -126,16 +127,32 @@ pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
 }
 
 fn latest(data: &Path, id: &str) -> Result<Release, String> {
+    fetch(data, id)?.ok_or_else(|| {
+        if prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id)) {
+            format!("{id} is not on GitHub")
+        } else {
+            format!("{id} has no stable release on GitHub. It may have a pre-release.")
+        }
+    })
+}
+
+/// `None` when GitHub has no such release.
+pub(crate) fn fetch(data: &Path, id: &str) -> Result<Option<Release>, String> {
     let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id));
     let end = if pre { "?per_page=10" } else { "/latest" };
+    let Some(body) = ask(id, end)? else { return Ok(None) };
+    (if pre { newest(id, &body) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
+}
+
+/// What `.../releases<end>` answers; `None` when GitHub has no such thing.
+pub(crate) fn ask(id: &str, end: &str) -> Result<Option<String>, String> {
     let url = format!("https://api.github.com/repos/{id}/releases{end}");
     let output = curl()?.args(["--max-time", "20", "-w", "\n%{http_code}", "--", &url]).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&output.stdout);
     let (body, code) = text.rsplit_once('\n').unwrap_or(("", ""));
     match code.trim() {
-        "200" => (if pre { newest(id, body) } else { release(id, body) }).ok_or_else(|| format!("GitHub's answer for {id} could not be read")),
-        "404" if pre => Err(format!("{id} is not on GitHub")),
-        "404" => Err(format!("{id} has no stable release on GitHub. It may have a pre-release.")),
+        "200" => Ok(Some(body.into())),
+        "404" => Ok(None),
         "403" | "429" => Err("GitHub allows 60 questions an hour without an account. Try again later.".into()),
         _ => Err(format!("GitHub did not answer for {id}")),
     }
@@ -214,9 +231,9 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
                 }
             }
         }
-        Query::Installed => packages.extend(apps.iter().map(|a| package(&a.id, &a.tag, None))),
+        Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
-            for app in apps.iter().filter(|a| folder(&a.id).is_some()) {
+            for app in apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)) {
                 match latest(data, &app.id) {
                     Ok(found) if found.tag != app.tag => packages.push(package(&app.id, &app.tag, Some(found.tag))),
                     Ok(_) => {}
@@ -395,7 +412,7 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     Ok((dir, notes))
 }
 
-fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
+pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
     let mut child = curl()?
         .args(["-f", "--max-filesize", &LIMIT.to_string(), "-o"])
         .arg(to)
@@ -427,7 +444,7 @@ fn sha256(file: &Path) -> Result<String, String> {
 }
 
 /// Says how far the file was checked; an error means it must not be used.
-fn verify(asset: &Asset, file: &Path) -> Result<&'static str, String> {
+pub(crate) fn verify(asset: &Asset, file: &Path) -> Result<&'static str, String> {
     if fs::metadata(file).map_err(|e| e.to_string())?.len() != asset.size {
         return Err("The download is not the size GitHub gave.".into());
     }
@@ -511,6 +528,9 @@ fn main_name(dir: &Path, id: &str) -> Option<String> {
 
 /// The program of a tracked app, for its icon. Where no name settles it, the largest.
 pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
+    if is_self(id) {
+        return std::env::current_exe().ok();
+    }
     tracked(data)?.iter().find(|a| a.id.eq_ignore_ascii_case(id))?;
     let dir = app_dir(data, id).ok()?;
     let name = main_name(&dir, id)
@@ -555,6 +575,9 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
 
 /// Installs, updates or removes one app; the text says what was done.
 pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
+    if is_self(id) {
+        return crate::selfupdate::run(data, action, stop, out);
+    }
     let dir = app_dir(data, id)?;
     let mut apps = tracked(data).ok_or("github.json cannot be read")?;
     if action == Action::Uninstall {

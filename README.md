@@ -34,6 +34,9 @@ This is an early version: several actions are built but not yet tried on a real 
 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
 
+### Updates itself
+When a newer release is published, PkgMngr shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the exe, checks its size and SHA-256, and puts it where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
+
 ### Scoop and Chocolatey
 Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
 
@@ -103,13 +106,14 @@ Get `PkgMngr_v<version>.exe` from [Releases](../../releases). It is a single por
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |
 | Settings and ticks carried over to the admin restart | Built; the elevated restart is not yet tried |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
+| PkgMngr updates itself | Built; replacing a running exe is tested, a real update is not (no release is published yet) |
 | Portable apps from GitHub releases | Built; bat installed and uninstalled by a test, a real update and the window not tried |
 
 ## Build
 ```powershell
 .\build-test.ps1
 ```
-Runs the tests and writes `test\PkgMngr_v0.0.1-dev-<n>.exe`. The exe needs WebView2 (part of Windows 11) and winget.
+Runs the tests and writes `test\PkgMngr_v<next version>-dev-<n>.exe`. The exe needs WebView2 (part of Windows 11) and winget.
 
 To run tests alone:
 ```powershell
@@ -124,9 +128,17 @@ Cached lists are stored in `%LOCALAPPDATA%\com.pkgmngr.app`.
 Opening `ui\index.html` in a browser shows the screens with made-up demo packages.
 
 ## Release
-GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) tests and builds every push to `main` and every pull request; the exe is attached to the run.
+GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-release.yml)) tests, builds, tags and publishes. No tag is made by hand.
 
-To publish a release, set `version` in `Cargo.toml` (and `src-tauri/tauri.conf.json`), commit, then push the tag `v<version>`, for example `v0.0.1`. The release gets `PkgMngr_v<version>.exe` and its SHA-256.
+| Push to | Release |
+|---|---|
+| `main` | stable: `v0.0.1`, `v0.0.2`, … |
+| `dev` | pre-release: `v0.0.1-dev-1`, `v0.0.1-dev-2`, …; numbering restarts after each stable release |
+| a `v*` tag | that tag |
+
+Pull requests and manual runs only test and build. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.exe` and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
+
+A stable copy is offered stable releases. A dev or test build is offered the newest of both.
 
 ## Test by hand
 1. Tick two packages on Updates: the terminal shows two commands joined by `;`.
@@ -151,7 +163,9 @@ To publish a release, set `version` in `Cargo.toml` (and `src-tauri/tauri.conf.j
 
 12. Widen the terminal: CPU, RAM and network appear beside the facts and change every second. Narrow it: they hide.
 
-GitHub allows 60 requests an hour without an account; each tracked app costs one on every Updates refresh.
+13. Once a release newer than the running copy is published, copy the exe into a `test\` folder and start it: Updates, About and the terminal offer it. Update, press Run, then Restart PkgMngr: About shows the new version.
+
+GitHub allows 60 requests an hour without an account; each tracked app, and PkgMngr itself, costs one on every Updates refresh.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
 

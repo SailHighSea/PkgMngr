@@ -16,6 +16,7 @@ pub mod logo;
 pub mod npm;
 pub mod pip;
 pub mod scoop;
+pub mod selfupdate;
 pub mod summary;
 pub mod tools;
 pub mod winget;

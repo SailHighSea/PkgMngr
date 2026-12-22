@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Added
+- Pushes to `main` release the next stable version and pushes to `dev` a pre-release, tagged automatically (not yet run on GitHub). Dev builds update to newer dev builds.
+- PkgMngr updates itself: a newer release shows on Updates, on About and in the terminal, and Run replaces the exe where it is (not yet tried against a real release).
 - MIT license.
 - Status bar redrawn as terminal-style segments.
 - README with the logo, every feature described, and screenshots.

@@ -47,6 +47,7 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
     return { cpu: wave(0.45, 46), used: 10.6 * 2 ** 30, total: 16 * 2 ** 30, adapter: 'Demo network', down: wave(0.7, 900000), up: wave(1.1, 120000), received: 250000 + t * 40000, sent: 76000 + t * 6000 };
   }
   if (command === 'version') return 'demo';
+  if (command === 'self_status') return { state: 'available', detail: 'v0.0.2', path: 'D:\\Apps\\PkgMngr\\PkgMngr.exe' };
   if (command === 'preview') return args.items.map(demoLine);
   if (command === 'execute') {
     args.items.forEach((item, index) => args.events.onmessage({ kind: 'ok', text: `Demo: ${item.id} not changed.`, index }));
@@ -105,7 +106,7 @@ function demoPackages(kind, query = '') {
     ['winget', 'Git', 'Git.Git', '2.56.1'],
     ['winget', 'PowerToys', 'Microsoft.PowerToys', '0.96.1'],
   ]);
-  if (kind === 'updates') return all.filter((p) => p.available);
+  if (kind === 'updates') return [...all.filter((p) => p.available), ...rows([['github', 'PkgMngr', 'SailHighSea/PkgMngr', '0.0.1', 'v0.0.2']])];
   if (kind === 'machine') return all.filter((p) => p.source === 'winget');
   return all.map((p) => ({ ...p, available: null }));
 }
@@ -163,6 +164,34 @@ const ADMIN_HINT = 'Installed for all users: changing it usually asks for admin 
 const keyOf = (action, row) => `${action}\n${row.source}\n${row.id}`;
 // Not apps Windows knows: no pictures, leftovers or restart (as in the core).
 const developer = (source) => ['pip', 'npm', 'cargo', 'github'].includes(source);
+
+// PkgMngr's own update: what the last Updates refresh found, and where the exe is.
+const SELF = { action: 'upgrade', id: 'SailHighSea/PkgMngr', source: 'github', name: 'PkgMngr' };
+let own = { state: 'unchecked', detail: '', path: '' };
+
+async function loadOwn() {
+  own = (await invoke('self_status').catch(() => null)) || own;
+  renderStatusBar();
+  if (tab === 'about') renderAbout();
+}
+
+// Like any package, it only goes into the terminal; Run starts it.
+function ownButton() {
+  if (own.state === 'updated') {
+    const button = el('button', { className: 'go', textContent: 'Restart PkgMngr', disabled: running });
+    button.onclick = () => invoke('restart_self').catch((error) => { flash(String(error)); log('fail', String(error)); });
+    return button;
+  }
+  const key = keyOf(SELF.action, SELF);
+  const button = el('button', { className: 'go', textContent: picked.has(key) ? 'Press Run to update' : 'Update PkgMngr', disabled: running || picked.has(key) });
+  button.onclick = () => {
+    picked.set(key, { ...SELF });
+    renderList();
+    renderCommand();
+    if (tab === 'about') renderAbout();
+  };
+  return button;
+}
 
 // Shared header: every page title comes from here.
 function renderHeader() {
@@ -357,7 +386,8 @@ const channelSwitch = (id) => segments(`Releases of ${id}`, { stable: 'Stable', 
 async function askWhere(key) {
   const item = picked.get(key);
   const here = (lists.installed.rows || []).some((p) => p.source === 'github' && p.id.toLowerCase() === item?.id.toLowerCase());
-  if (item?.source !== 'github' || item.action !== 'install' || here) return;
+  // PkgMngr updates the copy that is running: there is nothing to choose.
+  if (item?.source !== 'github' || item.action !== 'install' || here || item.id.toLowerCase() === SELF.id.toLowerCase()) return;
   let start;
   try {
     start = await invoke('install_defaults', { id: item.id });
@@ -622,6 +652,8 @@ function fetchScreen() {
         line(span('verb bold', system.user), '@', span('verb bold', system.host)),
         line(span('dim', '─'.repeat(20))),
         fact('PkgMngr', facts.version || '–'),
+        ...(own.state === 'available' ? [fact('', `${own.detail} available`, 'flag')] : []),
+        ...(own.state === 'updated' ? [fact('', `${own.detail} ready: restart`, 'ok')] : []),
         fact('OS', system.os),
         ...sourceNames().map((name) => fact(name, versionText(name))),
         fact('Packages', `${c.installed} installed`),
@@ -630,6 +662,7 @@ function fetchScreen() {
         fact(`Disk ${c.drive}`, `${c.free} GB free`),
         fact('Checked', c.checked)),
       meter),
+    ...(own.state === 'available' || own.state === 'updated' ? [el('div', { className: 'restart' }, ownButton())] : []),
     waiting(line(span('dim', '\nTick packages to build a command.\n'))),
     prompt(),
   ];
@@ -1054,6 +1087,7 @@ async function load(kind) {
   redraw();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
+  if (kind === 'updates') loadOwn();
   if (list.again) { list.again = false; load(kind); }
 }
 
@@ -1089,7 +1123,19 @@ async function renderAbout() {
     held('Backups', `${counted(data.backups, 'app backup')} · ${counted(data.registry_files, 'registry file')}`),
     held('Logos', data.logos ? `${counted(data.logos, 'logo')} · ${size(data.logo_bytes)}` : 'none')) : '';
 
-  $('main').replaceChildren(el('div', { className: 'about' }, card,
+  const [title, detail] = {
+    unchecked: ['Checking for updates…', ''],
+    current: ['PkgMngr is up to date', ''],
+    available: [`Update available: ${own.detail}`, ''],
+    updated: [`Updated to ${own.detail}`, 'Restart to use it'],
+    failed: ['Could not check for updates', own.detail],
+  }[own.state];
+  const update = el('section', { className: `group folder${own.state === 'available' ? ' new' : ''}` },
+    el('div', { className: 'where' }, icon('updates'),
+      el('span', { className: 'what' }, el('b', { textContent: title }), ...(detail ? [el('small', { textContent: detail })] : []), el('small', { textContent: own.path, title: own.path })),
+      own.state === 'available' || own.state === 'updated' ? ownButton() : action('updates', 'Check again', () => load('updates'))));
+
+  $('main').replaceChildren(el('div', { className: 'about' }, card, update,
     el('div', { className: 'features' },
       feature('commands', 'See every command', 'Nothing runs until you press Run'),
       feature('trash', 'Clean uninstall', 'Cleanup finds old leftovers too'),
@@ -1357,6 +1403,7 @@ async function start() {
   });
   loadVersions();
   loadSources();
+  loadOwn(); // where the exe is, before the first check answers
   invoke('prereleases').then((ids) => { for (const id of ids || []) prerelease.add(id.toLowerCase()); renderList(); }).catch(() => {});
   invoke('system_info').then((system) => { facts.system = system; renderStatusBar(); });
   // Cached lists first, then a fresh query for each.

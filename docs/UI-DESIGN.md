@@ -37,6 +37,7 @@
 - Design mockup: `docs/mockup-v2.html`, layout C.
 - A row with no picture on this PC (not installed, or a runtime or add-in) shows the maker's logo when Logos is set to Download (default), otherwise a letter tile; installed entries outside every package manager show the Windows installer icon. Logos are fitted, never stretched, and arrive without moving the list.
 - Motion (`motion.js`): a new tab or new search results rise 8px and fade in over 180ms; a segmented switch glides its highlight over 220ms; buttons shrink slightly while pressed. Redraws of the same view never animate. All of it stops when Windows animations are off.
+- A newer PkgMngr is offered in two places besides Updates: a card under the logo card on About (accent edge; its button, then "Press Run to update" and "Restart PkgMngr") and, on the terminal's idle screen, a `flag` line under the PkgMngr fact with the same button. When there is nothing new, the About card says so, shows where the exe is and has a "Check again" icon.
 - Restore opens on a list of the backups in PkgMngrData (date and app count, newest first); "Choose a file…" reaches ones kept elsewhere, and "All backups" returns to the list.
 - A failed job shows the likely reason under it; its retry button only ticks the package (and restarts as admin when needed), so Run still does the work.
 - About: a centred card (logo, name, version pills), three feature tiles, the data folder (path, Open, Copy, then Settings, Backups and Logos sizes) and short notes with the credits.

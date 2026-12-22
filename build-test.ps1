@@ -1,4 +1,4 @@
-# Runs the tests, builds the app and copies it to test\PkgMngr_v0.0.1-dev-<n>.exe.
+# Runs the tests, builds the app and copies it to test\PkgMngr_v<next version>-dev-<n>.exe.
 # Older builds are kept; an existing exe is never overwritten.
 # Usage:  .\build-test.ps1            tests + build
 #         .\build-test.ps1 -NoTests   build only
@@ -15,12 +15,16 @@ if (-not $NoTests) {
 New-Item -ItemType Directory -Force test | Out-Null
 $counter = 'test\build_number.txt'
 $n = if (Test-Path $counter) { [int](Get-Content $counter) + 1 } else { 1 }
-while (Test-Path "test\PkgMngr_v0.0.1-dev-$n.exe") { $n++ }
-$env:PKGMNGR_BUILD = "$n"  # shown on the About page
+# A test build is of the release after the newest stable tag, as in scripts\next-version.sh.
+$patch = @(git tag -l 'v0.0.*' | Where-Object { $_ -match '^v0\.0\.\d+$' } | ForEach-Object { [int]($_ -split '\.')[2] }) + 0 | Measure-Object -Maximum
+$base = "0.0.$([int]$patch.Maximum + 1)"
+while (Test-Path "test\PkgMngr_v$base-dev-$n.exe") { $n++ }
+$env:PKGMNGR_VERSION = "$base-dev-$n"  # shown on the About page
 cargo build --release -p pkgmngr
+Remove-Item env:PKGMNGR_VERSION
 if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 
-$out = "test\PkgMngr_v0.0.1-dev-$n.exe"
+$out = "test\PkgMngr_v$base-dev-$n.exe"
 Copy-Item target\release\pkgmngr.exe $out -ErrorAction Stop
 $n | Set-Content $counter
 Write-Host "Built $out ($([math]::Round((Get-Item $out).Length / 1MB, 1)) MB)"
