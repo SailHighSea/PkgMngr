@@ -4,9 +4,8 @@
 
 use std::{
     fs,
-    os::windows::{ffi::OsStrExt, process::CommandExt},
+    os::windows::ffi::OsStrExt,
     path::{Path, PathBuf},
-    process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -22,7 +21,6 @@ use windows::{
     },
 };
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const UNINSTALL: [(HKEY, &str); 3] = [
     (HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
     (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
@@ -424,10 +422,8 @@ pub fn trash(path: &Path) -> Result<(), String> {
 }
 
 fn reg(args: &[&str]) -> Result<(), String> {
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    let output = Command::new(PathBuf::from(windows).join(r"System32\reg.exe"))
+    let output = crate::tools::system32("reg.exe")?
         .args(args)
-        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| e.to_string())?;
     if output.status.success() {

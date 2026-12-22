@@ -162,6 +162,7 @@ h1 { margin: 0; font-size: 20px; }
 .restart button { margin-top: 4px; min-height: 30px; color: var(--term-accent); background: transparent; border: 1px solid var(--term-accent); }
 .restart small { color: var(--term-text); opacity: .7; }
 .restart button + small { margin-left: 6px; }
+.restart button + button { margin-left: 8px; }
 .raw { margin: 6px 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 8px; border: 1px solid var(--term-edge); font: 11.5px/1.6 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; }
 
 

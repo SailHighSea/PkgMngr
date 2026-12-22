@@ -18,6 +18,7 @@ mod shortcuts;
 mod system;
 mod tools;
 mod tray;
+mod unelevated;
 
 use std::os::windows::process::CommandExt;
 use std::{
@@ -30,12 +31,15 @@ use std::{
 
 use pkgmngr_core::{developer, failure, backup, scoop, summary, tools::Tool, winget, Action, Package, Query};
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 use serde::{Deserialize, Serialize};
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+};
+use windows::core::Interface;
 use tauri::{
     ipc::Channel,
     window::{Effect, EffectsBuilder},
-    AppHandle, Emitter, Manager, Theme, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, RunEvent, Theme, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
@@ -44,6 +48,8 @@ static STOP: AtomicBool = AtomicBool::new(false);
 static TO_TRAY: AtomicBool = AtomicBool::new(false);
 /// The window is in the tray.
 static AWAY: AtomicBool = AtomicBool::new(false);
+/// Set until "Close to tray" has been chosen: closing then has the page ask.
+static ASK_TRAY: AtomicBool = AtomicBool::new(false);
 /// Install folders noted before an uninstall, and the last search for leftovers.
 static PLACES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static LEFTOVERS: Mutex<Vec<leftovers::Leftover>> = Mutex::new(Vec::new());
@@ -61,6 +67,11 @@ struct Item {
     /// Tell the installer to install for all users, after it refused to do otherwise.
     #[serde(default)]
     everyone: bool,
+    #[serde(default)]
+    name: Option<String>,
+    /// Close the app before this command and open it again after.
+    #[serde(default)]
+    reopen: bool,
     /// Where and how to install an app from GitHub.
     #[serde(default)]
     options: Option<github::Options>,
@@ -158,6 +169,49 @@ fn installer_log(screen: &str) -> Option<String> {
     })
 }
 
+/// Where an installed package's files are, to tell which running programs are its own.
+fn folders_of(data: Option<&std::path::Path>, id: &str, name: &str, source: &str, installed: &[pkgmngr_core::leftovers::Installed]) -> Vec<PathBuf> {
+    if source == "github" {
+        return data.and_then(|data| github::app_dir(data, id).ok()).into_iter().collect();
+    }
+    leftovers::locations(&[leftovers::App { id: id.into(), name: name.into() }], installed)
+}
+
+/// Closes an app for its update and opens it again when dropped, however the update went.
+struct Reopen(String);
+
+impl Drop for Reopen {
+    fn drop(&mut self) {
+        // It was updated either way; an app that will not start again is opened by hand.
+        let _ = restart::reopen(&self.0);
+    }
+}
+
+#[derive(Deserialize)]
+struct Candidate {
+    id: String,
+    name: String,
+    source: String,
+}
+
+/// The ids, of those about to be updated, whose app is open.
+#[tauri::command]
+async fn running_apps(app: AppHandle, apps: Vec<Candidate>) -> Result<Vec<String>, String> {
+    let data = data_dir(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let installed = leftovers::installed();
+        let apps: Vec<_> = apps
+            .iter()
+            // PkgMngr replaces itself while it runs.
+            .filter(|a| !(a.source == "github" && pkgmngr_core::selfupdate::is_self(&a.id)))
+            .map(|a| (a.id.clone(), folders_of(data.as_deref(), &a.id, &a.name, &a.source, &installed)))
+            .collect();
+        restart::open_now(&apps)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// The command lines `execute` would run, built by the same code.
 #[tauri::command]
 fn preview(items: Vec<Item>) -> Result<Vec<String>, String> {
@@ -185,6 +239,21 @@ async fn execute(app: AppHandle, items: Vec<Item>, events: Channel<Event>) -> Re
                 continue;
             }
             send("command", planned.line());
+            let item = &items[index];
+            let _reopen = if item.reopen {
+                let name = item.name.as_deref().unwrap_or(&item.id);
+                let folders = folders_of(data.as_deref(), &item.id, name, &item.source, &leftovers::installed());
+                send("screen", format!("Waiting for {name} to close…"));
+                match restart::close(&item.id, &folders, &STOP) {
+                    Ok(open) => open.map(|(open, _)| Reopen(open)),
+                    Err(error) => {
+                        send("fail", error);
+                        continue;
+                    }
+                }
+            } else {
+                None
+            };
             if let Some((action, id, options)) = &planned.github {
                 let done = match &data {
                     Some(data) => github::run(data, *action, id, options.as_ref(), &STOP, |text| send("screen", text)),
@@ -208,10 +277,14 @@ async fn execute(app: AppHandle, items: Vec<Item>, events: Channel<Event>) -> Re
             };
             let args: Vec<String> = launch.prefix.iter().chain(&planned.args).cloned().collect();
             let mut screen = String::new();
-            let finished = runner::stream(&launch.program, &args, &STOP, |text| {
+            let mut show = |text: String| {
                 screen.clone_from(&text);
                 send("screen", text);
-            });
+            };
+            let mut finished = runner::stream(&launch.program, &args, &STOP, &mut show);
+            if matches!((planned.tool, &finished), (Tool::Winget, Ok(winget::USER_SCOPE_AS_ADMIN_EXIT))) {
+                finished = unelevated::winget(&args, &STOP, &mut show);
+            }
             match finished {
                 // The installer's exit code says little; the installed script says it all.
                 Ok(_) if planned.setup && tools::launch(Tool::Scoop).is_some() => send("ok", "Scoop is installed.".into()),
@@ -299,8 +372,7 @@ fn open_leftover(index: usize) -> Result<(), String> {
 
 fn show_folder(found: &[leftovers::Leftover], index: usize) -> Result<(), String> {
     let item = found.get(index).filter(|l| l.kind == "folder").ok_or("not a folder")?;
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    std::process::Command::new(PathBuf::from(windows).join("explorer.exe"))
+    tools::explorer()?
         .arg(&item.path)
         .spawn()
         .map(drop)
@@ -334,8 +406,7 @@ fn data_info(app: AppHandle) -> Option<data::Contents> {
 fn open_data_folder(app: AppHandle) -> Result<(), String> {
     let dir = data_dir(&app).ok_or("There is no data folder.")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let windows = std::env::var_os("SystemRoot").ok_or("no Windows folder")?;
-    std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -566,8 +637,7 @@ async fn delete_backup(app: AppHandle, name: String) -> Result<(), String> {
 #[tauri::command]
 fn show_backup(app: AppHandle, name: String) -> Result<(), String> {
     let file = collections::backup_in(&data_dir(&app).ok_or("no data folder")?, &name)?;
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    std::process::Command::new(PathBuf::from(windows).join("explorer.exe"))
+    tools::explorer()?
         .raw_arg(format!("/select,\"{}\"", file.display())) // a path holds no quotes
         .spawn()
         .map(drop)
@@ -692,8 +762,7 @@ fn open_github(app: AppHandle, id: String) -> Result<(), String> {
     if !dir.is_dir() {
         return Err("It is not installed.".into());
     }
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    std::process::Command::new(PathBuf::from(windows).join("explorer.exe")).arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+    tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
 
 /// What is known about a newer PkgMngr, and where this one is.
@@ -836,9 +905,78 @@ fn quit(app: &AppHandle) {
     app.exit(0);
 }
 
+/// While nothing of the window shows, WebView2 is told to hold less in memory. Its
+/// scripts keep running, so the regular update check carries on. Older runtimes without
+/// this setting are left as they are.
+fn save_memory(app: &AppHandle, hidden: bool) {
+    let Some(window) = app.get_webview_window("main") else { return };
+    let _ = window.with_webview(move |webview| {
+        let level = if hidden { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        // SAFETY: called on the window's own thread, with the controller it gave.
+        unsafe {
+            let controller = webview.controller();
+            let _ = controller.SetIsVisible(!hidden);
+            if let Ok(view) = controller.CoreWebView2().and_then(|view| view.cast::<ICoreWebView2_19>()) {
+                let _ = view.SetMemoryUsageTargetLevel(level);
+            }
+        }
+    });
+}
+
+/// Where the window was before it was closed for the tray, and whether it was maximized.
+static PLACE: Mutex<Option<(PhysicalPosition<i32>, PhysicalSize<u32>, bool)>> = Mutex::new(None);
+/// Set when the page being built should open on Updates.
+static SHOW_UPDATES: AtomicBool = AtomicBool::new(false);
+/// As often as the page itself checks.
+const CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60);
+
+#[tauri::command]
+fn session() -> u32 {
+    std::process::id()
+}
+
+#[tauri::command]
+fn take_updates() -> bool {
+    SHOW_UPDATES.swap(false, Ordering::SeqCst)
+}
+
+/// Closes the window and its page while in the tray, which frees nearly all their memory.
+#[tauri::command]
+async fn unload(app: AppHandle) {
+    if !AWAY.load(Ordering::SeqCst) || RUNNING.load(Ordering::SeqCst) {
+        return;
+    }
+    let Some(window) = app.get_webview_window("main") else { return };
+    if !window.is_minimized().unwrap_or(true) {
+        if let (Ok(position), Ok(size)) = (window.outer_position(), window.inner_size()) {
+            *lock(&PLACE) = Some((position, size, window.is_maximized().unwrap_or(false)));
+        }
+    }
+    let _ = window.destroy();
+}
+
+/// Builds the window again, hidden, if it was closed. Its page then loads as at a start,
+/// checking for updates on the way. Never call this on the main thread.
+fn ensure_window(app: &AppHandle) {
+    if app.get_webview_window("main").is_some() {
+        return;
+    }
+    let Some(config) = app.config().app.windows.first() else { return };
+    let Ok(window) = WebviewWindowBuilder::from_config(app, config).and_then(|builder| builder.build()) else { return };
+    if let Some((position, size, maximized)) = *lock(&PLACE) {
+        let _ = window.set_position(position);
+        let _ = window.set_size(size);
+        if maximized {
+            let _ = window.maximize();
+        }
+    }
+}
+
 /// Brings the window back from the tray, or to the front.
 fn open_window(app: &AppHandle) {
     AWAY.store(false, Ordering::SeqCst);
+    ensure_window(app);
+    save_memory(app, false);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -853,8 +991,9 @@ fn is_away() -> bool {
 }
 
 #[tauri::command]
-fn set_tray(on: bool) {
+fn set_tray(on: bool, ask: bool) {
     TO_TRAY.store(on, Ordering::SeqCst);
+    ASK_TRAY.store(ask, Ordering::SeqCst);
 }
 
 #[tauri::command]
@@ -868,6 +1007,13 @@ fn notify(title: String, text: String) {
 }
 
 fn main() {
+    // Started by an elevated copy, only to run winget without its rights.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [flag, report, rest @ ..] = &args[..] {
+        if flag == unelevated::FLAG {
+            std::process::exit(unelevated::serve(std::path::Path::new(report), rest));
+        }
+    }
     // Started by a link: the window already open takes it, and this copy is done.
     let link = std::env::args().nth(1).filter(|a| pkgmngr_core::link::is_link(a));
     if let Some(link) = &link {
@@ -906,26 +1052,35 @@ fn main() {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", folder);
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage, self_status, restart_self, take_link, set_links, is_away, set_tray, set_startup, notify])
+        .invoke_handler(tauri::generate_handler![cached, query, version, preview, execute, stop, set_theme, set_material, is_admin, restart_as_admin, app_icons, web_logo, data_info, open_data_folder, versions, system_info, sources, load_settings, save_settings, note_places, find_leftovers, remove_leftovers, open_leftover, find_leftovers_named, scan_cleanup, clean_leftovers, open_cleanup, restart_app, classify, compare_backup, parse_commands, load_collections, save_collections, save_backup, list_backups, delete_backup, show_backup, open_backup, export_collection, import_collection, open_github, pick_app_folder, track_app, find_repo, prereleases, set_prerelease, install_defaults, check_install, pick_location, usage, self_status, restart_self, take_link, set_links, is_away, set_tray, set_startup, notify, session, take_updates, unload, running_apps])
         .setup(move |app| {
             let app = app.handle().clone();
             let asked = app.clone();
             tray::start(move |ask| match ask {
                 tray::Ask::Open => open_window(&asked),
                 tray::Ask::Updates => {
+                    SHOW_UPDATES.store(true, Ordering::SeqCst);
                     open_window(&asked);
                     let _ = asked.emit("updates", ());
                 }
-                tray::Ask::Check => {
+                tray::Ask::Check if asked.get_webview_window("main").is_some() => {
                     let _ = asked.emit("check", ());
                 }
+                tray::Ask::Check => ensure_window(&asked),
                 // Not in the middle of an install: show what is running instead.
                 tray::Ask::Exit if RUNNING.load(Ordering::SeqCst) => open_window(&asked),
                 tray::Ask::Exit => quit(&asked),
             });
-            if !hidden {
+            if hidden {
+                save_memory(&app, true);
+            } else {
                 open_window(&app);
             }
+            let checking = app.clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(CHECK_EVERY);
+                ensure_window(&checking);
+            });
             if let Some(pipe) = own {
                 let shown = app.clone();
                 std::thread::spawn(move || {
@@ -947,11 +1102,15 @@ fn main() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if TO_TRAY.load(Ordering::SeqCst) {
+                if ASK_TRAY.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.emit("ask-tray", ());
+                } else if TO_TRAY.load(Ordering::SeqCst) {
                     api.prevent_close();
                     AWAY.store(true, Ordering::SeqCst);
                     let _ = window.hide();
                     let _ = window.emit("hidden", ());
+                    save_memory(window.app_handle(), true);
                 } else if RUNNING.load(Ordering::SeqCst) {
                     // Closing mid-run could leave a package half installed. Stop first.
                     api.prevent_close();
@@ -960,6 +1119,14 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("failed to start PkgMngr");
+        .build(tauri::generate_context!())
+        .expect("failed to start PkgMngr")
+        .run(|_, event| {
+            // Closing the last window for the tray must not end the app.
+            if let RunEvent::ExitRequested { code: None, api, .. } = event {
+                if AWAY.load(Ordering::SeqCst) {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

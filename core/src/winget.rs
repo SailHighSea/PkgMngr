@@ -7,6 +7,8 @@ use crate::{Action, Package, Query};
 
 /// winget's exit code for "no package matched".
 pub const NO_MATCH_EXIT: i32 = 0x8A15_0014_u32 as i32;
+/// winget will not uninstall a per-user app while it has administrator rights.
+pub const USER_SCOPE_AS_ADMIN_EXIT: i32 = 0x8A15_007D_u32 as i32;
 
 /// Arguments for `winget`. Each is passed to the process separately, never through a shell.
 pub fn args(query: &Query) -> Result<Vec<String>, String> {

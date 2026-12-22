@@ -158,7 +158,7 @@ pub fn clean_up() {
 
 /// The exe of a release's zip, which holds `PkgMngr\PkgMngr.exe`, unpacked into `work`.
 fn unpack(zip: &Path, work: &Path) -> Result<PathBuf, String> {
-    let status = github::system("tar.exe")?.arg("-xf").arg(zip).arg("-C").arg(work).status().map_err(|e| e.to_string())?;
+    let status = crate::tools::system32("tar.exe")?.arg("-xf").arg(zip).arg("-C").arg(work).status().map_err(|e| e.to_string())?;
     let exe = work.join(r"PkgMngr\PkgMngr.exe");
     if !status.success() || !exe.is_file() {
         return Err("The download does not hold PkgMngr.".into());
@@ -235,7 +235,7 @@ mod tests {
         fs::create_dir_all(root.join(r"in\PkgMngr")).unwrap();
         fs::write(root.join(r"in\PkgMngr\PkgMngr.exe"), "new").unwrap();
         let zip = root.join("release.zip");
-        let status = github::system("tar.exe").unwrap().args(["-a", "-cf"]).arg(&zip).arg("-C").arg(root.join("in")).arg("PkgMngr").status().unwrap();
+        let status = crate::tools::system32("tar.exe").unwrap().args(["-a", "-cf"]).arg(&zip).arg("-C").arg(root.join("in")).arg("PkgMngr").status().unwrap();
         assert!(status.success());
         fs::create_dir_all(root.join("out")).unwrap();
         assert_eq!(fs::read_to_string(unpack(&zip, &root.join("out")).unwrap()).unwrap(), "new");

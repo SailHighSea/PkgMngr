@@ -3,7 +3,6 @@
 
 use std::{
     fs,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
@@ -18,7 +17,7 @@ use pkgmngr_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::CREATE_NO_WINDOW;
+use crate::tools::system32;
 
 const LIMIT: u64 = 2 << 30;
 
@@ -97,16 +96,10 @@ const UNKNOWN: &str = "not known";
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 4 << 30;
 
-pub(crate) fn system(program: &str) -> Result<Command, String> {
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    let mut command = Command::new(PathBuf::from(windows).join("System32").join(program));
-    command.creation_flags(CREATE_NO_WINDOW);
-    Ok(command)
-}
 
 /// Only https, also after redirects.
 fn curl() -> Result<Command, String> {
-    let mut command = system("curl.exe")?;
+    let mut command = system32("curl.exe")?;
     command.args(["-sSL", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "-A", "PkgMngr"]);
     Ok(command)
 }
@@ -435,7 +428,7 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
 }
 
 fn sha256(file: &Path) -> Result<String, String> {
-    let output = system("certutil.exe")?.arg("-hashfile").arg(file).arg("SHA256").output().map_err(|e| e.to_string())?;
+    let output = system32("certutil.exe")?.arg("-hashfile").arg(file).arg("SHA256").output().map_err(|e| e.to_string())?;
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .map(|l| l.replace(' ', "").to_ascii_lowercase())
@@ -482,7 +475,7 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         fs::copy(file, new.join(name)).map_err(io)?;
     } else {
         // tar refuses paths that leave the folder.
-        let status = system("tar.exe")?.arg("-xf").arg(file).arg("-C").arg(&new).status().map_err(io)?;
+        let status = system32("tar.exe")?.arg("-xf").arg(file).arg("-C").arg(&new).status().map_err(io)?;
         if !status.success() {
             return Err("The archive could not be unpacked.".into());
         }
@@ -645,7 +638,7 @@ mod tests {
         fs::create_dir_all(&inside).unwrap();
         fs::write(inside.join("tool.txt"), version).unwrap();
         let file = root.join(format!("tool{version}.zip"));
-        let status = system("tar.exe").unwrap().arg("-a").arg("-cf").arg(&file).arg("-C").arg(inside.parent().unwrap()).arg(format!("tool-{version}")).status().unwrap();
+        let status = system32("tar.exe").unwrap().arg("-a").arg("-cf").arg(&file).arg("-C").arg(inside.parent().unwrap()).arg(format!("tool-{version}")).status().unwrap();
         assert!(status.success());
         file
     }

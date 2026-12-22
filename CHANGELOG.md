@@ -1,6 +1,17 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- The app icon has a transparent background instead of a black box.
+- Far less memory while in the tray: the window and its page are closed, and built again when opened. Ticks and the terminal output are kept.
+- "Close to tray" starts Off, and the first close asks whether to keep PkgMngr in the tray.
+- Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
+- Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
+- The terminal's "While running" starts as Tidy log, and "Commands" as Short.
+### Fixed
+- After uninstalling several apps, the leftovers list names each one with what was found for it, or says nothing was.
+- Uninstalling an app installed for just you now works while PkgMngr runs as administrator (not yet tried elevated).
+- The network totals under the usage graphs are no longer cut off: download and upload each have their own line.
 ### Added
 - PkgMngr is listed on Installed without being added.
 - Releases are a zip holding a `PkgMngr` folder, and self-update unpacks it.

@@ -54,8 +54,11 @@ Windows learns about these links when PkgMngr starts (an entry under `HKCU\Softw
 
 The page needs GitHub Pages: repo **Settings → Pages → Deploy from a branch**, `main`, folder `/docs`.
 
+### Updating an open app
+If an app you are about to update is open, the terminal asks first: **Close, update and reopen**, **Update anyway** or **Cancel**. The app is asked to close as its close button would, so it can still ask you to save. One that only hides in the tray is ended after a few seconds.
+
 ### In the tray
-Closing the window keeps PkgMngr running beside the clock: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
+The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it closes its window to free memory and builds it again when opened: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
 
 Starting the same exe again shows the window that is already open.
 
@@ -84,6 +87,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 
 ### When something goes wrong
 - A failed install or upgrade is explained in plain words and, where it can help, offers a retry for all users or as administrator.
+- Running as administrator, an app installed for just you is still uninstalled: that one command runs without the admin rights.
 - An updated app that needs it can be restarted with one button.
 - A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
 
@@ -225,6 +229,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | Crate | Why |
 |---|---|
 | `tauri`, `tauri-build` | Window and web UI |
+| `webview2-com` | The WebView2 that Tauri already uses; asked for less memory while hidden |
 | `windows-sys` | Pseudoconsole, so winget draws its progress bar |
 | `serde`, `serde_json` | Passing lists to the UI and caching them |
 | `windows`, `png`, `base64` | Reading app icons from Windows |

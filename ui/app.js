@@ -59,9 +59,9 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   }
   if (command === 'find_leftovers') {
     return { skipped: [], items: [
-      { kind: 'folder', path: 'C:\\Program Files\\Sample Editor', size: 18874368, sure: true, note: '', admin: true },
-      { kind: 'registry', path: 'HKCU\\Software\\SampleEditor', size: null, sure: true, note: '', admin: false },
-      { kind: 'folder', path: 'C:\\Users\\user\\AppData\\Roaming\\Sample Editor', size: 2097152, sure: false, note: 'your settings and data', admin: false },
+      { app: args.apps[0].name, kind: 'folder', path: 'C:\\Program Files\\Sample Editor', size: 18874368, sure: true, note: '', admin: true },
+      { app: args.apps[0].name, kind: 'registry', path: 'HKCU\\Software\\SampleEditor', size: null, sure: true, note: '', admin: false },
+      { app: args.apps[0].name, kind: 'folder', path: 'C:\\Users\\user\\AppData\\Roaming\\Sample Editor', size: 2097152, sure: false, note: 'your settings and data', admin: false },
     ] };
   }
   if (command === 'remove_leftovers') return args.picks.map((i) => [i, null]);
@@ -697,7 +697,8 @@ function spark(values, value, top) {
 }
 
 async function readMeter() {
-  if (document.hidden || away) return;
+  // A narrow window hides the graphs; they are read once, then only while shown.
+  if (document.hidden || away || (meter.childElementCount && !meter.offsetParent)) return;
   const u = await invoke('usage').catch(() => null);
   if (!u) return;
   const head = (name, value) => el('div', { className: 'gauge' }, span('flag', name), span('', value));
@@ -707,7 +708,9 @@ async function readMeter() {
     head('ram', `${(u.used / (1 << 30)).toFixed(1)}/${Math.round(u.total / (1 << 30))} GB`), el('div', { className: 'graph', textContent: '█'.repeat(full) + '░'.repeat(CELLS - full) }),
     head('↓', `${bytes(u.down)}/s`), el('div', { className: 'graph', textContent: spark(past.down, u.down) }),
     head('↑', `${bytes(u.up)}/s`), el('div', { className: 'graph up', textContent: spark(past.up, u.up) }),
-    el('div', { className: 'dim', textContent: `↓${bytes(u.received)} ↑${bytes(u.sent)}`, title: `${u.adapter || 'No network'}: since PkgMngr opened` }));
+    // One total per row: side by side they outgrow the 16 characters and are cut off.
+    ...[['↓ total', u.received], ['↑ total', u.sent]].map(([name, n]) =>
+      el('div', { className: 'gauge dim', title: `${u.adapter || 'No network'}: since PkgMngr opened` }, span('', name), span('', bytes(n)))));
 }
 setInterval(readMeter, 1000);
 readMeter();
@@ -862,13 +865,25 @@ function jobView(job, style) {
 function renderJobs() {
   const style = setting('output');
   const output = $('.output');
-  const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 40;
+  const follow = atEnd(output);
   output.dataset.style = style;
   output.classList.toggle('busy', running);
   $('#jobs').replaceChildren(...(style === 'full' ? [] : jobs.map((job) => jobView(job, style))));
-  const current = $('#jobs').querySelector('.mark.run');
-  if (follow && style !== 'full' && current) current.closest('.job').scrollIntoView({ block: 'nearest' });
+  if (follow && style !== 'full') showRunning();
   renderSample();
+}
+
+const atEnd = (box) => box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+const showRunning = () => $('#jobs').querySelector('.mark.run')?.closest('.job').scrollIntoView({ block: 'nearest' });
+
+// New output of one command changes only its own block.
+function renderJob(job) {
+  const style = setting('output');
+  const old = $('#jobs').children[jobs.indexOf(job)];
+  if (style === 'full' || !old) return renderJobs();
+  const follow = atEnd($('.output'));
+  old.replaceWith(jobView(job, style));
+  if (follow) showRunning();
 }
 
 // Made-up commands, so a choice in Settings can be seen without running anything.
@@ -934,7 +949,35 @@ function log(kind, text, note = true) {
   if (follow && (note || setting('output') === 'full')) output.scrollTop = output.scrollHeight;
 }
 
+// An update cannot replace files in use, so open apps are asked about before it starts.
+async function askToClose(items) {
+  // GitHub apps are programs with windows too; only pip, npm and cargo packages are left out.
+  const upgrades = items.filter((i) => i.action === 'upgrade' && (i.source === 'github' || !developer(i.source)) && i.reopen === undefined);
+  if (!tauri || !upgrades.length) return false;
+  const open = await invoke('running_apps', { apps: upgrades.map((i) => ({ ...appOf(i), source: i.source })) }).catch(() => []);
+  const waiting = upgrades.filter((i) => open.includes(i.id));
+  if (!waiting.length) return false;
+  const names = waiting.map((i) => i.name || i.id).join(', ');
+  const answer = (reopen) => () => {
+    $('#open-apps').replaceChildren();
+    for (const item of waiting) item.reopen = reopen;
+    run();
+  };
+  const choice = (textContent, onclick, className = '') => Object.assign(el('button', { textContent, className }), { onclick });
+  $('#open-apps').replaceChildren(el('div', { className: 'restart' },
+    el('small', { textContent: `${names} ${waiting.length === 1 ? 'is' : 'are'} open. One that only hides in the tray when closed is ended. ` }),
+    choice('Close, update and reopen', answer(true), 'go'),
+    choice('Update anyway', answer(false)),
+    choice('Cancel', () => $('#open-apps').replaceChildren())));
+  $('#idle').classList.add('picking');
+  $('#open-apps').scrollIntoView({ block: 'nearest' });
+  return true;
+}
+
 async function run() {
+  if (running) return;
+  if (await askToClose([...picked.values()])) return;
+  $('#open-apps').replaceChildren();
   const items = [...picked.values()];
   const keys = [...picked.keys()];
   const events = tauri ? new tauri.core.Channel() : {};
@@ -949,7 +992,8 @@ async function run() {
       batch[index].advice = advice;
       log('fail', advice.text, false);
     }
-    renderJobs();
+    if (kind === 'screen') renderJob(batch[index]); // many a second
+    else renderJobs();
     log(kind, text, false);
     $('#idle').classList.add('picking'); // output has started
     renderTotal(batch);
@@ -976,19 +1020,18 @@ async function run() {
   clearInterval(clock);
   $('#total').hidden = true;
   renderJobs();
+  for (const item of items) delete item.reopen; // asked again next time
   for (const key of done) picked.delete(key); // failed ones stay ticked
   icons.clear(); // what is installed may have changed
   renderList();
   await renderCommand();
-  load('installed');
-  load('updates');
-  load('machine');
+  refresh(['installed', 'updates', 'machine'].map(load));
   loadSources(); // one of them may just have been installed
-  loadVersions();
   const gone = items.filter((item, i) => item.action === 'uninstall' && done.has(keys[i]));
   // A pip or npm name would match folders that belong to something else.
   const apps = gone.filter((item) => !developer(item.source)).map(appOf);
   if (apps.length) findLeftovers(apps);
+  else unload(); // closed to the tray while the commands ran
 }
 
 const appOf = (item) => ({ id: item.id, name: item.name || item.id });
@@ -999,7 +1042,7 @@ let left = null;
 async function findLeftovers(apps) {
   try {
     const found = await invoke('find_leftovers', { apps });
-    showLeftovers({ ...found, ticked: new Set(found.items.flatMap((l, i) => (l.sure ? [i] : []))), results: new Map(), busy: false });
+    showLeftovers({ ...found, apps: apps.map((a) => a.name), ticked: new Set(found.items.flatMap((l, i) => (l.sure ? [i] : []))), results: new Map(), busy: false });
   } catch (error) {
     log('fail', `Leftovers could not be searched: ${error}`);
   }
@@ -1026,7 +1069,7 @@ function showLeftovers(found) {
   const open = (i) => !left.results.has(i) || left.results.get(i); // not yet removed
   const waiting = left.items.filter((_, i) => open(i)).length;
   const parts = [el('div', { className: left.items.length ? 'head' : 'dim', textContent: left.items.length ? `Leftovers found: ${left.items.length}` : 'No leftovers found.' })];
-  left.items.forEach((l, i) => {
+  const row = (l, i) => {
     const gone = left.results.has(i) && !left.results.get(i);
     const mark = el('button', { className: 'mark', textContent: gone ? ' ✓ ' : left.ticked.has(i) ? '[x]' : '[ ]', disabled: gone || left.busy, ariaPressed: String(left.ticked.has(i)), ariaLabel: `Remove ${l.path}` });
     mark.onclick = () => {
@@ -1039,8 +1082,20 @@ function showLeftovers(found) {
     const line = el('div', { className: gone ? 'item gone' : 'item' }, mark, el('span', { className: 'kind', textContent: l.kind }), path, el('span', { className: 'dim', textContent: notes }));
     parts.push(line);
     if (left.results.get(i)) parts.push(el('div', { className: 'fail', textContent: `      ${left.results.get(i)}` }));
-  });
-  for (const text of left.skipped) parts.push(el('div', { className: 'dim', textContent: text }));
+  };
+  // After several uninstalls, every app is named with what was found for it, even nothing.
+  const names = left.apps && left.apps.length > 1 ? left.apps : [];
+  if (!names.length) left.items.forEach(row);
+  for (const name of names) {
+    parts.push(el('div', { className: 'head', textContent: name }));
+    const before = parts.length;
+    left.items.forEach((l, i) => { if (l.app === name) row(l, i); });
+    if (parts.length === before && !left.skipped.some((text) => text.startsWith(`${name}:`))) {
+      parts.push(el('div', { className: 'dim', textContent: 'Nothing found.' }));
+    }
+    for (const text of left.skipped.filter((t) => t.startsWith(`${name}:`))) parts.push(el('div', { className: 'dim', textContent: text }));
+  }
+  if (!names.length) for (const text of left.skipped) parts.push(el('div', { className: 'dim', textContent: text }));
   if (waiting) {
     const count = [...left.ticked].filter(open).length;
     const remove = el('button', { className: 'go', textContent: left.busy ? 'Removing…' : `Remove ${count}`, disabled: !count || left.busy || running });
@@ -1191,17 +1246,18 @@ const SETTINGS = {
   theme: { title: 'Theme', note: 'Window colours', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
   logos: { title: 'Logos', note: "From app makers' websites", options: { on: 'Download', off: 'Off' } },
-  output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' } },
-  commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' } },
+  output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
+  commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' }, initial: 'short' },
   startup: { title: 'Start with Windows', note: 'Waits in the tray', options: { off: 'Off', on: 'On' } },
-  tray: { title: 'Close to tray', note: 'Closing keeps it running', options: { on: 'On', off: 'Off' } },
+  tray: { title: 'Close to tray', note: 'Closing keeps it running', options: { on: 'On', off: 'Off' }, initial: 'off' },
   notify: { title: 'Notifications', note: 'When updates appear', options: { on: 'On', off: 'Off' } },
   links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
 };
 const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
-  return stored in SETTINGS[key].options ? stored : Object.keys(SETTINGS[key].options)[0];
+  const { options, initial } = SETTINGS[key];
+  return stored in options ? stored : initial || Object.keys(options)[0];
 };
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
 
@@ -1239,8 +1295,30 @@ let away = false;
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 
 function applyWindows() {
-  invoke('set_tray', { on: setting('tray') === 'on' });
+  // Until a choice is made, the first close asks for one.
+  invoke('set_tray', { on: setting('tray') === 'on', ask: localStorage.getItem('tray') === null });
   invoke('set_startup', { on: setting('startup') === 'on' }).catch((error) => log('fail', `Start with Windows not set: ${error}`));
+}
+
+// Asked on the first close only; the answer is the "Close to tray" setting.
+function askTray() {
+  if ($('dialog.ask')) return;
+  const stay = el('button', { textContent: 'Keep in tray', className: 'main-action', type: 'button' });
+  const quit = el('button', { textContent: 'Close', type: 'button' });
+  const dialog = el('dialog', { className: 'install ask' }, el('form', {},
+    el('h2', { textContent: 'Keep PkgMngr in the tray?' }),
+    el('small', { textContent: 'In the tray it goes on checking for updates. You can change this in Settings.' }),
+    el('div', { className: 'buttons' }, quit, stay)));
+  const answer = (value) => () => {
+    dialog.close();
+    choose('tray', value); // tells the window before it is asked to close again
+    $('#close').onclick();
+  };
+  stay.onclick = answer('on');
+  quit.onclick = answer('off');
+  dialog.onclose = () => dialog.remove(); // Escape leaves the window open and asks next time
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 // Once for each new update, and not while the user is looking at the window.
@@ -1257,6 +1335,36 @@ function notifyUpdates() {
   const others = rows.length - (mine ? 1 : 0);
   const parts = [...(mine ? [`PkgMngr ${mine.available}`] : []), ...(others ? [`${others} package update${others === 1 ? '' : 's'}`] : [])];
   invoke('notify', { title: 'Updates available', text: `${parts.join(' and ')}. Click to see them.` });
+}
+
+// In the tray the page is closed to free its memory, and built again when opened. What it
+// holds is noted first. It stays while commands run or something waits for an answer.
+let session = 0; // a note from an earlier start of the app is not read back
+
+async function unload() {
+  if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;
+  const lines = [...$('#log').children].map((l) => [l.dataset.kind, l.className, l.textContent, l.title]);
+  localStorage.setItem('unloaded', JSON.stringify({ session, tab, picked: [...picked], jobs, lines, search: lists.search.filter }));
+  await invoke('unload');
+}
+
+function reload() {
+  const note = localStorage.getItem('unloaded');
+  localStorage.removeItem('unloaded');
+  try {
+    const kept = JSON.parse(note);
+    if (!kept || kept.session !== session) return;
+    for (const [key, item] of kept.picked) picked.set(key, item);
+    ({ tab, jobs } = kept);
+    lists.search.filter = kept.search;
+    for (const [kind, className, textContent, title] of kept.lines) {
+      const line = el('div', { className, textContent, title });
+      line.dataset.kind = kind;
+      $('#log').append(line);
+    }
+  } catch {
+    // A damaged note only loses the ticks and the output.
+  }
 }
 
 // An "Add to PkgMngr" link only searches: the user still ticks and runs.
@@ -1315,6 +1423,9 @@ const SETUP = {
   scoop: { id: 'scoop', source: 'setup', note: 'Runs the installer script from get.scoop.sh, for your user only' },
   choco: { id: 'Chocolatey.Chocolatey', source: 'winget', note: 'Installed with winget; asks for admin rights' },
 };
+
+// Asking for versions starts every tool again, so it waits until the lists are in.
+const refresh = (loading) => Promise.allSettled(loading).then(loadVersions);
 
 async function loadVersions() {
   facts.versions = Object.fromEntries(await invoke('versions'));
@@ -1385,7 +1496,7 @@ $('#admin').onclick = async () => {
     log('fail', String(error));
   }
 };
-$('#clear').onclick = () => { picked.clear(); jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
+$('#clear').onclick = () => { $('#open-apps').replaceChildren(); picked.clear(); jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
 $('#copy').onclick = () => navigator.clipboard.writeText(commandText)
   .then(() => flash('✓ Command copied'), () => flash('Could not copy the command'));
 $('#run').onclick = (event) => {
@@ -1455,6 +1566,11 @@ async function restoreSettings() {
 
 async function start() {
   await restoreSettings();
+  if (tauri) {
+    session = await invoke('session');
+    reload();
+    if (await invoke('take_updates')) tab = 'updates';
+  }
   renderJobs();
   prefersLight.onchange = applyTheme;
   await applyTheme();
@@ -1466,9 +1582,10 @@ async function start() {
   renderCommand();
   if (tauri) {
     tauri.event.listen('link', takeLink);
-    tauri.event.listen('hidden', () => { away = true; });
+    tauri.event.listen('ask-tray', askTray);
+    tauri.event.listen('hidden', () => { away = true; unload(); });
     tauri.event.listen('shown', () => { away = false; });
-    tauri.event.listen('updates', () => show('updates'));
+    tauri.event.listen('updates', () => { invoke('take_updates'); show('updates'); });
     tauri.event.listen('check', () => { if (!running) load('updates'); });
     setInterval(() => { if (!running) load('updates'); }, CHECK_EVERY);
   }
@@ -1485,17 +1602,19 @@ async function start() {
     $('#version').textContent = version;
     renderStatusBar();
   });
-  loadVersions();
   loadSources();
   loadOwn(); // where the exe is, before the first check answers
   invoke('prereleases').then((ids) => { for (const id of ids || []) prerelease.add(id.toLowerCase()); renderList(); }).catch(() => {});
   invoke('system_info').then((system) => { facts.system = system; renderStatusBar(); });
   // Cached lists first, then a fresh query for each.
+  const loading = [];
   for (const kind of ['installed', 'updates', 'machine']) {
     const rows = await invoke('cached', { kind });
     if (rows) Object.assign(lists[kind], { rows, stale: true });
-    load(kind);
+    loading.push(load(kind));
   }
+  if (lists.search.filter) load('search');
+  refresh(loading).then(unload); // started in the tray, or checking from there
 }
 
 start();

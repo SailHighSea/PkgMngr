@@ -10,3 +10,17 @@ fn settings_rows_have_their_own_class() {
     assert!(line.contains("className: 'setrow'"), "{line}");
     assert!(STYLE.lines().any(|l| l.starts_with(".setrow {")));
 }
+
+#[test]
+fn the_terminal_starts_tidy_and_short() {
+    assert!(APP.contains("full: 'Full log' }, initial: 'tidy' },"));
+    assert!(APP.contains("short: 'Short' }, initial: 'short' },"));
+    assert!(APP.contains("return stored in options ? stored : initial ||"));
+}
+
+#[test]
+fn close_to_tray_starts_off_and_the_first_close_asks() {
+    assert!(APP.contains("options: { on: 'On', off: 'Off' }, initial: 'off' },"));
+    assert!(APP.contains("ask: localStorage.getItem('tray') === null"));
+    assert!(APP.contains("'Keep in tray'") && APP.contains("choose('tray', value);"));
+}

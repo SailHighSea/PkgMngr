@@ -11,7 +11,6 @@ use std::{
 use pkgmngr_core::{cargo, scoop, tools::Tool, winget, Package, Query};
 use serde::Serialize;
 
-use crate::CREATE_NO_WINDOW;
 
 pub struct Launch {
     pub program: PathBuf,
@@ -28,6 +27,25 @@ pub struct Listing {
 
 fn dir(variable: &str) -> Option<PathBuf> {
     std::env::var_os(variable).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// Keeps a console program from flashing a window.
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+fn windows_dir() -> Result<PathBuf, String> {
+    dir("SystemRoot").ok_or_else(|| "Windows folder unknown".to_string())
+}
+
+/// A program of Windows' own, by its full path and without a window.
+pub fn system32(program: &str) -> Result<Command, String> {
+    let mut command = Command::new(windows_dir()?.join("System32").join(program));
+    command.creation_flags(CREATE_NO_WINDOW);
+    Ok(command)
+}
+
+/// Explorer, which also starts things with the user's normal rights.
+pub fn explorer() -> Result<Command, String> {
+    Ok(Command::new(windows_dir()?.join("explorer.exe")))
 }
 
 /// The full path, so a `winget.exe` placed next to this portable app is never run instead.
