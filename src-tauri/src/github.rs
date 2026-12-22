@@ -11,7 +11,7 @@ use std::{
 };
 
 use pkgmngr_core::{
-    github::{folder, guesses, newest, pick, release, repo_id, repos, Asset, Release, Repo},
+    github::{feed_tags, folder, guesses, latest_tag, limit_message, newest, pick, release, repo_id, repos, Asset, Release, Repo},
     selfupdate::is_self,
     Action, Package, Query,
 };
@@ -137,16 +137,38 @@ pub(crate) fn fetch(data: &Path, id: &str) -> Result<Option<Release>, String> {
     (if pre { newest(id, &body) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
 }
 
+/// The newest tags as GitHub's public pages show them, which cost nothing of the API's
+/// limit: the latest stable one, or the recent ones for pre-releases too. `None` when
+/// they do not say, and the API has to be asked.
+pub(crate) fn public_tags(id: &str, pre: bool) -> Option<Vec<String>> {
+    let tags = if pre {
+        let url = format!("https://github.com/{id}/releases.atom");
+        let output = curl().ok()?.args(["-f", "--max-time", "20", "--", &url]).output().ok()?;
+        feed_tags(id, &String::from_utf8_lossy(&output.stdout))
+    } else {
+        // Not following the redirect: where it leads is the answer.
+        let url = format!("https://github.com/{id}/releases/latest");
+        let mut command = system32("curl.exe").ok()?;
+        command.args(["-sS", "--proto", "=https", "-A", "PkgMngr", "--max-time", "20", "-o", "NUL", "-w", "%{redirect_url}", "--", &url]);
+        latest_tag(id, &String::from_utf8_lossy(&command.output().ok()?.stdout)).into_iter().collect()
+    };
+    (!tags.is_empty()).then_some(tags)
+}
+
 /// What `.../releases<end>` answers; `None` when GitHub has no such thing.
 pub(crate) fn ask(id: &str, end: &str) -> Result<Option<String>, String> {
     let url = format!("https://api.github.com/repos/{id}/releases{end}");
-    let output = curl()?.args(["--max-time", "20", "-w", "\n%{http_code}", "--", &url]).output().map_err(|e| e.to_string())?;
+    let output = curl()?.args(["--max-time", "20", "-w", "\n%{http_code} %header{x-ratelimit-reset}", "--", &url]).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&output.stdout);
     let (body, code) = text.rsplit_once('\n').unwrap_or(("", ""));
-    match code.trim() {
+    let (code, reset) = code.trim().split_once(' ').unwrap_or((code.trim(), ""));
+    match code {
         "200" => Ok(Some(body.into())),
         "404" => Ok(None),
-        "403" | "429" => Err("GitHub allows 60 questions an hour without an account. Try again later.".into()),
+        "403" | "429" => {
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            Err(limit_message(reset.parse().ok(), now))
+        }
         _ => Err(format!("GitHub did not answer for {id}")),
     }
 }
@@ -227,9 +249,16 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
         Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
             for app in apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)) {
+                let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(&app.id));
+                // Nothing new on the public page: the API is not needed.
+                if public_tags(&app.id, pre).is_some_and(|tags| tags[0] == app.tag) {
+                    continue;
+                }
                 match latest(data, &app.id) {
                     Ok(found) if found.tag != app.tag => packages.push(package(&app.id, &app.tag, Some(found.tag))),
                     Ok(_) => {}
+                    // The limit is the same for every app, so it is said once.
+                    Err(error) if errors.contains(&error) => {}
                     Err(error) => errors.push(error),
                 }
             }
@@ -817,6 +846,15 @@ mod tests {
             let found = find(&dir).unwrap();
             println!("{}: {:?}", found.name, found.repos.iter().map(|r| (&r.id, r.stars)).collect::<Vec<_>>());
         }
+    }
+
+    /// Read-only look at the public pages: `cargo test -p pkgmngr probe_public -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "asks GitHub"]
+    fn probe_public_tags() {
+        let stable = public_tags("BurntSushi/ripgrep", false).expect("no stable tag");
+        let recent = public_tags("SailHighSea/PkgMngr", true).expect("no feed tags");
+        println!("{stable:?} {recent:?}");
     }
 
     /// Read-only look at a real release: `cargo test -p pkgmngr probe_github -- --ignored --nocapture`.

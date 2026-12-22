@@ -197,7 +197,7 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 
 15. Close the window: the icon stays by the clock and clicking it brings the window back. With something in Updates, choose Check for updates from the icon while the window is closed: a notification appears once. Turn on Start with Windows, sign out and in: PkgMngr is in the tray with no window. Exit from the icon ends it.
 
-GitHub allows 60 requests an hour without an account; each tracked app, and PkgMngr itself, costs one on every Updates refresh.
+GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
 

@@ -1,4 +1,4 @@
-use pkgmngr_core::github::{folder, guesses, newest, pick, release, repo_id, repos, Asset};
+use pkgmngr_core::github::{feed_tags, folder, guesses, latest_tag, limit_message, newest, pick, release, repo_id, repos, Asset};
 
 #[test]
 fn a_folder_says_what_to_search_for() {
@@ -68,5 +68,31 @@ fn only_the_repositorys_own_files_are_taken() {
     assert_eq!(found.assets[0].sha256.as_deref(), Some(hash.as_str()));
     for bad in ["", "{", "[]", r#"{"message":"Not Found"}"#, r#"{"tag_name":"","assets":[]}"#] {
         assert_eq!(release("owner/tool", bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn tags_are_read_from_public_pages() {
+    assert_eq!(latest_tag("owner/tool", "https://github.com/Owner/Tool/releases/tag/v2").as_deref(), Some("v2"));
+    for bad in ["", "https://github.com/owner/tool/releases", "https://github.com/other/tool/releases/tag/v2", "https://github.com/owner/tool/releases/tag/"] {
+        assert_eq!(latest_tag("owner/tool", bad), None, "{bad}");
+    }
+    let feed = r#"<link href="https://github.com/owner/tool/releases"/>
+        <entry><link href="https://github.com/owner/tool/releases/tag/v2-beta"/>
+        <content>&lt;a href=&quot;https://github.com/owner/tool/releases/tag/v9&quot;&gt;</content></entry>
+        <entry><link href="https://github.com/owner/tool/releases/tag/v1"/></entry>"#;
+    assert_eq!(feed_tags("owner/tool", feed), ["v2-beta", "v1"]);
+    for bad in ["", "href=\"", "<html>", "href=\"https://github.com/owner/tool/releases/tag/\u{e9}"] {
+        assert!(feed_tags("owner/tool", bad).is_empty(), "{bad}");
+    }
+    assert_eq!(latest_tag("owner/tool", "\u{e9}\u{e9}"), None);
+}
+
+#[test]
+fn the_limit_message_says_when_to_try_again() {
+    assert!(limit_message(Some(700), 100).ends_with("in 10 minutes."));
+    assert!(limit_message(Some(130), 100).ends_with("in 1 minute."));
+    for reset in [None, Some(50), Some(100), Some(999_999)] {
+        assert!(limit_message(reset, 100).ends_with("later."), "{reset:?}");
     }
 }

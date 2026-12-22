@@ -9,6 +9,8 @@
 - Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
 - The terminal's "While running" starts as Tidy log, and "Commands" as Short.
 ### Fixed
+- "Retry for everyone" starts the install, for that package only. It used to change the command without running it (not yet tried in the window).
+- Checking for updates no longer uses up GitHub's hourly limit when nothing is new, and the limit message appears once, with when to try again.
 - After uninstalling several apps, the leftovers list names each one with what was found for it, or says nothing was.
 - Uninstalling an app installed for just you now works while PkgMngr runs as administrator (not yet tried elevated).
 - The network totals under the usage graphs are no longer cut off: download and upload each have their own line.

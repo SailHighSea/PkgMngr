@@ -824,6 +824,7 @@ function adviceNote(job) {
       renderList();
       renderCommand();
       if (!facts.admin) $('#admin').onclick(); // the tick goes with it
+      else if (job.action !== 'uninstall') run([keyOf(job.action, item)]); // an uninstall is confirmed with Run
     };
     parts.unshift(button);
   }
@@ -950,7 +951,7 @@ function log(kind, text, note = true) {
 }
 
 // An update cannot replace files in use, so open apps are asked about before it starts.
-async function askToClose(items) {
+async function askToClose(items, again) {
   // GitHub apps are programs with windows too; only pip, npm and cargo packages are left out.
   const upgrades = items.filter((i) => i.action === 'upgrade' && (i.source === 'github' || !developer(i.source)) && i.reopen === undefined);
   if (!tauri || !upgrades.length) return false;
@@ -961,7 +962,7 @@ async function askToClose(items) {
   const answer = (reopen) => () => {
     $('#open-apps').replaceChildren();
     for (const item of waiting) item.reopen = reopen;
-    run();
+    again();
   };
   const choice = (textContent, onclick, className = '') => Object.assign(el('button', { textContent, className }), { onclick });
   $('#open-apps').replaceChildren(el('div', { className: 'restart' },
@@ -974,12 +975,13 @@ async function askToClose(items) {
   return true;
 }
 
-async function run() {
+// Everything ticked, or only the one being retried.
+async function run(only) {
   if (running) return;
-  if (await askToClose([...picked.values()])) return;
+  const keys = only || [...picked.keys()];
+  const items = keys.map((key) => picked.get(key)).filter(Boolean);
+  if (!items.length || await askToClose(items, () => run(only))) return;
   $('#open-apps').replaceChildren();
-  const items = [...picked.values()];
-  const keys = [...picked.keys()];
   const events = tauri ? new tauri.core.Channel() : {};
   const done = new Set();
   const batch = items.map(newJob);

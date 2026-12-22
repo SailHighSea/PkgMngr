@@ -80,6 +80,34 @@ fn read(id: &str, json: &Value) -> Option<Release> {
     Some(Release { tag: tag.into(), assets })
 }
 
+/// The start of a release's page. Public pages do not count against the API's limit.
+fn tag_pages(id: &str) -> String {
+    format!("https://github.com/{id}/releases/tag/").to_lowercase()
+}
+
+/// The tag in the address that `github.com/<id>/releases/latest` redirects to.
+pub fn latest_tag(id: &str, address: &str) -> Option<String> {
+    let start = tag_pages(id);
+    let tag = address.get(start.len()..).filter(|_| address.to_lowercase().starts_with(&start))?.trim_end();
+    (!tag.is_empty() && !tag.contains(['"', '?', '#'])).then(|| tag.into())
+}
+
+/// The tags of `github.com/<id>/releases.atom`, newest first. Release notes come escaped
+/// in the feed, so only its own links are found.
+pub fn feed_tags(id: &str, feed: &str) -> Vec<String> {
+    feed.split("href=\"").skip(1).filter_map(|link| latest_tag(id, link.split_once('"')?.0)).collect()
+}
+
+/// What to say when the API's hourly limit is used up. Both times are in Unix seconds.
+pub fn limit_message(reset: Option<u64>, now: u64) -> String {
+    let when = match reset.and_then(|reset| reset.checked_sub(now)).map(|s| s.div_ceil(60)) {
+        Some(1) => "in 1 minute".into(),
+        Some(minutes @ 2..=60) => format!("in {minutes} minutes"),
+        _ => "later".into(),
+    };
+    format!("GitHub allows 60 questions an hour without an account. Try again {when}.")
+}
+
 /// The file that looks like the portable 64-bit Windows build. `None` when nothing does.
 pub fn pick(assets: &[Asset]) -> Option<&Asset> {
     assets.iter().filter_map(|a| Some((score(&a.name)?, a))).max_by_key(|(score, a)| (*score, std::cmp::Reverse(a.name.len()))).map(|(_, a)| a)

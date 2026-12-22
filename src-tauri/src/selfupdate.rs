@@ -51,9 +51,12 @@ pub fn version() -> String {
 }
 
 /// A test build follows the pre-releases too, as does a copy switched to them.
+fn follows_pre(data: &Path) -> bool {
+    version().contains('-') || github::prereleases(data).iter().any(|id| is_self(id))
+}
+
 fn latest(data: &Path) -> Result<Option<Release>, String> {
-    let pre = version().contains('-') || github::prereleases(data).iter().any(|id| is_self(id));
-    if !pre {
+    if !follows_pre(data) {
         return github::fetch(data, REPO);
     }
     Ok(github::ask(REPO, "?per_page=30")?.and_then(|body| highest(all(REPO, &body))))
@@ -80,7 +83,12 @@ pub fn check(data: &Path) -> Option<Package> {
     if matches!(state(), State::Updated(_)) {
         return None;
     }
-    let found = latest(data);
+    // Nothing newer on the public page: the API is not needed.
+    let current = version();
+    let found = match github::public_tags(REPO, follows_pre(data)) {
+        Some(tags) if !tags.iter().any(|tag| newer(&current, tag)) => Ok(None),
+        _ => latest(data),
+    };
     set(match found {
         Ok(Some(release)) if newer(&version(), &release.tag) => State::Available(release.tag),
         Ok(_) => State::Current,
