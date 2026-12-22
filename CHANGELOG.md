@@ -1,7 +1,35 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- The app icon has a transparent background instead of a black box.
+- Far less memory while in the tray: the window and its page are closed, and built again when opened. Ticks and the terminal output are kept.
+- "Close to tray" starts Off, and the first close asks whether to keep PkgMngr in the tray.
+- Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
+- Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
+- The terminal's "While running" starts as Tidy log, and "Commands" as Short.
+### Fixed
+- Leftovers found after an uninstall start unticked, as the README says.
+- winget is only run from its own full path, so a `winget.exe` beside PkgMngr is never picked up; a missing winget is now said.
+- Removing leftovers does nothing if the list changed after the rows were ticked.
+- Updating a GitHub app removes files the new release no longer has. Your own files and programs stay (takes effect from the second update of an app already installed).
+- A release file with an unusable name is refused, and work folders left by a crash are cleared.
+- "Retry for everyone" starts the install, for that package only. It used to change the command without running it (not yet tried in the window).
+- Checking for updates no longer uses up GitHub's hourly limit when nothing is new, and the limit message appears once, with when to try again.
+- After uninstalling several apps, the leftovers list names each one with what was found for it, or says nothing was.
+- Uninstalling an app installed for just you now works while PkgMngr runs as administrator (not yet tried elevated).
+- The network totals under the usage graphs are no longer cut off: download and upload each have their own line.
+- The usage graphs no longer drop below the logo when a newer PkgMngr is offered or ready.
+- Only one PkgMngr runs at a time, from whichever folder it is started: a second launch shows the open window.
+- The divider under the user name on the terminal's idle screen is gone.
+- The usage graphs line up row for row with the facts beside them.
 ### Added
+- PkgMngr is listed on Installed without being added.
+- Releases are a zip holding a `PkgMngr` folder, and self-update unpacks it.
+- Close to tray (on by default), Start with Windows (off by default) and a notification when new updates appear, checked every 6 hours (not yet tried in the window).
+- "Add to PkgMngr" links: a badge developers can put on a release page opens PkgMngr and searches for their repo (on by default, off in Settings; not yet tried from a browser).
+- Pushes to `main` release the next stable version and pushes to `dev` a pre-release, tagged automatically (not yet run on GitHub). Dev builds update to newer dev builds.
+- PkgMngr updates itself: a newer release shows on Updates, on About and in the terminal, and Run replaces the exe where it is (not yet tried against a real release).
 - MIT license.
 - Status bar redrawn as terminal-style segments.
 - README with the logo, every feature described, and screenshots.

@@ -45,6 +45,12 @@ pub fn newest(id: &str, json: &str) -> Option<Release> {
     read(id, list.iter().find(|r| r.get("draft").and_then(Value::as_bool) != Some(true))?)
 }
 
+/// Every published release of `.../releases`.
+pub fn all(id: &str, json: &str) -> Vec<Release> {
+    let list: Vec<Value> = serde_json::from_str(json).unwrap_or_default();
+    list.iter().filter(|r| r.get("draft").and_then(Value::as_bool) != Some(true)).filter_map(|r| read(id, r)).collect()
+}
+
 fn read(id: &str, json: &Value) -> Option<Release> {
     let tag = json.get("tag_name")?.as_str()?;
     if tag.is_empty() || tag.len() > 100 || tag.chars().any(char::is_control) {
@@ -72,6 +78,34 @@ fn read(id: &str, json: &Value) -> Option<Release> {
         })
         .collect();
     Some(Release { tag: tag.into(), assets })
+}
+
+/// The start of a release's page. Public pages do not count against the API's limit.
+fn tag_pages(id: &str) -> String {
+    format!("https://github.com/{id}/releases/tag/").to_lowercase()
+}
+
+/// The tag in the address that `github.com/<id>/releases/latest` redirects to.
+pub fn latest_tag(id: &str, address: &str) -> Option<String> {
+    let start = tag_pages(id);
+    let tag = address.get(start.len()..).filter(|_| address.to_lowercase().starts_with(&start))?.trim_end();
+    (!tag.is_empty() && !tag.contains(['"', '?', '#'])).then(|| tag.into())
+}
+
+/// The tags of `github.com/<id>/releases.atom`, newest first. Release notes come escaped
+/// in the feed, so only its own links are found.
+pub fn feed_tags(id: &str, feed: &str) -> Vec<String> {
+    feed.split("href=\"").skip(1).filter_map(|link| latest_tag(id, link.split_once('"')?.0)).collect()
+}
+
+/// What to say when the API's hourly limit is used up. Both times are in Unix seconds.
+pub fn limit_message(reset: Option<u64>, now: u64) -> String {
+    let when = match reset.and_then(|reset| reset.checked_sub(now)).map(|s| s.div_ceil(60)) {
+        Some(1) => "in 1 minute".into(),
+        Some(minutes @ 2..=60) => format!("in {minutes} minutes"),
+        _ => "later".into(),
+    };
+    format!("GitHub allows 60 questions an hour without an account. Try again {when}.")
 }
 
 /// The file that looks like the portable 64-bit Windows build. `None` when nothing does.

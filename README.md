@@ -27,12 +27,40 @@ This is an early version: several actions are built but not yet tried on a real 
 ### Portable apps from GitHub releases
 - Search `owner/repo` or a github.com address, then choose the folder, names, and Start menu and desktop shortcuts.
 - The Windows 64-bit portable file is picked, and its size and SHA-256 (when GitHub gives one) are checked.
-- Updates keep your settings and file names, so shortcuts still work.
+- Updates keep your settings and file names, so shortcuts still work. Files an earlier release shipped and the new one dropped are removed; programs are not.
 - Follow stable releases or pre-releases, app by app.
 - Track a portable app folder you already have. It is backed up before every update.
 - "Find the repo for a folder" suggests repositories from the program's name.
 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
+
+### Updates itself
+When a newer release is published, PkgMngr is always on **Installed** (it cannot be uninstalled from there). When a newer one is out it shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the zip, checks its size and SHA-256, and puts the exe inside where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
+
+### "Add to PkgMngr" badge
+Developers can put this in a README or release notes, with their own `owner/repo`:
+
+```markdown
+[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=owner/repo)
+```
+
+It looks like this:
+
+[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=SailHighSea/PkgMngr)
+
+Right-clicking a GitHub row in PkgMngr copies it ready-made. The badge leads to [docs/add](docs/add/index.html), which opens `pkgmngr://add/owner/repo`. PkgMngr comes to the front and searches for the repo; nothing is installed until you tick it and press Run. A warning above the results says a web link opened the search.
+
+Windows learns about these links when PkgMngr starts (an entry under `HKCU\Software\Classes\pkgmngr`; the copy started last takes them). **Settings → Add to PkgMngr → Off** removes it.
+
+The page needs GitHub Pages: repo **Settings → Pages → Deploy from a branch**, `main`, folder `/docs`.
+
+### Updating an open app
+If an app you are about to update is open, the terminal asks first: **Close, update and reopen**, **Update anyway** or **Cancel**. The app is asked to close as its close button would, so it can still ask you to save. One that only hides in the tray is ended after a few seconds.
+
+### In the tray
+The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it closes its window to free memory and builds it again when opened: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
+
+Only one PkgMngr runs at a time. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
 
 ### Scoop and Chocolatey
 Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
@@ -59,6 +87,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 
 ### When something goes wrong
 - A failed install or upgrade is explained in plain words and, where it can help, offers a retry for all users or as administrator.
+- Running as administrator, an app installed for just you is still uninstalled: that one command runs without the admin rights.
 - An updated app that needs it can be restarted with one button.
 - A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
 
@@ -74,7 +103,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 ![Installed apps in the light theme](docs/screenshots/light.png)
 
 ## Download
-Get `PkgMngr_v<version>.exe` from [Releases](../../releases). It is a single portable file and needs WebView2 (part of Windows 11) and winget.
+Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs WebView2 (part of Windows 11) and winget.
 
 ## Status
 | Feature | State |
@@ -103,13 +132,17 @@ Get `PkgMngr_v<version>.exe` from [Releases](../../releases). It is a single por
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |
 | Settings and ticks carried over to the admin restart | Built; the elevated restart is not yet tried |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
+| PkgMngr updates itself | Built; replacing a running exe is tested, a real update is not (no release is published yet) |
+| Tray, notifications and Start with Windows | Built; not yet tried in the window |
+| One copy at a time | Built; the lock is tested, the administrator message is not yet tried |
+| "Add to PkgMngr" links | Built; hand-over between copies tested, not yet opened from a browser |
 | Portable apps from GitHub releases | Built; bat installed and uninstalled by a test, a real update and the window not tried |
 
 ## Build
 ```powershell
 .\build-test.ps1
 ```
-Runs the tests and writes `test\PkgMngr_v0.0.1-dev-<n>.exe`. The exe needs WebView2 (part of Windows 11) and winget.
+Runs the tests and writes `test\PkgMngr_v<next version>-dev-<n>.exe`. The exe needs WebView2 (part of Windows 11) and winget.
 
 To run tests alone:
 ```powershell
@@ -124,9 +157,17 @@ Cached lists are stored in `%LOCALAPPDATA%\com.pkgmngr.app`.
 Opening `ui\index.html` in a browser shows the screens with made-up demo packages.
 
 ## Release
-GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) tests and builds every push to `main` and every pull request; the exe is attached to the run.
+GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-release.yml)) tests, builds, tags and publishes. No tag is made by hand.
 
-To publish a release, set `version` in `Cargo.toml` (and `src-tauri/tauri.conf.json`), commit, then push the tag `v<version>`, for example `v0.0.1`. The release gets `PkgMngr_v<version>.exe` and its SHA-256.
+| Push to | Release |
+|---|---|
+| `main` | stable: `v0.0.1`, `v0.0.2`, … |
+| `dev` | pre-release: `v0.0.1-dev-1`, `v0.0.1-dev-2`, …; numbering restarts after each stable release |
+| a `v*` tag | that tag |
+
+Pull requests and manual runs only test and build. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
+
+A stable copy is offered stable releases. A dev or test build is offered the newest of both.
 
 ## Test by hand
 1. Tick two packages on Updates: the terminal shows two commands joined by `;`.
@@ -151,7 +192,15 @@ To publish a release, set `version` in `Cargo.toml` (and `src-tauri/tauri.conf.j
 
 12. Widen the terminal: CPU, RAM and network appear beside the facts and change every second. Narrow it: they hide.
 
-GitHub allows 60 requests an hour without an account; each tracked app costs one on every Updates refresh.
+13. Once a release newer than the running copy is published, copy the exe into a `test\` folder and start it: Updates, About and the terminal offer it. Update, press Run, then Restart PkgMngr: About shows the new version.
+
+14. With Pages on, open `https://sailhighsea.github.io/PkgMngr/add/?repo=sharkdp/bat` while PkgMngr is open, then while it is closed: it shows the search for bat both times. Switch the setting off: the link no longer opens it.
+
+15. Close the window: the icon stays by the clock and clicking it brings the window back. With something in Updates, choose Check for updates from the icon while the window is closed: a notification appears once. Turn on Start with Windows, sign out and in: PkgMngr is in the tray with no window. Exit from the icon ends it.
+
+16. With PkgMngr open (or in the tray), start it again, also from another folder: the first window comes to the front and no second one opens.
+
+GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
 
@@ -163,6 +212,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | `ui/` | HTML, CSS and JS; no npm packages |
 | `scripts/env.ps1` | Toolchain environment |
 | `docs/UI-DESIGN.md` | UI rules |
+| `docs/add/` | Web page behind the "Add to PkgMngr" badge |
 | `docs/logo.svg`, `docs/screenshots/` | Logo and pictures used in this README |
 | `docs/mockup-*.html` | Design mockups for output styles, terminal, fetch screen, logo, settings, search and status bar, sample data |
 | `docs/mockup.html`, `docs/mockup-v2.html` | Design mockups with sample data; C is the default, A is in Settings |
@@ -182,6 +232,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | Crate | Why |
 |---|---|
 | `tauri`, `tauri-build` | Window and web UI |
+| `webview2-com` | The WebView2 that Tauri already uses; asked for less memory while hidden |
 | `windows-sys` | Pseudoconsole, so winget draws its progress bar |
 | `serde`, `serde_json` | Passing lists to the UI and caching them |
 | `windows`, `png`, `base64` | Reading app icons from Windows |

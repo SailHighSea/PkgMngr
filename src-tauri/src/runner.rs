@@ -54,7 +54,7 @@ fn quote(arg: &str, line: &mut String) {
     line.push('"');
 }
 
-fn command_line(program: &Path, args: &[String]) -> Vec<u16> {
+pub fn command_line(program: &Path, args: &[String]) -> Vec<u16> {
     let mut line = String::new();
     quote(&program.to_string_lossy(), &mut line);
     for arg in args {
@@ -64,7 +64,7 @@ fn command_line(program: &Path, args: &[String]) -> Vec<u16> {
     line.encode_utf16().chain([0]).collect()
 }
 
-fn check(ok: i32) -> io::Result<()> {
+pub fn check(ok: i32) -> io::Result<()> {
     if ok == 0 {
         Err(io::Error::last_os_error())
     } else {
@@ -257,7 +257,7 @@ mod tests {
     #[ignore]
     fn probe_winget() {
         let args = ["search", "--query", "vscode", "--disable-interactivity"].map(String::from);
-        let code = stream(&crate::tools::winget_path(), &args, &AtomicBool::new(false), |text| {
+        let code = stream(&crate::tools::winget_path().unwrap(), &args, &AtomicBool::new(false), |text| {
             println!("---- screen ----\n{text}");
         });
         println!("exit {code:?}");

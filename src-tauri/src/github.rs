@@ -3,7 +3,6 @@
 
 use std::{
     fs,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},
@@ -12,12 +11,13 @@ use std::{
 };
 
 use pkgmngr_core::{
-    github::{folder, guesses, newest, pick, release, repo_id, repos, Asset, Release, Repo},
+    github::{feed_tags, folder, guesses, latest_tag, limit_message, newest, pick, release, repo_id, repos, Asset, Release, Repo},
+    selfupdate::is_self,
     Action, Package, Query,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::CREATE_NO_WINDOW;
+use crate::tools::system32;
 
 const LIMIT: u64 = 2 << 30;
 
@@ -34,6 +34,9 @@ struct Tracked {
     /// Shortcuts PkgMngr made, removed with the app.
     #[serde(default)]
     links: Vec<PathBuf>,
+    /// What the release put there, so an update can take out what the next one dropped.
+    #[serde(default)]
+    files: Vec<String>,
 }
 
 /// What was chosen for a new install.
@@ -96,16 +99,10 @@ const UNKNOWN: &str = "not known";
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 4 << 30;
 
-fn system(program: &str) -> Result<Command, String> {
-    let windows = std::env::var_os("SystemRoot").ok_or("Windows folder unknown")?;
-    let mut command = Command::new(PathBuf::from(windows).join("System32").join(program));
-    command.creation_flags(CREATE_NO_WINDOW);
-    Ok(command)
-}
 
 /// Only https, also after redirects.
 fn curl() -> Result<Command, String> {
-    let mut command = system("curl.exe")?;
+    let mut command = system32("curl.exe")?;
     command.args(["-sSL", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "-A", "PkgMngr"]);
     Ok(command)
 }
@@ -126,17 +123,55 @@ pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
 }
 
 fn latest(data: &Path, id: &str) -> Result<Release, String> {
+    fetch(data, id)?.ok_or_else(|| {
+        if prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id)) {
+            format!("{id} is not on GitHub")
+        } else {
+            format!("{id} has no stable release on GitHub. It may have a pre-release.")
+        }
+    })
+}
+
+/// `None` when GitHub has no such release.
+pub(crate) fn fetch(data: &Path, id: &str) -> Result<Option<Release>, String> {
     let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id));
     let end = if pre { "?per_page=10" } else { "/latest" };
+    let Some(body) = ask(id, end)? else { return Ok(None) };
+    (if pre { newest(id, &body) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
+}
+
+/// The newest tags as GitHub's public pages show them, which cost nothing of the API's
+/// limit: the latest stable one, or the recent ones for pre-releases too. `None` when
+/// they do not say, and the API has to be asked.
+pub(crate) fn public_tags(id: &str, pre: bool) -> Option<Vec<String>> {
+    let tags = if pre {
+        let url = format!("https://github.com/{id}/releases.atom");
+        let output = curl().ok()?.args(["-f", "--max-time", "20", "--", &url]).output().ok()?;
+        feed_tags(id, &String::from_utf8_lossy(&output.stdout))
+    } else {
+        // Not following the redirect: where it leads is the answer.
+        let url = format!("https://github.com/{id}/releases/latest");
+        let mut command = system32("curl.exe").ok()?;
+        command.args(["-sS", "--proto", "=https", "-A", "PkgMngr", "--max-time", "20", "-o", "NUL", "-w", "%{redirect_url}", "--", &url]);
+        latest_tag(id, &String::from_utf8_lossy(&command.output().ok()?.stdout)).into_iter().collect()
+    };
+    (!tags.is_empty()).then_some(tags)
+}
+
+/// What `.../releases<end>` answers; `None` when GitHub has no such thing.
+pub(crate) fn ask(id: &str, end: &str) -> Result<Option<String>, String> {
     let url = format!("https://api.github.com/repos/{id}/releases{end}");
-    let output = curl()?.args(["--max-time", "20", "-w", "\n%{http_code}", "--", &url]).output().map_err(|e| e.to_string())?;
+    let output = curl()?.args(["--max-time", "20", "-w", "\n%{http_code} %header{x-ratelimit-reset}", "--", &url]).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&output.stdout);
     let (body, code) = text.rsplit_once('\n').unwrap_or(("", ""));
-    match code.trim() {
-        "200" => (if pre { newest(id, body) } else { release(id, body) }).ok_or_else(|| format!("GitHub's answer for {id} could not be read")),
-        "404" if pre => Err(format!("{id} is not on GitHub")),
-        "404" => Err(format!("{id} has no stable release on GitHub. It may have a pre-release.")),
-        "403" | "429" => Err("GitHub allows 60 questions an hour without an account. Try again later.".into()),
+    let (code, reset) = code.trim().split_once(' ').unwrap_or((code.trim(), ""));
+    match code {
+        "200" => Ok(Some(body.into())),
+        "404" => Ok(None),
+        "403" | "429" => {
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            Err(limit_message(reset.parse().ok(), now))
+        }
         _ => Err(format!("GitHub did not answer for {id}")),
     }
 }
@@ -214,12 +249,19 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
                 }
             }
         }
-        Query::Installed => packages.extend(apps.iter().map(|a| package(&a.id, &a.tag, None))),
+        Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
-            for app in apps.iter().filter(|a| folder(&a.id).is_some()) {
+            for app in apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)) {
+                let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(&app.id));
+                // Nothing new on the public page: the API is not needed.
+                if public_tags(&app.id, pre).is_some_and(|tags| tags[0] == app.tag) {
+                    continue;
+                }
                 match latest(data, &app.id) {
                     Ok(found) if found.tag != app.tag => packages.push(package(&app.id, &app.tag, Some(found.tag))),
                     Ok(_) => {}
+                    // The limit is the same for every app, so it is said once.
+                    Err(error) if errors.contains(&error) => {}
                     Err(error) => errors.push(error),
                 }
             }
@@ -304,7 +346,7 @@ pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<(), String> {
         return Err(format!("{id} is already tracked."));
     }
     may_track(dir, data)?;
-    apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new() });
+    apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
     save(data, &apps)
 }
 
@@ -360,7 +402,7 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     let before = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
     // Choices count only the first time; an app already here stays where it is.
     let new = new.filter(|_| before.is_none() && !dir.exists());
-    let mut entry = before.unwrap_or(Tracked { id: id.into(), tag: String::new(), dir: None, owned: false, links: Vec::new() });
+    let mut entry = before.unwrap_or(Tracked { id: id.into(), tag: String::new(), dir: None, owned: false, links: Vec::new(), files: Vec::new() });
     if let Some(options) = new {
         check(data, id, options)?;
         let chosen = PathBuf::from(&options.dir);
@@ -385,9 +427,12 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
         }
         overlay(&dir, &backup).map_err(|e| format!("Not backed up, so not updated: {e}"))?;
     }
-    let mut notes = place(file, &dir, work)?;
+    let (mut notes, files) = place(file, &dir, work, &entry.files)?;
+    entry.files = files;
     if let Some(options) = new {
-        finish(&dir, id, options, &mut entry.links, &mut notes);
+        if let Some((from, to)) = finish(&dir, id, options, &mut entry.links, &mut notes) {
+            entry.files.iter_mut().filter(|f| **f == from).for_each(|f| f.clone_from(&to));
+        }
     }
     entry.tag = tag.into();
     apps.push(entry);
@@ -395,7 +440,7 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     Ok((dir, notes))
 }
 
-fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
+pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
     let mut child = curl()?
         .args(["-f", "--max-filesize", &LIMIT.to_string(), "-o"])
         .arg(to)
@@ -418,7 +463,7 @@ fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(St
 }
 
 fn sha256(file: &Path) -> Result<String, String> {
-    let output = system("certutil.exe")?.arg("-hashfile").arg(file).arg("SHA256").output().map_err(|e| e.to_string())?;
+    let output = system32("certutil.exe")?.arg("-hashfile").arg(file).arg("SHA256").output().map_err(|e| e.to_string())?;
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .map(|l| l.replace(' ', "").to_ascii_lowercase())
@@ -427,7 +472,7 @@ fn sha256(file: &Path) -> Result<String, String> {
 }
 
 /// Says how far the file was checked; an error means it must not be used.
-fn verify(asset: &Asset, file: &Path) -> Result<&'static str, String> {
+pub(crate) fn verify(asset: &Asset, file: &Path) -> Result<&'static str, String> {
     if fs::metadata(file).map_err(|e| e.to_string())?.len() != asset.size {
         return Err("The download is not the size GitHub gave.".into());
     }
@@ -453,10 +498,51 @@ fn overlay(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The files under `dir`, as paths from `root`.
+fn files_under(root: &Path, dir: &Path, found: &mut Vec<String>) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            files_under(root, &entry.path(), found)?;
+        } else if let Ok(relative) = entry.path().strip_prefix(root) {
+            found.push(relative.to_string_lossy().into_owned());
+        }
+    }
+    Ok(())
+}
+
+/// Takes out of `ready` what the last release put there and this one no longer has, so an
+/// old library or plugin does not stay beside the newer program. Programs directly in the
+/// folder stay, as a shortcut may start one.
+fn remove_dropped(ready: &Path, before: &[String], now: &[String]) -> std::io::Result<()> {
+    use std::path::Component;
+    let now: std::collections::HashSet<String> = now.iter().map(|f| f.to_lowercase()).collect();
+    for name in before.iter().filter(|f| !now.contains(&f.to_lowercase())) {
+        let relative = Path::new(name);
+        // The list is read from a file: only a path that stays inside the folder is used.
+        if !relative.components().all(|c| matches!(c, Component::Normal(_))) {
+            continue;
+        }
+        let program = relative.components().count() == 1 && name.to_ascii_lowercase().ends_with(".exe");
+        let file = ready.join(relative);
+        if program || !file.is_file() {
+            continue;
+        }
+        fs::remove_file(&file)?;
+        // And the folders that held nothing else.
+        for folder in file.ancestors().skip(1).take_while(|f| *f != ready) {
+            if fs::remove_dir(folder).is_err() {
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Puts the downloaded file into `dir`, unpacked if it is an archive. An update goes over a
 /// copy of the old folder, so settings the app keeps there stay, and the old folder is only
 /// replaced once the new one is complete.
-fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
+fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec<String>, Vec<String>), String> {
     let io = |e: std::io::Error| e.to_string();
     let new = work.join("unpacked");
     fs::create_dir_all(&new).map_err(io)?;
@@ -465,7 +551,7 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         fs::copy(file, new.join(name)).map_err(io)?;
     } else {
         // tar refuses paths that leave the folder.
-        let status = system("tar.exe")?.arg("-xf").arg(file).arg("-C").arg(&new).status().map_err(io)?;
+        let status = system32("tar.exe")?.arg("-xf").arg(file).arg("-C").arg(&new).status().map_err(io)?;
         if !status.success() {
             return Err("The archive could not be unpacked.".into());
         }
@@ -478,9 +564,12 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         _ => new.clone(),
     };
     let notes = if dir.exists() { keep_names(&root, dir).map_err(io)? } else { Vec::new() };
+    let mut files = Vec::new();
+    files_under(&root, &root, &mut files).map_err(io)?;
     let ready = work.join("ready");
     if dir.exists() {
         overlay(dir, &ready).map_err(io)?;
+        remove_dropped(&ready, before, &files).map_err(io)?;
     }
     overlay(&root, &ready).map_err(io)?;
     let old = work.join("old");
@@ -494,7 +583,7 @@ fn place(file: &Path, dir: &Path, work: &Path) -> Result<Vec<String>, String> {
         let _ = fs::rename(&old, dir);
         e.to_string()
     })?;
-    Ok(notes)
+    Ok((notes, files))
 }
 
 /// The program an installed app is started by: the only one, else the one named like the
@@ -511,6 +600,9 @@ fn main_name(dir: &Path, id: &str) -> Option<String> {
 
 /// The program of a tracked app, for its icon. Where no name settles it, the largest.
 pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
+    if is_self(id) {
+        return std::env::current_exe().ok();
+    }
     tracked(data)?.iter().find(|a| a.id.eq_ignore_ascii_case(id))?;
     let dir = app_dir(data, id).ok()?;
     let name = main_name(&dir, id)
@@ -519,15 +611,19 @@ pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
 }
 
 /// Gives the program of a new install its chosen name and makes the shortcuts. The app is
-/// installed by now, so what fails here is only reported.
-fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, notes: &mut Vec<String>) {
+/// installed by now, so what fails here is only reported. Returns the rename, if one was made.
+fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, notes: &mut Vec<String>) -> Option<(String, String)> {
     let Some(mut main) = main_name(dir, id) else {
         notes.push("Could not tell which file is the program, so it was not renamed and has no shortcut.".into());
-        return;
+        return None;
     };
+    let mut renamed = None;
     if !options.exe.is_empty() && options.exe != main {
         match fs::rename(dir.join(&main), dir.join(&options.exe)) {
-            Ok(()) => main = options.exe.clone(),
+            Ok(()) => {
+                renamed = Some((main, options.exe.clone()));
+                main = options.exe.clone();
+            }
             Err(e) => notes.push(format!("{main} was not renamed: {e}")),
         }
     }
@@ -551,10 +647,27 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
             Err(error) => notes.push(error),
         }
     }
+    renamed
+}
+
+/// Removes work folders that a crash left behind. One still holding the folder that was
+/// being replaced is kept: it may be the only whole copy of that app.
+fn clear_old_work(beside: &Path) {
+    for entry in fs::read_dir(beside).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ours = name.strip_prefix(".pkgmngr-work-").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        // A link is left alone: the type is the entry's own, not its target's.
+        if ours && entry.file_type().is_ok_and(|t| t.is_dir()) && !entry.path().join("old").exists() {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 /// Installs, updates or removes one app; the text says what was done.
 pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
+    if is_self(id) {
+        return crate::selfupdate::run(data, action, stop, out);
+    }
     let dir = app_dir(data, id)?;
     let mut apps = tracked(data).ok_or("github.json cannot be read")?;
     if action == Action::Uninstall {
@@ -585,6 +698,10 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
     let dir = new.map_or(dir, |options| PathBuf::from(&options.dir));
     // The new folder is moved into place, which only works on the same drive.
     let beside = dir.parent().ok_or("unusable folder")?;
+    if !file_name_ok(&asset.name) {
+        return Err(format!("The release's file name cannot be used: {:?}", asset.name));
+    }
+    clear_old_work(beside);
     let work = beside.join(format!(".pkgmngr-work-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
@@ -622,7 +739,7 @@ mod tests {
         fs::create_dir_all(&inside).unwrap();
         fs::write(inside.join("tool.txt"), version).unwrap();
         let file = root.join(format!("tool{version}.zip"));
-        let status = system("tar.exe").unwrap().arg("-a").arg("-cf").arg(&file).arg("-C").arg(inside.parent().unwrap()).arg(format!("tool-{version}")).status().unwrap();
+        let status = system32("tar.exe").unwrap().arg("-a").arg("-cf").arg(&file).arg("-C").arg(inside.parent().unwrap()).arg(format!("tool-{version}")).status().unwrap();
         assert!(status.success());
         file
     }
@@ -631,14 +748,14 @@ mod tests {
     fn an_update_keeps_the_apps_own_files() {
         let root = fresh("update");
         let dir = root.join(r"apps\owner_tool");
-        place(&zip(&root, "1"), &dir, &root.join("w1")).unwrap();
+        place(&zip(&root, "1"), &dir, &root.join("w1"), &[]).unwrap();
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "1", "the version folder is left out");
         fs::write(dir.join("settings.ini"), "mine").unwrap();
-        place(&zip(&root, "2"), &dir, &root.join("w2")).unwrap();
+        place(&zip(&root, "2"), &dir, &root.join("w2"), &[]).unwrap();
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "2");
         assert_eq!(fs::read_to_string(dir.join("settings.ini")).unwrap(), "mine");
         fs::write(root.join("broken.zip"), "not a zip").unwrap();
-        assert!(place(&root.join("broken.zip"), &dir, &root.join("w3")).is_err());
+        assert!(place(&root.join("broken.zip"), &dir, &root.join("w3"), &[]).is_err());
         assert_eq!(fs::read_to_string(dir.join("tool.txt")).unwrap(), "2");
     }
 
@@ -656,18 +773,18 @@ mod tests {
             fs::create_dir_all(&dir).unwrap();
             fs::write(dir.join(yours), "old").unwrap();
             fs::write(dir.join("unins000.exe"), "keep").unwrap();
-            let notes = place(&exe("tool-2.0.exe", "new"), &dir, &root.join(format!("w{number}"))).unwrap();
+            let notes = place(&exe("tool-2.0.exe", "new"), &dir, &root.join(format!("w{number}")), &[]).unwrap();
             assert_eq!(read(dir.join(yours)), "new");
             assert!(!dir.join("tool-2.0.exe").exists());
             assert_eq!(read(dir.join("unins000.exe")), "keep");
-            assert_eq!(notes.len(), 1);
+            assert_eq!(notes.0.len(), 1);
         }
         // Two programs and neither alike: nothing of the user's is written over.
         let dir = root.join("unsure");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("a.exe"), "a").unwrap();
         fs::write(dir.join("b.exe"), "b").unwrap();
-        place(&exe("tool-2.0.exe", "new"), &dir, &root.join("w9")).unwrap();
+        place(&exe("tool-2.0.exe", "new"), &dir, &root.join("w9"), &[]).unwrap();
         assert_eq!((read(dir.join("a.exe")), read(dir.join("b.exe")), read(dir.join("tool-2.0.exe"))), ("a".into(), "b".into(), "new".into()));
     }
 
@@ -748,6 +865,36 @@ mod tests {
     }
 
     #[test]
+    fn an_update_drops_what_the_new_release_no_longer_has() {
+        let root = fresh("dropped");
+        let dir = root.join("app");
+        for file in [r"plugins\old.dll", "old.dll", "kept.dll", "old.exe", "settings.ini"] {
+            fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
+            fs::write(dir.join(file), "x").unwrap();
+        }
+        fs::write(root.join("outside.txt"), "x").unwrap();
+        let before = [r"plugins\old.dll", "OLD.dll", "kept.dll", "old.exe", r"..\outside.txt"].map(String::from);
+        let now = ["kept.dll"].map(String::from);
+        remove_dropped(&dir, &before, &now).unwrap();
+        assert!(!dir.join("plugins").exists() && !dir.join("old.dll").exists());
+        assert!(dir.join("kept.dll").exists() && dir.join("settings.ini").exists(), "the user's own stay");
+        assert!(dir.join("old.exe").exists(), "a shortcut may start it");
+        assert!(root.join("outside.txt").exists());
+    }
+
+    #[test]
+    fn old_work_folders_are_cleared() {
+        let root = fresh("work");
+        for folder in [r".pkgmngr-work-1\unpacked", r".pkgmngr-work-2\old", r".pkgmngr-work-mine", "Tool"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        clear_old_work(&root);
+        assert!(!root.join(".pkgmngr-work-1").exists());
+        assert!(root.join(".pkgmngr-work-2").exists(), "holds a replaced app");
+        assert!(root.join(".pkgmngr-work-mine").exists() && root.join("Tool").exists());
+    }
+
+    #[test]
     fn a_wrong_download_is_refused() {
         let root = fresh("check");
         let file = root.join("a.exe");
@@ -801,6 +948,15 @@ mod tests {
             let found = find(&dir).unwrap();
             println!("{}: {:?}", found.name, found.repos.iter().map(|r| (&r.id, r.stars)).collect::<Vec<_>>());
         }
+    }
+
+    /// Read-only look at the public pages: `cargo test -p pkgmngr probe_public -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "asks GitHub"]
+    fn probe_public_tags() {
+        let stable = public_tags("BurntSushi/ripgrep", false).expect("no stable tag");
+        let recent = public_tags("SailHighSea/PkgMngr", true).expect("no feed tags");
+        println!("{stable:?} {recent:?}");
     }
 
     /// Read-only look at a real release: `cargo test -p pkgmngr probe_github -- --ignored --nocapture`.

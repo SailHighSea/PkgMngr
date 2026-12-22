@@ -26,6 +26,8 @@ Each source is an adapter with the same operations: `search`, `installed`, `upda
 | 4 | pip, npm and cargo global packages | Built; lists tried for pip and cargo, npm only from real output; no changes tried |
 | 5 | GitHub releases for portable apps: track a repo, pick an asset, verify, unpack | Built; bat installed and uninstalled in a test folder; not tried from the window |
 
+PkgMngr's own releases are checked on every Updates refresh, without being tracked. The running exe is renamed to `<name>.pkgmngr-old`, the checked download takes its name, and the next start removes the old file.
+
 GitHub releases comes last because it has no package manifest: asset choice, version comparison and safe unpacking are all ours to handle.
 
 - Search takes `owner/repo` or a github.com address. Apps go to `PkgMngrData\apps\owner_repo`; `PkgMngrData\github.json` lists them.

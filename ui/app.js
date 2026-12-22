@@ -33,6 +33,10 @@ const ICONS = {
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
   output: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   commands: '<path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>',
+  links: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+  startup: '<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>',
+  tray: '<path d="M4 15v4h16v-4M12 4v10M8 10l4 4 4-4"/>',
+  notify: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
   source: '<path d="M12 3 20 7.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
 };
 const ACTION = { search: 'install', installed: 'uninstall', updates: 'upgrade' };
@@ -47,6 +51,7 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
     return { cpu: wave(0.45, 46), used: 10.6 * 2 ** 30, total: 16 * 2 ** 30, adapter: 'Demo network', down: wave(0.7, 900000), up: wave(1.1, 120000), received: 250000 + t * 40000, sent: 76000 + t * 6000 };
   }
   if (command === 'version') return 'demo';
+  if (command === 'self_status') return { state: 'available', detail: 'v0.0.2', path: 'D:\\Apps\\PkgMngr\\PkgMngr.exe' };
   if (command === 'preview') return args.items.map(demoLine);
   if (command === 'execute') {
     args.items.forEach((item, index) => args.events.onmessage({ kind: 'ok', text: `Demo: ${item.id} not changed.`, index }));
@@ -54,12 +59,12 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   }
   if (command === 'find_leftovers') {
     return { skipped: [], items: [
-      { kind: 'folder', path: 'C:\\Program Files\\Sample Editor', size: 18874368, sure: true, note: '', admin: true },
-      { kind: 'registry', path: 'HKCU\\Software\\SampleEditor', size: null, sure: true, note: '', admin: false },
-      { kind: 'folder', path: 'C:\\Users\\user\\AppData\\Roaming\\Sample Editor', size: 2097152, sure: false, note: 'your settings and data', admin: false },
+      { app: args.apps[0].name, kind: 'folder', path: 'C:\\Program Files\\Sample Editor', size: 18874368, sure: true, note: '', admin: true },
+      { app: args.apps[0].name, kind: 'registry', path: 'HKCU\\Software\\SampleEditor', size: null, sure: true, note: '', admin: false },
+      { app: args.apps[0].name, kind: 'folder', path: 'C:\\Users\\user\\AppData\\Roaming\\Sample Editor', size: 2097152, sure: false, note: 'your settings and data', admin: false },
     ] };
   }
-  if (command === 'remove_leftovers') return args.picks.map((i) => [i, null]);
+  if (command === 'remove_leftovers') return args.picks.map(({ index }) => [index, null]);
   if (command === 'is_admin') return false;
   if (command === 'app_icons') return {};
   if (command === 'scan_cleanup') return [
@@ -69,7 +74,7 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
     { app: 'Sample Player', kind: 'folder', path: 'C:\\Users\\user\\AppData\\Local\\SamplePlayer', size: 73400320, sure: true, note: '', admin: false },
     { app: 'Sample Player', kind: 'registry', path: 'HKCU\\Software\\SamplePlayer', size: null, sure: true, note: '', admin: false },
   ];
-  if (command === 'clean_leftovers') return args.picks.map((i) => [i, i === 0 ? 'Demo: not removed, it needs admin.' : null]);
+  if (command === 'clean_leftovers') return args.picks.map(({ index }) => [index, index === 0 ? 'Demo: not removed, it needs admin.' : null]);
   if (command === 'open_cleanup') return null;
   if (command === 'data_info') return { path: 'D:\\Apps\\PkgMngr\\PkgMngrData', settings_bytes: 800, backups: 2, registry_files: 1, logos: 14, logo_bytes: 2400000 };
   if (command === 'open_data_folder') return null;
@@ -105,9 +110,9 @@ function demoPackages(kind, query = '') {
     ['winget', 'Git', 'Git.Git', '2.56.1'],
     ['winget', 'PowerToys', 'Microsoft.PowerToys', '0.96.1'],
   ]);
-  if (kind === 'updates') return all.filter((p) => p.available);
+  if (kind === 'updates') return [...all.filter((p) => p.available), ...rows([['github', 'PkgMngr', 'SailHighSea/PkgMngr', '0.0.1', 'v0.0.2']])];
   if (kind === 'machine') return all.filter((p) => p.source === 'winget');
-  return all.map((p) => ({ ...p, available: null }));
+  return [...rows([['github', 'PkgMngr', 'SailHighSea/PkgMngr', '0.0.1']]), ...all.map((p) => ({ ...p, available: null }))];
 }
 
 // The command each source would run. GitHub apps are handled by PkgMngr itself.
@@ -163,6 +168,35 @@ const ADMIN_HINT = 'Installed for all users: changing it usually asks for admin 
 const keyOf = (action, row) => `${action}\n${row.source}\n${row.id}`;
 // Not apps Windows knows: no pictures, leftovers or restart (as in the core).
 const developer = (source) => ['pip', 'npm', 'cargo', 'github'].includes(source);
+
+// PkgMngr's own update: what the last Updates refresh found, and where the exe is.
+const SELF = { action: 'upgrade', id: 'SailHighSea/PkgMngr', source: 'github', name: 'PkgMngr' };
+const isSelf = (row) => row.source === SELF.source && row.id.toLowerCase() === SELF.id.toLowerCase();
+let own = { state: 'unchecked', detail: '', path: '' };
+
+async function loadOwn() {
+  own = (await invoke('self_status').catch(() => null)) || own;
+  renderStatusBar();
+  if (tab === 'about') renderAbout();
+}
+
+// Like any package, it only goes into the terminal; Run starts it.
+function ownButton() {
+  if (own.state === 'updated') {
+    const button = el('button', { className: 'go', textContent: 'Restart PkgMngr', disabled: running });
+    button.onclick = () => invoke('restart_self').catch((error) => { flash(String(error)); log('fail', String(error)); });
+    return button;
+  }
+  const key = keyOf(SELF.action, SELF);
+  const button = el('button', { className: 'go', textContent: picked.has(key) ? 'Press Run to update' : 'Update PkgMngr', disabled: running || picked.has(key) });
+  button.onclick = () => {
+    picked.set(key, { ...SELF });
+    renderList();
+    renderCommand();
+    if (tab === 'about') renderAbout();
+  };
+  return button;
+}
 
 // Shared header: every page title comes from here.
 function renderHeader() {
@@ -266,7 +300,7 @@ function renderList() {
       el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id })),
       el('span', { className: 'ver' }, ...channelPill(p), ...version));
     if (removable) {
-      const button = el('button', { className: 'uninstall', title: picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut }, icon('trash'));
+      const button = el('button', { className: 'uninstall', title: isSelf(p) ? 'This is PkgMngr, so it cannot remove itself' : picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut || isSelf(p) }, icon('trash'));
       // It only puts the command in the terminal; Run, then Confirm, starts it.
       button.onclick = () => {
         if (!picked.delete(key)) picked.set(key, { action, id: p.id, source: p.source, name: p.name });
@@ -287,9 +321,20 @@ function renderList() {
     return row;
   }));
   if (tab === 'search' && finder) main.prepend(suggestions());
+  // A web page chose this search, so its owner is worth a second look.
+  if (tab === 'search' && linked && list.filter === linked) main.prepend(linkWarning());
   main.scrollTop = scroll;
   loadIcons(rows);
   renderStatusBar();
+}
+
+function linkWarning() {
+  const copy = el('button', { textContent: 'Copy GitHub address' });
+  const address = `https://github.com/${linked}`;
+  copy.onclick = () => copyText(address);
+  return el('div', { className: 'linked', role: 'alert' }, icon('shield'),
+    el('span', {}, el('b', { textContent: `A web link opened ${linked}` }), el('small', { textContent: 'Anyone can publish an app. Check the owner before you install.' })),
+    copy);
 }
 
 // The folder chosen for one app, waiting to be confirmed.
@@ -357,7 +402,8 @@ const channelSwitch = (id) => segments(`Releases of ${id}`, { stable: 'Stable', 
 async function askWhere(key) {
   const item = picked.get(key);
   const here = (lists.installed.rows || []).some((p) => p.source === 'github' && p.id.toLowerCase() === item?.id.toLowerCase());
-  if (item?.source !== 'github' || item.action !== 'install' || here) return;
+  // PkgMngr updates the copy that is running: there is nothing to choose.
+  if (item?.source !== 'github' || item.action !== 'install' || here || item.id.toLowerCase() === SELF.id.toLowerCase()) return;
   let start;
   try {
     start = await invoke('install_defaults', { id: item.id });
@@ -618,10 +664,12 @@ function fetchScreen() {
   return [
     el('div', { className: 'fetch' },
       el('div', { className: 'fetch-logo' }, el('pre', { className: 'fetch-art', textContent: LOGO, ariaLabel: 'PkgMngr' }), el('pre', { className: 'fetch-art parcel', textContent: PARCEL, ariaHidden: 'true' })),
-      el('div', {},
+      el('div', { className: 'fetch-facts' },
         line(span('verb bold', system.user), '@', span('verb bold', system.host)),
-        line(span('dim', '─'.repeat(20))),
         fact('PkgMngr', facts.version || '–'),
+        // Two lines: on one they widen this column and push the graphs under the logo.
+        ...(own.state === 'available' ? [fact('', own.detail, 'flag'), fact('', 'available', 'flag')] : []),
+        ...(own.state === 'updated' ? [fact('', own.detail, 'ok'), fact('', 'ready: restart', 'ok')] : []),
         fact('OS', system.os),
         ...sourceNames().map((name) => fact(name, versionText(name))),
         fact('Packages', `${c.installed} installed`),
@@ -630,6 +678,7 @@ function fetchScreen() {
         fact(`Disk ${c.drive}`, `${c.free} GB free`),
         fact('Checked', c.checked)),
       meter),
+    ...(own.state === 'available' || own.state === 'updated' ? [el('div', { className: 'restart' }, ownButton())] : []),
     waiting(line(span('dim', '\nTick packages to build a command.\n'))),
     prompt(),
   ];
@@ -648,7 +697,8 @@ function spark(values, value, top) {
 }
 
 async function readMeter() {
-  if (document.hidden) return;
+  // A narrow window hides the graphs; they are read once, then only while shown.
+  if (document.hidden || away || (meter.childElementCount && !meter.offsetParent)) return;
   const u = await invoke('usage').catch(() => null);
   if (!u) return;
   const head = (name, value) => el('div', { className: 'gauge' }, span('flag', name), span('', value));
@@ -658,7 +708,9 @@ async function readMeter() {
     head('ram', `${(u.used / (1 << 30)).toFixed(1)}/${Math.round(u.total / (1 << 30))} GB`), el('div', { className: 'graph', textContent: '█'.repeat(full) + '░'.repeat(CELLS - full) }),
     head('↓', `${bytes(u.down)}/s`), el('div', { className: 'graph', textContent: spark(past.down, u.down) }),
     head('↑', `${bytes(u.up)}/s`), el('div', { className: 'graph up', textContent: spark(past.up, u.up) }),
-    el('div', { className: 'dim', textContent: `↓${bytes(u.received)} ↑${bytes(u.sent)}`, title: `${u.adapter || 'No network'}: since PkgMngr opened` }));
+    // One total per row: side by side they outgrow the 16 characters and are cut off.
+    ...[['↓ total', u.received], ['↑ total', u.sent]].map(([name, n]) =>
+      el('div', { className: 'gauge dim', title: `${u.adapter || 'No network'}: since PkgMngr opened` }, span('', name), span('', bytes(n)))));
 }
 setInterval(readMeter, 1000);
 readMeter();
@@ -772,6 +824,7 @@ function adviceNote(job) {
       renderList();
       renderCommand();
       if (!facts.admin) $('#admin').onclick(); // the tick goes with it
+      else if (job.action !== 'uninstall') run([keyOf(job.action, item)]); // an uninstall is confirmed with Run
     };
     parts.unshift(button);
   }
@@ -813,13 +866,25 @@ function jobView(job, style) {
 function renderJobs() {
   const style = setting('output');
   const output = $('.output');
-  const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 40;
+  const follow = atEnd(output);
   output.dataset.style = style;
   output.classList.toggle('busy', running);
   $('#jobs').replaceChildren(...(style === 'full' ? [] : jobs.map((job) => jobView(job, style))));
-  const current = $('#jobs').querySelector('.mark.run');
-  if (follow && style !== 'full' && current) current.closest('.job').scrollIntoView({ block: 'nearest' });
+  if (follow && style !== 'full') showRunning();
   renderSample();
+}
+
+const atEnd = (box) => box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+const showRunning = () => $('#jobs').querySelector('.mark.run')?.closest('.job').scrollIntoView({ block: 'nearest' });
+
+// New output of one command changes only its own block.
+function renderJob(job) {
+  const style = setting('output');
+  const old = $('#jobs').children[jobs.indexOf(job)];
+  if (style === 'full' || !old) return renderJobs();
+  const follow = atEnd($('.output'));
+  old.replaceWith(jobView(job, style));
+  if (follow) showRunning();
 }
 
 // Made-up commands, so a choice in Settings can be seen without running anything.
@@ -885,9 +950,38 @@ function log(kind, text, note = true) {
   if (follow && (note || setting('output') === 'full')) output.scrollTop = output.scrollHeight;
 }
 
-async function run() {
-  const items = [...picked.values()];
-  const keys = [...picked.keys()];
+// An update cannot replace files in use, so open apps are asked about before it starts.
+async function askToClose(items, again) {
+  // GitHub apps are programs with windows too; only pip, npm and cargo packages are left out.
+  const upgrades = items.filter((i) => i.action === 'upgrade' && (i.source === 'github' || !developer(i.source)) && i.reopen === undefined);
+  if (!tauri || !upgrades.length) return false;
+  const open = await invoke('running_apps', { apps: upgrades.map((i) => ({ ...appOf(i), source: i.source })) }).catch(() => []);
+  const waiting = upgrades.filter((i) => open.includes(i.id));
+  if (!waiting.length) return false;
+  const names = waiting.map((i) => i.name || i.id).join(', ');
+  const answer = (reopen) => () => {
+    $('#open-apps').replaceChildren();
+    for (const item of waiting) item.reopen = reopen;
+    again();
+  };
+  const choice = (textContent, onclick, className = '') => Object.assign(el('button', { textContent, className }), { onclick });
+  $('#open-apps').replaceChildren(el('div', { className: 'restart' },
+    el('small', { textContent: `${names} ${waiting.length === 1 ? 'is' : 'are'} open. One that only hides in the tray when closed is ended. ` }),
+    choice('Close, update and reopen', answer(true), 'go'),
+    choice('Update anyway', answer(false)),
+    choice('Cancel', () => $('#open-apps').replaceChildren())));
+  $('#idle').classList.add('picking');
+  $('#open-apps').scrollIntoView({ block: 'nearest' });
+  return true;
+}
+
+// Everything ticked, or only the one being retried.
+async function run(only) {
+  if (running) return;
+  const keys = only || [...picked.keys()];
+  const items = keys.map((key) => picked.get(key)).filter(Boolean);
+  if (!items.length || await askToClose(items, () => run(only))) return;
+  $('#open-apps').replaceChildren();
   const events = tauri ? new tauri.core.Channel() : {};
   const done = new Set();
   const batch = items.map(newJob);
@@ -900,7 +994,8 @@ async function run() {
       batch[index].advice = advice;
       log('fail', advice.text, false);
     }
-    renderJobs();
+    if (kind === 'screen') renderJob(batch[index]); // many a second
+    else renderJobs();
     log(kind, text, false);
     $('#idle').classList.add('picking'); // output has started
     renderTotal(batch);
@@ -927,19 +1022,18 @@ async function run() {
   clearInterval(clock);
   $('#total').hidden = true;
   renderJobs();
+  for (const item of items) delete item.reopen; // asked again next time
   for (const key of done) picked.delete(key); // failed ones stay ticked
   icons.clear(); // what is installed may have changed
   renderList();
   await renderCommand();
-  load('installed');
-  load('updates');
-  load('machine');
+  refresh(['installed', 'updates', 'machine'].map(load));
   loadSources(); // one of them may just have been installed
-  loadVersions();
   const gone = items.filter((item, i) => item.action === 'uninstall' && done.has(keys[i]));
   // A pip or npm name would match folders that belong to something else.
   const apps = gone.filter((item) => !developer(item.source)).map(appOf);
   if (apps.length) findLeftovers(apps);
+  else unload(); // closed to the tray while the commands ran
 }
 
 const appOf = (item) => ({ id: item.id, name: item.name || item.id });
@@ -950,7 +1044,7 @@ let left = null;
 async function findLeftovers(apps) {
   try {
     const found = await invoke('find_leftovers', { apps });
-    showLeftovers({ ...found, ticked: new Set(found.items.flatMap((l, i) => (l.sure ? [i] : []))), results: new Map(), busy: false });
+    showLeftovers({ ...found, apps: apps.map((a) => a.name), ticked: new Set(), results: new Map(), busy: false }); // nothing starts ticked
   } catch (error) {
     log('fail', `Leftovers could not be searched: ${error}`);
   }
@@ -977,7 +1071,7 @@ function showLeftovers(found) {
   const open = (i) => !left.results.has(i) || left.results.get(i); // not yet removed
   const waiting = left.items.filter((_, i) => open(i)).length;
   const parts = [el('div', { className: left.items.length ? 'head' : 'dim', textContent: left.items.length ? `Leftovers found: ${left.items.length}` : 'No leftovers found.' })];
-  left.items.forEach((l, i) => {
+  const row = (l, i) => {
     const gone = left.results.has(i) && !left.results.get(i);
     const mark = el('button', { className: 'mark', textContent: gone ? ' ✓ ' : left.ticked.has(i) ? '[x]' : '[ ]', disabled: gone || left.busy, ariaPressed: String(left.ticked.has(i)), ariaLabel: `Remove ${l.path}` });
     mark.onclick = () => {
@@ -990,8 +1084,20 @@ function showLeftovers(found) {
     const line = el('div', { className: gone ? 'item gone' : 'item' }, mark, el('span', { className: 'kind', textContent: l.kind }), path, el('span', { className: 'dim', textContent: notes }));
     parts.push(line);
     if (left.results.get(i)) parts.push(el('div', { className: 'fail', textContent: `      ${left.results.get(i)}` }));
-  });
-  for (const text of left.skipped) parts.push(el('div', { className: 'dim', textContent: text }));
+  };
+  // After several uninstalls, every app is named with what was found for it, even nothing.
+  const names = left.apps && left.apps.length > 1 ? left.apps : [];
+  if (!names.length) left.items.forEach(row);
+  for (const name of names) {
+    parts.push(el('div', { className: 'head', textContent: name }));
+    const before = parts.length;
+    left.items.forEach((l, i) => { if (l.app === name) row(l, i); });
+    if (parts.length === before && !left.skipped.some((text) => text.startsWith(`${name}:`))) {
+      parts.push(el('div', { className: 'dim', textContent: 'Nothing found.' }));
+    }
+    for (const text of left.skipped.filter((t) => t.startsWith(`${name}:`))) parts.push(el('div', { className: 'dim', textContent: text }));
+  }
+  if (!names.length) for (const text of left.skipped) parts.push(el('div', { className: 'dim', textContent: text }));
   if (waiting) {
     const count = [...left.ticked].filter(open).length;
     const remove = el('button', { className: 'go', textContent: left.busy ? 'Removing…' : `Remove ${count}`, disabled: !count || left.busy || running });
@@ -1006,7 +1112,7 @@ function showLeftovers(found) {
 
 async function removeLeftovers() {
   const found = left;
-  const picks = [...found.ticked].filter((i) => !found.results.has(i) || found.results.get(i));
+  const picks = [...found.ticked].filter((i) => !found.results.has(i) || found.results.get(i)).map((index) => ({ index, path: found.items[index].path }));
   found.busy = true;
   showLeftovers(found);
   try {
@@ -1054,6 +1160,7 @@ async function load(kind) {
   redraw();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
+  if (kind === 'updates') { loadOwn(); notifyUpdates(); }
   if (list.again) { list.again = false; load(kind); }
 }
 
@@ -1089,7 +1196,19 @@ async function renderAbout() {
     held('Backups', `${counted(data.backups, 'app backup')} · ${counted(data.registry_files, 'registry file')}`),
     held('Logos', data.logos ? `${counted(data.logos, 'logo')} · ${size(data.logo_bytes)}` : 'none')) : '';
 
-  $('main').replaceChildren(el('div', { className: 'about' }, card,
+  const [title, detail] = {
+    unchecked: ['Checking for updates…', ''],
+    current: ['PkgMngr is up to date', ''],
+    available: [`Update available: ${own.detail}`, ''],
+    updated: [`Updated to ${own.detail}`, 'Restart to use it'],
+    failed: ['Could not check for updates', own.detail],
+  }[own.state];
+  const update = el('section', { className: `group folder${own.state === 'available' ? ' new' : ''}` },
+    el('div', { className: 'where' }, icon('updates'),
+      el('span', { className: 'what' }, el('b', { textContent: title }), ...(detail ? [el('small', { textContent: detail })] : []), el('small', { textContent: own.path, title: own.path })),
+      own.state === 'available' || own.state === 'updated' ? ownButton() : action('updates', 'Check again', () => load('updates'))));
+
+  $('main').replaceChildren(el('div', { className: 'about' }, card, update,
     el('div', { className: 'features' },
       feature('commands', 'See every command', 'Nothing runs until you press Run'),
       feature('trash', 'Clean uninstall', 'Cleanup finds old leftovers too'),
@@ -1129,13 +1248,18 @@ const SETTINGS = {
   theme: { title: 'Theme', note: 'Window colours', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
   logos: { title: 'Logos', note: "From app makers' websites", options: { on: 'Download', off: 'Off' } },
-  output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' } },
-  commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' } },
+  output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
+  commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' }, initial: 'short' },
+  startup: { title: 'Start with Windows', note: 'Waits in the tray', options: { off: 'Off', on: 'On' } },
+  tray: { title: 'Close to tray', note: 'Closing keeps it running', options: { on: 'On', off: 'Off' }, initial: 'off' },
+  notify: { title: 'Notifications', note: 'When updates appear', options: { on: 'On', off: 'Off' } },
+  links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
 };
-const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'] };
+const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
-  return stored in SETTINGS[key].options ? stored : Object.keys(SETTINGS[key].options)[0];
+  const { options, initial } = SETTINGS[key];
+  return stored in options ? stored : initial || Object.keys(options)[0];
 };
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
 
@@ -1159,6 +1283,106 @@ async function applyMaterial() {
     failed(error);
   }
 }
+
+// Windows is told at every start, so a moved exe is found again.
+function applyLinks() {
+  invoke('set_links', { on: setting('links') === 'on' }).catch((error) => log('fail', `Links not set up: ${error}`));
+}
+
+// The repository the last link named, for the warning on its search.
+let linked = '';
+
+// The window is in the tray: nothing on it needs drawing every second.
+let away = false;
+const CHECK_EVERY = 6 * 60 * 60 * 1000;
+
+function applyWindows() {
+  // Until a choice is made, the first close asks for one.
+  invoke('set_tray', { on: setting('tray') === 'on', ask: localStorage.getItem('tray') === null });
+  invoke('set_startup', { on: setting('startup') === 'on' }).catch((error) => log('fail', `Start with Windows not set: ${error}`));
+}
+
+// Asked on the first close only; the answer is the "Close to tray" setting.
+function askTray() {
+  if ($('dialog.ask')) return;
+  const stay = el('button', { textContent: 'Keep in tray', className: 'main-action', type: 'button' });
+  const quit = el('button', { textContent: 'Close', type: 'button' });
+  const dialog = el('dialog', { className: 'install ask' }, el('form', {},
+    el('h2', { textContent: 'Keep PkgMngr in the tray?' }),
+    el('small', { textContent: 'In the tray it goes on checking for updates. You can change this in Settings.' }),
+    el('div', { className: 'buttons' }, quit, stay)));
+  const answer = (value) => () => {
+    dialog.close();
+    choose('tray', value); // tells the window before it is asked to close again
+    $('#close').onclick();
+  };
+  stay.onclick = answer('on');
+  quit.onclick = answer('off');
+  dialog.onclose = () => dialog.remove(); // Escape leaves the window open and asks next time
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// Once for each new update, and not while the user is looking at the window.
+function notifyUpdates() {
+  const rows = lists.updates.rows || [];
+  const found = rows.map((p) => `${p.source}:${p.id}@${p.available}`);
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('notified')) || []; } catch { /* start afresh */ }
+  const fresh = found.filter((key) => !seen.includes(key));
+  // A source that failed has not lost its updates.
+  localStorage.setItem('notified', JSON.stringify(lists.updates.error ? [...new Set([...seen, ...found])] : found));
+  if (!fresh.length || setting('notify') !== 'on' || (!away && document.hasFocus())) return;
+  const mine = rows.find(isSelf);
+  const others = rows.length - (mine ? 1 : 0);
+  const parts = [...(mine ? [`PkgMngr ${mine.available}`] : []), ...(others ? [`${others} package update${others === 1 ? '' : 's'}`] : [])];
+  invoke('notify', { title: 'Updates available', text: `${parts.join(' and ')}. Click to see them.` });
+}
+
+// In the tray the page is closed to free its memory, and built again when opened. What it
+// holds is noted first. It stays while commands run or something waits for an answer.
+let session = 0; // a note from an earlier start of the app is not read back
+
+async function unload() {
+  if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;
+  const lines = [...$('#log').children].map((l) => [l.dataset.kind, l.className, l.textContent, l.title]);
+  localStorage.setItem('unloaded', JSON.stringify({ session, tab, picked: [...picked], jobs, lines, search: lists.search.filter }));
+  await invoke('unload');
+}
+
+function reload() {
+  const note = localStorage.getItem('unloaded');
+  localStorage.removeItem('unloaded');
+  try {
+    const kept = JSON.parse(note);
+    if (!kept || kept.session !== session) return;
+    for (const [key, item] of kept.picked) picked.set(key, item);
+    ({ tab, jobs } = kept);
+    lists.search.filter = kept.search;
+    for (const [kind, className, textContent, title] of kept.lines) {
+      const line = el('div', { className, textContent, title });
+      line.dataset.kind = kind;
+      $('#log').append(line);
+    }
+  } catch {
+    // A damaged note only loses the ticks and the output.
+  }
+}
+
+// An "Add to PkgMngr" link only searches: the user still ticks and runs.
+async function takeLink() {
+  const repo = await invoke('take_link').catch(() => null);
+  if (repo === null) return;
+  if (!repo) { flash('That link was not understood'); return; }
+  lists.search.filter = repo;
+  linked = repo;
+  show('search');
+  load('search');
+  flash(`From a link: ${repo}`);
+}
+
+// Markdown for a developer's README; the page it leads to opens the app.
+const badge = (id) => `[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-PkgMngr-blue)](https://sailhighsea.github.io/PkgMngr/add/?repo=${id})`;
 
 async function applyTheme() {
   const theme = setting('theme');
@@ -1202,6 +1426,9 @@ const SETUP = {
   choco: { id: 'Chocolatey.Chocolatey', source: 'winget', note: 'Installed with winget; asks for admin rights' },
 };
 
+// Asking for versions starts every tool again, so it waits until the lists are in.
+const refresh = (loading) => Promise.allSettled(loading).then(loadVersions);
+
 async function loadVersions() {
   facts.versions = Object.fromEntries(await invoke('versions'));
   if (tab === 'settings') renderSettings();
@@ -1219,6 +1446,9 @@ function choose(key, value) {
   saveSettings();
   if (key === 'theme') applyTheme();
   else if (key === 'material') applyMaterial();
+  else if (key === 'links') applyLinks();
+  else if (key === 'startup' || key === 'tray') applyWindows();
+  else if (key === 'notify') { /* read when updates arrive */ }
   else renderCommand(); // also redraws the idle screen
   sample = key === 'output' || key === 'commands' ? key : key === 'theme' || key === 'material' ? sample : null;
   renderJobs(); // and the sample
@@ -1268,7 +1498,7 @@ $('#admin').onclick = async () => {
     log('fail', String(error));
   }
 };
-$('#clear').onclick = () => { picked.clear(); jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
+$('#clear').onclick = () => { $('#open-apps').replaceChildren(); picked.clear(); jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
 $('#copy').onclick = () => navigator.clipboard.writeText(commandText)
   .then(() => flash('✓ Command copied'), () => flash('Could not copy the command'));
 $('#run').onclick = (event) => {
@@ -1301,13 +1531,14 @@ if (tauri) {
   $('#minimize').onclick = () => appWindow.minimize();
   $('#maximize').onclick = () => appWindow.toggleMaximize();
   $('#close').onclick = () => {
-    if (running) log('fail', 'Stop the commands, or wait for them, before closing.');
+    // In the tray the commands carry on.
+    if (running && setting('tray') !== 'on') log('fail', 'Stop the commands, or wait for them, before closing.');
     else appWindow.close();
   };
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['output', 'commands', 'theme', 'material', 'logos'];
+const SHARED = ['output', 'commands', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1337,12 +1568,30 @@ async function restoreSettings() {
 
 async function start() {
   await restoreSettings();
+  if (tauri) {
+    session = await invoke('session');
+    reload();
+    if (await invoke('take_updates')) tab = 'updates';
+  }
   renderJobs();
   prefersLight.onchange = applyTheme;
   await applyTheme();
   applyMaterial();
+  applyLinks();
+  applyWindows();
+  away = await invoke('is_away');
   show(tab);
   renderCommand();
+  if (tauri) {
+    tauri.event.listen('link', takeLink);
+    tauri.event.listen('ask-tray', askTray);
+    tauri.event.listen('hidden', () => { away = true; unload(); });
+    tauri.event.listen('shown', () => { away = false; });
+    tauri.event.listen('updates', () => { invoke('take_updates'); show('updates'); });
+    tauri.event.listen('check', () => { if (!running) load('updates'); });
+    setInterval(() => { if (!running) load('updates'); }, CHECK_EVERY);
+  }
+  takeLink();
   const admin = await invoke('is_admin');
   $('#elevated').textContent = admin ? 'Administrator' : 'Standard user';
   $('#elevated').classList.toggle('admin-on', admin);
@@ -1355,16 +1604,19 @@ async function start() {
     $('#version').textContent = version;
     renderStatusBar();
   });
-  loadVersions();
   loadSources();
+  loadOwn(); // where the exe is, before the first check answers
   invoke('prereleases').then((ids) => { for (const id of ids || []) prerelease.add(id.toLowerCase()); renderList(); }).catch(() => {});
   invoke('system_info').then((system) => { facts.system = system; renderStatusBar(); });
   // Cached lists first, then a fresh query for each.
+  const loading = [];
   for (const kind of ['installed', 'updates', 'machine']) {
     const rows = await invoke('cached', { kind });
     if (rows) Object.assign(lists[kind], { rows, stale: true });
-    load(kind);
+    loading.push(load(kind));
   }
+  if (lists.search.filter) load('search');
+  refresh(loading).then(unload); // started in the tray, or checking from there
 }
 
 start();

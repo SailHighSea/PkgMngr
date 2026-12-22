@@ -23,7 +23,7 @@ async function scanCleanup() {
 }
 
 async function removeCleanup() {
-  const picks = [...cleanup.ticked];
+  const picks = [...cleanup.ticked].map((index) => ({ index, path: cleanup.items[index].path }));
   cleanup.busy = 'remove';
   cleanup.error = '';
   renderCleanup();

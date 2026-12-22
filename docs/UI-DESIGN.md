@@ -11,13 +11,13 @@
 - Choosing an output or command style in Settings shows a labelled sample in the terminal.
 - A source that is missing has an Install button in Settings (Scoop and Chocolatey only; pip, npm and cargo come with their language). It only puts the command in the terminal.
 - pip, npm and cargo packages show a letter tile (a leading "@" is skipped) and offer no leftover search or restart button. GitHub apps show their program's icon but are otherwise the same; their rows add "Open folder" to the right-click menu, and the terminal shows `github <verb> owner/repo`, which only PkgMngr runs. A GitHub search result has a button beside the source chips to choose an existing folder for it; a second press, showing the folder, confirms. A Stable / Pre-release segmented control appears there for a GitHub repository; installed GitHub rows offer the same in the right-click menu. "Find the repo for a folder…" sits there too; its suggestions are settings-style rows above the results, each with "Use this".
-- Run output has four styles, chosen in Settings: Cards (default), Checklist, Tidy log and Full log. In the first three, clicking a package shows its full output, and the command preview is hidden while running. Messages from the app itself show in every style.
-- The app icon is a parcel drawn from terminal block characters: on black for the exe, without a box inside the window (title bar, About, fetch screen).
+- Run output has four styles, chosen in Settings: Cards, Checklist, Tidy log (default) and Full log. In the first three, clicking a package shows its full output, and the command preview is hidden while running. Messages from the app itself show in every style.
+- The app icon is a parcel drawn from terminal block characters: with no box, here and on the exe; the exe one uses the darker accent gradient so it reads on a white folder (title bar, About, fetch screen).
 - The terminal starts with an idle screen (it stays while packages are ticked and while commands run, with the command and output below it; only installed sources are listed) showing the fetch screen.
 - Each row has a tick box. The terminal shows one command per tick, joined by `;`, exactly as it will run. Ticks are kept across tabs.
 - Run turns into Stop while commands run. Uninstall needs a second click. A failed package stays ticked.
 - Installed rows have a small trash button at the right edge (red once chosen) in place of the checkbox; it only builds the command, and Run then Confirm starts it.
-- After an uninstall, leftovers are a checklist in the terminal: `[x]` for program folders and registry keys, `[ ]` for data folders; Remove, Keep all; a path opens the folder.
+- After an uninstall, leftovers are a checklist in the terminal: every row starts `[ ]` and is ticked `[x]` by the user; Remove, Keep all; a path opens the folder; after several uninstalls each app is a heading, with "Nothing found." when it left nothing.
 - The terminal follows the theme (`--term` over the same acrylic): a 40% dark tint, or a 78% white one with darker accent, ok, fail and flag colours. Buttons inside it hover in `--term-pane`.
 - Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a capsule; Run is a rounded solid button, outlined when it has nothing to do.
 - Material (Appearance): Acrylic (default), Mica, Mica Alt. With Mica the window tint is lighter so the wallpaper colour shows.
@@ -25,10 +25,11 @@
 - Settings rows fill the width of the list.
 - Collections tab: a Collections / Back up / Restore switch; lists beside their apps; every action only fills the terminal. Removal suggestions start unticked and what Windows needs cannot be ticked.
 - When the Installed filter matches nothing, a Find leftovers button takes the source chips' place; its results start unticked.
+- Run first asks in the terminal about apps to be updated that are open: "Close, update and reopen", "Update anyway", "Cancel", and says that an app which only hides in the tray is ended.
 - When winget asks for an app restart, the finished job shows a Restart button that takes a second press. A Windows restart is only said, never offered as a button.
 - A running command's progress is a text bar, `[####----] 64%`, filling the line.
 - Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
-- Settings holds Full or Short commands and the theme (Follow Windows, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
+- Settings holds Full or Short (default) commands and the theme (Follow Windows, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
 - The window uses Windows acrylic. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
 - Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
 - Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.
@@ -37,8 +38,12 @@
 - Design mockup: `docs/mockup-v2.html`, layout C.
 - A row with no picture on this PC (not installed, or a runtime or add-in) shows the maker's logo when Logos is set to Download (default), otherwise a letter tile; installed entries outside every package manager show the Windows installer icon. Logos are fitted, never stretched, and arrive without moving the list.
 - Motion (`motion.js`): a new tab or new search results rise 8px and fade in over 180ms; a segmented switch glides its highlight over 220ms; buttons shrink slightly while pressed. Redraws of the same view never animate. All of it stops when Windows animations are off.
+- A newer PkgMngr is offered in two places besides Updates: a card under the logo card on About (accent edge; its button, then "Press Run to update" and "Restart PkgMngr") and, on the terminal's idle screen, two `flag` lines under the PkgMngr fact (version, then "available") with the same button. Once updated they read the version, then "ready: restart". The facts column is at most 24 characters wide beside the usage graphs and longer values wrap, so the graphs never drop below the logo. The graphs are one text row each, with the facts' row height and nothing between, so every graph row is level with a fact row. When there is nothing new, the About card says so, shows where the exe is and has a "Check again" icon.
+- Settings has a Links group: "Add to PkgMngr", On (default) or Off. A link switches to Search with the repo in the box and says "From a link" in the status bar; it ticks nothing. While that search shows, a card with a shield and a `--fail-on-window` edge above the results says a web link opened it, asks to check the owner and copies the GitHub address. GitHub rows offer "Copy \"Add to PkgMngr\" badge" in the right-click menu.
+- `docs/add/index.html` (the badge's web page) has its own variables, light and dark from the browser: a centred card with the logo, the repo, then Open in PkgMngr, the repository and Get PkgMngr, each 44px.
+- Settings has a Windows group: Start with Windows (Off by default), Close to tray (Off; the first close asks with a popup, "Close" or "Keep in tray", which sets it) and Notifications (On). The tray icon is the app icon; left click opens, right click gives Windows' own menu (Open PkgMngr, Check for updates, Exit). The notification is Windows' own, "Updates available" with the count; it shows once per new version and never while the window has the focus.
 - Restore opens on a list of the backups in PkgMngrData (date and app count, newest first); "Choose a file…" reaches ones kept elsewhere, and "All backups" returns to the list.
-- A failed job shows the likely reason under it; its retry button only ticks the package (and restarts as admin when needed), so Run still does the work.
+- A failed job shows the likely reason under it; its retry button runs that package alone, leaving other ticks. When admin is needed, or for an uninstall, it only ticks (restarting as admin), and Run does the work.
 - About: a centred card (logo, name, version pills), three feature tiles, the data folder (path, Open, Copy, then Settings, Backups and Logos sizes) and short notes with the credits.
 - Restore: the backup on a card, chips (All, Missing, Extra, Bloat, Already here), one list with a button per row, then "Tick the usual bloat" and "Add to terminal". It only fills the terminal, and nothing is removed unless ticked.
 - Inside the window the logo is the glyph alone in the accent gradient (the exe icon keeps its black square). The divider grip shows only on hover, drag or keyboard focus. Pages fill the width up to it.
@@ -55,7 +60,7 @@
 - Collections: a row of chips across the top holds each collection with its app count, then New and Import. Apps are grouped under folding headings (Not on this PC, To remove, Installed, Already removed); each row has its icon and a remove button. Removing needs no confirm because Undo follows.
 - A popup is a `<dialog class="install">` on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
 - A muted channel pill sits before the version: "stable" or "pre" on GitHub rows, or the word in the version.
-- A usage widget, 16 characters wide like its graphs (CPU, RAM, down, up as block graphs) sits beside the facts and hides when the terminal is narrower than 465px.
+- A usage widget, 16 characters wide like its graphs (CPU, RAM, down, up as block graphs, then the down and up totals on one line each, so nothing is wider than the graphs) sits beside the facts and hides when the terminal is narrower than 465px.
 - Cards sit straight on the page, never inside a second bordered box.
 - Every page: title, one line under it, its refresh or scan button on the right.
 - Above a list: filter chips on the left, select all and unselect all on the right. Tabs are only for switching views.

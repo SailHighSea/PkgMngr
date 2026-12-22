@@ -5,7 +5,7 @@ use std::{
     fs,
     io::Read,
     os::windows::process::CommandExt,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
     time::Duration,
 };
@@ -13,7 +13,7 @@ use std::{
 use base64::{engine::general_purpose::STANDARD, Engine};
 use pkgmngr_core::logo::{cache_name, homepage, icon_links, image_mime};
 
-use crate::{tools::winget_path, CREATE_NO_WINDOW};
+use crate::tools::{system32, winget_path, CREATE_NO_WINDOW};
 
 const PAGE_LIMIT: u64 = 1 << 20;
 const IMAGE_LIMIT: u64 = 256 * 1024;
@@ -22,11 +22,10 @@ const MISS: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 /// Up to `limit` bytes of the page at `url`, and one more if it is longer.
 fn fetch(url: &str, limit: u64) -> Option<Vec<u8>> {
-    let curl = PathBuf::from(std::env::var_os("SystemRoot")?).join(r"System32\curl.exe");
-    let mut child = Command::new(curl)
+    let mut child = system32("curl.exe")
+        .ok()?
         .args(["-sfL", "--compressed", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "--max-time", "10", "--", url])
         .stdout(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .ok()?;
     let mut bytes = Vec::new();
@@ -61,7 +60,7 @@ pub fn logo(id: &str, data: &Path) -> Option<String> {
             return None;
         }
     }
-    let shown = Command::new(winget_path())
+    let shown = Command::new(winget_path()?)
         .args(["show", "--id", id, "--exact", "--source", "winget", "--accept-source-agreements", "--disable-interactivity"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()

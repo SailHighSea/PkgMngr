@@ -162,6 +162,7 @@ h1 { margin: 0; font-size: 20px; }
 .restart button { margin-top: 4px; min-height: 30px; color: var(--term-accent); background: transparent; border: 1px solid var(--term-accent); }
 .restart small { color: var(--term-text); opacity: .7; }
 .restart button + small { margin-left: 6px; }
+.restart button + button { margin-left: 8px; }
 .raw { margin: 6px 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 8px; border: 1px solid var(--term-edge); font: 11.5px/1.6 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; }
 
 
@@ -333,6 +334,13 @@ button:active:enabled { transform: scale(.96); }
 .about .what b, .about .what small { display: block; overflow-wrap: anywhere; user-select: text; }
 .about .held { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 38px; border-top: 1px solid var(--edge); }
 .about .notes p { margin: 0 0 6px; color: var(--muted); font-size: 11.5px; }
+.about .group.new { border-color: var(--accent); }
+.linked { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 8px; padding: 8px 12px; border: 1px solid var(--fail-on-window); border-radius: 10px; background: var(--pane); }
+.linked svg { flex: none; color: var(--fail-on-window); }
+.linked > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.linked b, .linked small { display: block; }
+.linked small { color: var(--muted); font-size: 11.5px; }
+.about button.go { flex: none; border: 0; font-weight: 700; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 
 /* Cleanup: each app as a heading over what was found under its name. */
 .collections .check.group-head .what { font-weight: 600; }
@@ -405,8 +413,10 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 
 /* CPU, memory and network; only where it fits beside the facts. */
 .output { container-type: inline-size; }
-.meter { display: none; width: 16ch; line-height: 1.35; white-space: nowrap; }
-.meter .gauge { display: flex; justify-content: space-between; margin-top: 4px; }
+/* Rows as tall as the facts' rows, with nothing between, so every row is level with one. */
+.meter { display: none; width: 16ch; white-space: nowrap; }
+.meter .gauge { display: flex; justify-content: space-between; }
 .meter .graph { overflow: hidden; color: var(--term-accent); }
 .meter .graph.up { color: var(--ok); }
-@container (min-width: 465px) { .meter { display: block; } .fetch { column-gap: 14px; justify-content: space-between; } }
+/* The facts are capped so a long value wraps instead of pushing the graphs under the logo. */
+@container (min-width: 465px) { .meter { display: block; } .fetch { column-gap: 14px; justify-content: space-between; } .fetch-facts { max-width: 24ch; } }

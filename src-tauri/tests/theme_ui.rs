@@ -208,3 +208,99 @@ fn the_status_bar_lists_every_found_source() {
     // The empty spacer keeps the sources on the right.
     assert!(include_str!("../../ui/style.css").contains(".statusbar > span:empty:not(.grow)"));
 }
+
+#[test]
+fn network_totals_fit_the_usage_column() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("[['↓ total', u.received], ['↑ total', u.sent]]"));
+    assert!(!app.contains("↓${bytes(u.received)} ↑"), "side by side they are wider than the graphs");
+}
+
+// A wide facts column wraps the graphs under the logo.
+#[test]
+fn an_update_notice_does_not_widen_the_facts() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("fact('', own.detail, 'ok'), fact('', 'ready: restart', 'ok')"));
+    assert!(app.contains("fact('', own.detail, 'flag'), fact('', 'available', 'flag')"));
+    assert!(include_str!("../../ui/style.css").contains(".fetch-facts { max-width: 24ch; }"));
+}
+
+#[test]
+fn every_usage_row_is_level_with_a_fact_row() {
+    assert!(!include_str!("../../ui/app.js").contains("'─'.repeat"), "no divider under the user name");
+    let style = include_str!("../../ui/style.css");
+    assert!(style.contains(".meter { display: none; width: 16ch; white-space: nowrap; }"), "the facts' line height");
+    assert!(style.contains(".meter .gauge { display: flex; justify-content: space-between; }"), "nothing between rows");
+}
+
+#[test]
+fn no_leftover_starts_ticked_and_removal_names_the_path() {
+    let app = include_str!("../../ui/app.js");
+    assert!(!app.contains("l.sure ?"), "nothing starts ticked");
+    assert!(app.contains("({ index, path: found.items[index].path })"));
+    assert!(include_str!("../../ui/cleanup.js").contains("({ index, path: cleanup.items[index].path })"));
+}
+
+#[test]
+fn leftovers_name_every_uninstalled_app() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("apps: apps.map((a) => a.name)"));
+    assert!(app.contains("for (const name of names) {") && app.contains("'Nothing found.'"));
+}
+
+#[test]
+fn the_page_does_no_work_that_is_not_needed() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("Promise.allSettled(loading).then(loadVersions)"), "versions wait for the lists");
+    assert!(app.contains("if (kind === 'screen') renderJob(batch[index]);"));
+    assert!(app.contains("meter.childElementCount && !meter.offsetParent"));
+}
+
+#[test]
+fn a_hidden_window_asks_webview_for_less_memory() {
+    let main = include_str!("../src/main.rs");
+    assert_eq!(main.matches("save_memory(&app, true)").count() + main.matches("save_memory(window.app_handle(), true)").count(), 2);
+    assert!(main.contains("save_memory(app, false);"), "and normal again when opened");
+}
+
+#[test]
+fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;"));
+    assert!(app.contains("session, tab, picked: [...picked], jobs, lines, search: lists.search.filter"));
+    let main = include_str!("../src/main.rs");
+    assert!(main.contains("RunEvent::ExitRequested { code: None, api, .. }"), "the app stays in the tray");
+    assert!(main.contains("ensure_window(&checking);"), "updates are still checked");
+}
+
+#[test]
+fn an_open_app_is_asked_about_before_its_update() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("await askToClose(items, () => run(only))) return;"));
+    assert!(app.contains("'Close, update and reopen'") && app.contains("'Update anyway'"));
+    assert!(include_str!("../../ui/index.html").contains(r#"<div id="open-apps"></div>"#));
+}
+
+#[test]
+fn a_retry_starts_by_itself_and_runs_only_that_package() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("else if (job.action !== 'uninstall') run([keyOf(job.action, item)]);"));
+    assert!(app.contains("const keys = only || [...picked.keys()];"));
+}
+
+/// Inside the parcel, where the black box used to be, shows what is behind; an ICO starts 0, 0, 1, 0.
+#[test]
+fn the_app_icon_is_transparent() {
+    let png = include_bytes!("../icons/icon.png");
+    let mut reader = png::Decoder::new(std::io::Cursor::new(&png[..])).read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((reader.info().color_type, pixels[(180 * 256 + 128) * 4 + 3]), (png::ColorType::Rgba, 0));
+    assert_eq!(&include_bytes!("../icons/icon.ico")[..4], [0, 0, 1, 0]);
+}
+
+#[test]
+fn an_open_github_app_is_asked_about_too() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("i.action === 'upgrade' && (i.source === 'github' || !developer(i.source)) && i.reopen === undefined"));
+}
