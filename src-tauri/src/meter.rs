@@ -48,7 +48,7 @@ fn between(first: &Sample, last: &Sample, now: &Sample, seconds: f64) -> Usage {
     // An adapter that comes or goes makes the sum jump down; that is not traffic.
     let rate = |new: u64, old: u64| if seconds > 0.0 { (new.saturating_sub(old) as f64 / seconds) as u64 } else { 0 };
     Usage {
-        cpu: if spent == 0 { 0 } else { ((spent - idle) * 100 / spent) as u8 },
+        cpu: ((spent - idle) * 100).checked_div(spent).unwrap_or(0) as u8,
         used: now.used,
         total: now.total,
         adapter: now.adapter.clone(),

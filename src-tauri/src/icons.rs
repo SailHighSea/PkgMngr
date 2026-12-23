@@ -9,20 +9,14 @@ use windows::{
     core::{HSTRING, PWSTR},
     Win32::{
         Foundation::SIZE,
-        Graphics::Gdi::{
-            DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
-            DIB_RGB_COLORS, HBITMAP,
-        },
+        Graphics::Gdi::{DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, HBITMAP},
         System::{
             Com::{CoInitializeEx, CoTaskMemFree, CoUninitialize, COINIT_APARTMENTTHREADED},
-            Registry::{
-                RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER,
-                HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ,
-            },
+            Registry::{RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ},
         },
         UI::Shell::{
-            BHID_EnumItems, IEnumShellItems, IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName,
-            SIGDN, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING, SIIGBF_ICONONLY,
+            BHID_EnumItems, IEnumShellItems, IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SIGDN, SIGDN_NORMALDISPLAY,
+            SIGDN_PARENTRELATIVEPARSING, SIIGBF_ICONONLY,
         },
     },
 };
@@ -132,8 +126,7 @@ impl Index {
     fn read_apps(&mut self) {
         // SAFETY: COM is initialised on this thread; returned strings are freed by `text`.
         unsafe {
-            let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from("shell:AppsFolder"), None)
-            else {
+            let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from("shell:AppsFolder"), None) else {
                 return;
             };
             let Ok(items) = folder.BindToHandler::<_, IEnumShellItems>(None, &BHID_EnumItems) else {
@@ -145,8 +138,7 @@ impl Index {
                     break;
                 }
                 let Some(item) = item[0].take() else { break };
-                let (Some(name), Some(app)) = (text(&item, SIGDN_NORMALDISPLAY), text(&item, SIGDN_PARENTRELATIVEPARSING))
-                else {
+                let (Some(name), Some(app)) = (text(&item, SIGDN_NORMALDISPLAY), text(&item, SIGDN_PARENTRELATIVEPARSING)) else {
                     continue;
                 };
                 let path = format!("{APPS}{app}");
@@ -157,6 +149,8 @@ impl Index {
     }
 }
 
+/// # Safety
+/// COM must be initialised on this thread, for as long as `item` is used.
 unsafe fn text(item: &IShellItem, kind: SIGDN) -> Option<String> {
     let raw = item.GetDisplayName(kind).ok()?;
     let text = raw.to_string().ok();
@@ -165,18 +159,13 @@ unsafe fn text(item: &IShellItem, kind: SIGDN) -> Option<String> {
 }
 
 /// A string value; REG_EXPAND_SZ comes back expanded.
+///
+/// # Safety
+/// `root` must be a predefined key or one that is open for reading.
 pub(crate) unsafe fn value(root: HKEY, key: &str, name: &str) -> Option<String> {
     let mut data = [0u16; 1024];
     let mut size = size_of_val(&data) as u32;
-    let result = RegGetValueW(
-        root,
-        &HSTRING::from(key),
-        &HSTRING::from(name),
-        RRF_RT_REG_SZ,
-        None,
-        Some(data.as_mut_ptr().cast()),
-        Some(&mut size),
-    );
+    let result = RegGetValueW(root, &HSTRING::from(key), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(data.as_mut_ptr().cast()), Some(&mut size));
     let length = (size as usize / 2).saturating_sub(1).min(data.len());
     result.is_ok().then(|| String::from_utf16_lossy(&data[..length]))
 }
@@ -212,6 +201,10 @@ fn render(path: &str) -> Option<String> {
 }
 
 /// Width, height and straight-alpha RGBA of a 32-bit shell bitmap.
+///
+/// # Safety
+/// `bitmap` must be a bitmap that is not selected into a device context, and must stay
+/// alive until this returns.
 unsafe fn pixels(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     let mut info = BITMAP::default();
     let size = size_of::<BITMAP>() as i32;
@@ -240,15 +233,18 @@ unsafe fn pixels(bitmap: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     if rows != height {
         return None;
     }
-    let opaque = data.chunks_exact(4).all(|p| p[3] == 0); // no alpha channel at all
-    for pixel in data.chunks_exact_mut(4) {
+    let opaque = data.as_chunks::<4>().0.iter().all(|p| p[3] == 0); // no alpha channel at all
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2); // BGRA to RGBA
         let alpha = u32::from(pixel[3]);
         if opaque {
             pixel[3] = 255;
-        } else if alpha > 0 {
+        } else {
+            // A fully clear pixel is left as it is.
             for channel in &mut pixel[..3] {
-                *channel = (u32::from(*channel) * 255 / alpha).min(255) as u8;
+                if let Some(straight) = (u32::from(*channel) * 255).checked_div(alpha) {
+                    *channel = straight.min(255) as u8;
+                }
             }
         }
     }

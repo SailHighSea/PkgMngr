@@ -42,8 +42,7 @@ impl Tool {
     pub fn version_in(output: &str) -> Option<String> {
         output.split_whitespace().find_map(|word| {
             let number = word.trim_start_matches('v');
-            let dotted = number.split('.').count() >= 2
-                && number.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+            let dotted = number.split('.').count() >= 2 && number.split('.').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
             dotted.then(|| number.to_string())
         })
     }

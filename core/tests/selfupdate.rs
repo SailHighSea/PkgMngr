@@ -8,7 +8,9 @@ fn only_a_later_version_is_an_update() {
     for (current, tag) in [("0.0.1", "v0.0.2"), ("0.0.9", "v0.0.10"), ("0.9.0", "v1.0"), ("0.0.1-dev-101", "v0.0.1"), ("1.0.0-beta.9", "v1.0.0-beta.10")] {
         assert!(newer(current, tag), "{current} {tag}");
     }
-    for (current, tag) in [("0.0.1", "v0.0.1"), ("0.0.2", "v0.0.1"), ("0.0.2-dev-3", "v0.0.1"), ("1.0.0", "v1.0.0-beta"), ("0.0.1", "nightly"), ("0.0.1", ""), ("demo", "v1.0.0")] {
+    for (current, tag) in
+        [("0.0.1", "v0.0.1"), ("0.0.2", "v0.0.1"), ("0.0.2-dev-3", "v0.0.1"), ("1.0.0", "v1.0.0-beta"), ("0.0.1", "nightly"), ("0.0.1", ""), ("demo", "v1.0.0")]
+    {
         assert!(!newer(current, tag), "{current} {tag}");
     }
 }

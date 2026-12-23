@@ -4,13 +4,13 @@ use std::{
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Output},
+    sync::atomic::{AtomicUsize, Ordering},
     thread,
     time::Duration,
 };
 
-use pkgmngr_core::{cargo, scoop, tools::Tool, winget, Package, Query};
+use pkgmngr_core::{cargo, genres, scoop, tools::Tool, winget, Package, Query};
 use serde::Serialize;
-
 
 pub struct Launch {
     pub program: PathBuf,
@@ -135,12 +135,7 @@ pub fn launch(tool: Tool) -> Option<Launch> {
 pub fn version(tool: Tool) -> Option<String> {
     let launch = launch(tool)?;
     let ask = || {
-        let output = Command::new(&launch.program)
-            .args(&launch.prefix)
-            .arg("--version")
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-            .ok()?;
+        let output = Command::new(&launch.program).args(&launch.prefix).arg("--version").creation_flags(CREATE_NO_WINDOW).output().ok()?;
         Tool::version_in(&String::from_utf8_lossy(&output.stdout)).filter(|_| output.status.success())
     };
     // winget now and then fails a call made while others are starting, so try twice.
@@ -182,21 +177,53 @@ fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Ve
     Ok(packages)
 }
 
+/// Lookups made at once: enough to be quick, few enough not to flood a website.
+pub const AT_ONCE: usize = 6;
+
+/// `work` on every item, `workers` at a time. The answers keep the items' order.
+pub fn in_parallel<T: Sync, R: Send>(items: &[T], workers: usize, work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let take = || {
+        let mut done = Vec::new();
+        loop {
+            let at = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = items.get(at) else { return done };
+            done.push((at, work(item)));
+        }
+    };
+    let mut done: Vec<(usize, R)> = thread::scope(|scope| {
+        let running: Vec<_> = (0..workers.clamp(1, items.len().max(1))).map(|_| scope.spawn(take)).collect();
+        running.into_iter().flat_map(|worker| worker.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
+    });
+    done.sort_by_key(|(at, _)| *at);
+    done.into_iter().map(|(_, answer)| answer).collect()
+}
+
 /// Cargo cannot say what is outdated, so each installed crate is looked up.
 fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package>, String> {
-    let mut updates = Vec::new();
-    for mut package in installed {
-        let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { continue };
+    let found = in_parallel(&installed, AT_ONCE, |package| {
+        let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { return Ok(None) };
         let output = output(launch, &args).map_err(|e| format!("cargo is unavailable: {e}"))?;
         if !output.status.success() {
             return Err(format!("cargo could not look up {}", package.name));
         }
-        if let Some(latest) = cargo::newer(&package, &String::from_utf8_lossy(&output.stdout)) {
-            package.available = Some(latest);
-            updates.push(package);
+        let latest = cargo::newer(package, &String::from_utf8_lossy(&output.stdout));
+        Ok(latest.map(|latest| Package { available: Some(latest), ..package.clone() }))
+    });
+    found.into_iter().filter_map(Result::transpose).collect()
+}
+
+/// Everything winget has in one category, asked tag by tag, side by side.
+pub fn browse(genre: &genres::Genre) -> Result<Vec<Package>, String> {
+    let winget = winget_path().ok_or("winget was not found.")?;
+    let answers = in_parallel(genre.tags, AT_ONCE, |tag| {
+        let output = Command::new(&winget).args(genres::args(tag)).creation_flags(CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
+        match output.status.code() {
+            Some(0 | winget::NO_MATCH_EXIT) => Ok(String::from_utf8_lossy(&output.stdout).into_owned()),
+            _ => Err("winget could not list this category.".to_string()),
         }
-    }
-    Ok(updates)
+    });
+    Ok(genres::found(&answers.into_iter().collect::<Result<Vec<_>, _>>()?))
 }
 
 /// Asks every installed tool at the same time.
@@ -235,6 +262,33 @@ mod tests {
         assert_eq!(find(vec![windows.clone()], None), Some(windows.join("cmd.exe")));
         assert_eq!(find(vec![windows.clone()], Some(&windows)), None);
         assert_eq!(find(vec![PathBuf::from("."), PathBuf::from(r"C:\x\Microsoft\WindowsApps")], None), None);
+    }
+
+    /// Asks the real winget: `cargo test -p pkgmngr probe_browse -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "asks winget"]
+    fn probe_browse() {
+        for genre in genres::GENRES {
+            let found = browse(genre).unwrap();
+            println!("{}: {}", genre.title, found.len());
+            assert!(!found.is_empty(), "{}", genre.id);
+        }
+    }
+
+    #[test]
+    fn lookups_run_side_by_side_and_keep_their_order() {
+        let (running, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        let items: Vec<u64> = (0..12).collect();
+        let answers = in_parallel(&items, 4, |n| {
+            most.fetch_max(running.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+            // The first ones take longest, so they finish out of order.
+            thread::sleep(Duration::from_millis(20 + (12 - n) * 5));
+            running.fetch_sub(1, Ordering::SeqCst);
+            n * 2
+        });
+        assert_eq!(answers, items.iter().map(|n| n * 2).collect::<Vec<_>>());
+        assert!((2..=4).contains(&most.load(Ordering::SeqCst)));
+        assert!(in_parallel(&[] as &[u64], 4, |n| *n).is_empty());
     }
 
     #[test]

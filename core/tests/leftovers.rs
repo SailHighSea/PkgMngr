@@ -28,10 +28,7 @@ fn generic_and_short_names_are_never_offered() {
 
 #[test]
 fn what_is_still_installed_is_left_alone() {
-    let remaining = [
-        program("Python 3.13.1 (64-bit)", "PSF", ""),
-        program("Other Tool", "Sample Soft", r"C:\Program Files\Suite\Other"),
-    ];
+    let remaining = [program("Python 3.13.1 (64-bit)", "PSF", ""), program("Other Tool", "Sample Soft", r"C:\Program Files\Suite\Other")];
     assert!(still_installed(&["python".into()], &remaining));
     assert!(!still_installed(&["sampleeditor".into()], &remaining));
     assert!(shared(r"C:\Program Files\Suite", "Suite", &remaining)); // it holds another program
@@ -51,7 +48,10 @@ fn a_typed_name_is_searched_like_an_id() {
 
 #[test]
 fn an_app_seen_before_and_not_installed_now_is_gone() {
-    use pkgmngr_core::{leftovers::{gone, remember}, Package};
+    use pkgmngr_core::{
+        leftovers::{gone, remember},
+        Package,
+    };
     let row = |id: &str, name: &str| Package { id: id.into(), name: name.into(), version: "1".into(), available: None, source: "winget".into() };
     let seen = remember(Vec::new(), &[row("A.One", "Sample One"), row("B.Two", "Sample Two"), row("C.Cut…", "Cut")]);
     assert_eq!(seen.len(), 2);

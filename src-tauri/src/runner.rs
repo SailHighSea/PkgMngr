@@ -21,11 +21,12 @@ use windows_sys::Win32::{
     Foundation::{HANDLE, WAIT_TIMEOUT},
     System::{
         Console::{ClosePseudoConsole, CreatePseudoConsole, COORD, HPCON},
+        JobObjects::{AssignProcessToJobObject, CreateJobObjectW, TerminateJobObject},
         Pipes::CreatePipe,
         Threading::{
-            CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-            TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, EXTENDED_STARTUPINFO_PRESENT,
-            PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+            CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList, ResumeThread, TerminateProcess,
+            UpdateProcThreadAttribute, WaitForSingleObject, CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT, PROCESS_INFORMATION,
+            PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, STARTF_USESTDHANDLES, STARTUPINFOEXW,
         },
     },
 };
@@ -90,8 +91,44 @@ impl Drop for Console {
     }
 }
 
+/// A started process and everything it starts, so that Stop can end all of it.
+pub struct Running {
+    pub process: OwnedHandle,
+    /// `None` when Windows would not make one; then only the process itself can be ended.
+    /// Closing it ends nothing: what a finished tool leaves running is meant to stay.
+    job: Option<OwnedHandle>,
+}
+
+impl Running {
+    /// Takes over a process created suspended, and lets it run once it is in the job, so
+    /// that nothing it starts can be outside.
+    ///
+    /// # Safety
+    /// Both handles must be open, owned by nothing else, and from one `CreateProcessW` call.
+    pub unsafe fn resume(info: &PROCESS_INFORMATION) -> Running {
+        let (process, thread) = (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread));
+        let job = CreateJobObjectW(null(), null());
+        let job = (!job.is_null())
+            .then(|| OwnedHandle::from_raw_handle(job))
+            .filter(|job| AssignProcessToJobObject(job.as_raw_handle(), process.as_raw_handle()) != 0);
+        ResumeThread(thread.as_raw_handle());
+        Running { process, job }
+    }
+
+    /// Ends the process and its children. One that runs as administrator is not among them.
+    pub fn kill(&self) {
+        // SAFETY: both handles are open for as long as `self`.
+        unsafe {
+            if let Some(job) = &self.job {
+                TerminateJobObject(job.as_raw_handle(), 1);
+            }
+            TerminateProcess(self.process.as_raw_handle(), 1);
+        }
+    }
+}
+
 /// Starts the process attached to the pseudoconsole.
-fn spawn(console: HPCON, program: &Path, args: &[String]) -> io::Result<OwnedHandle> {
+fn spawn(console: HPCON, program: &Path, args: &[String]) -> io::Result<Running> {
     let mut command = command_line(program, args);
     let mut size = 0;
     // SAFETY: the first call only reports the size. The buffer is u64s for alignment,
@@ -122,7 +159,7 @@ fn spawn(console: HPCON, program: &Path, args: &[String]) -> io::Result<OwnedHan
                 null(),
                 null(),
                 0,
-                EXTENDED_STARTUPINFO_PRESENT,
+                EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED,
                 null(),
                 null(),
                 &startup.StartupInfo,
@@ -131,22 +168,25 @@ fn spawn(console: HPCON, program: &Path, args: &[String]) -> io::Result<OwnedHan
         });
         DeleteProcThreadAttributeList(startup.lpAttributeList);
         started?;
-        drop(OwnedHandle::from_raw_handle(info.hThread));
-        Ok(OwnedHandle::from_raw_handle(info.hProcess))
+        Ok(Running::resume(&info))
     }
 }
 
-/// Returns the exit code. `out` gets the whole screen each time it changes.
-/// Setting `stop` kills the process.
-pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -> io::Result<i32> {
+/// A pseudoconsole and what comes out of it.
+struct Session {
+    console: Console,
+    /// Held open: closing it would end the input of the program.
+    input: OwnedHandle,
+    output: mpsc::Receiver<Vec<u8>>,
+}
+
+fn open_console() -> io::Result<Session> {
     let (input_read, input_write) = pipe()?;
     let (output_read, output_write) = pipe()?;
     let mut handle: HPCON = 0;
     let size = COORD { X: WIDTH as i16, Y: HEIGHT as i16 };
     // SAFETY: the pipe handles are open and `handle` is a valid out-pointer.
-    let result = unsafe {
-        CreatePseudoConsole(size, input_read.as_raw_handle(), output_write.as_raw_handle(), 0, &mut handle)
-    };
+    let result = unsafe { CreatePseudoConsole(size, input_read.as_raw_handle(), output_write.as_raw_handle(), 0, &mut handle) };
     if result < 0 {
         return Err(io::Error::other(format!("no pseudoconsole (error {result:#010x})")));
     }
@@ -154,7 +194,7 @@ pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl 
     drop((input_read, output_write)); // the console holds its own copies
 
     // The output must be drained while the process runs and while the console closes.
-    let (send, receive) = mpsc::channel();
+    let (send, output) = mpsc::channel();
     let mut reader = File::from(output_read);
     thread::spawn(move || {
         let mut chunk = [0; 4096];
@@ -164,8 +204,15 @@ pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl 
             }
         }
     });
+    Ok(Session { console, input: input_write, output })
+}
 
-    let process = spawn(console.0, program, args)?;
+/// Returns the exit code. `out` gets the whole screen each time it changes.
+/// Setting `stop` kills the process and what it started.
+pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -> io::Result<i32> {
+    let Session { console, input, output: receive } = open_console()?;
+    let running = spawn(console.0, program, args)?;
+    let process = &running.process;
     let mut screen = Screen::default();
     let mut shown = String::new();
     let mut last = Instant::now();
@@ -179,13 +226,12 @@ pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl 
 
     loop {
         // SAFETY: `process` is an open process handle.
-        let running = unsafe { WaitForSingleObject(process.as_raw_handle(), 0) } == WAIT_TIMEOUT;
-        if !running {
+        let alive = unsafe { WaitForSingleObject(process.as_raw_handle(), 0) } == WAIT_TIMEOUT;
+        if !alive {
             break;
         }
         if stop.load(Ordering::SeqCst) {
-            // SAFETY: as above.
-            unsafe { TerminateProcess(process.as_raw_handle(), 1) };
+            running.kill();
         }
         if let Ok(chunk) = receive.recv_timeout(Duration::from_millis(50)) {
             screen.feed(&chunk);
@@ -211,7 +257,7 @@ pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl 
         screen.feed(&chunk);
     }
     drop(receive);
-    drop(input_write);
+    drop(input);
     drop(closer);
     update(&screen);
     Ok(code as i32)
@@ -242,6 +288,47 @@ mod tests {
         let (code, _) = run(&["/d", "/c", "ping -n 30 127.0.0.1"], true);
         assert_ne!(code, 0);
         assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    /// Starts a `ping` outside the console, as a tool starts an installer, and says whether
+    /// it is still running once `stream` has returned.
+    fn child_outlives(stop_it: bool) -> bool {
+        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE};
+        let wait = if stop_it { 30 } else { 0 };
+        let script = format!(
+            "$p = Start-Process ping -ArgumentList '-n 30 127.0.0.1' -WindowStyle Hidden -PassThru; Write-Host \"child=$($p.Id);\"; Start-Sleep {wait}"
+        );
+        let args = ["-NoProfile", "-Command", &script].map(String::from);
+        let stop = AtomicBool::new(false);
+        let mut child = None;
+        let program = Path::new(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe");
+        stream(program, &args, &stop, |text| {
+            if let Some(id) = text.split("child=").nth(1).and_then(|rest| rest.split_once(';')).and_then(|(id, _)| id.parse::<u32>().ok()) {
+                // SAFETY: takes a process id; the handle is owned below.
+                child.get_or_insert_with(|| unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE, 0, id) });
+                stop.store(stop_it, Ordering::SeqCst);
+            }
+        })
+        .unwrap();
+        let child = child.expect("no child was started");
+        assert!(!child.is_null());
+        // SAFETY: the handle is new and owned by nothing else.
+        let child = unsafe { OwnedHandle::from_raw_handle(child) };
+        // SAFETY: the handle is open.
+        let alive = unsafe { WaitForSingleObject(child.as_raw_handle(), if stop_it { 5000 } else { 500 }) } == WAIT_TIMEOUT;
+        // SAFETY: as above; nothing of the test is left running.
+        unsafe { TerminateProcess(child.as_raw_handle(), 1) };
+        alive
+    }
+
+    #[test]
+    fn stop_ends_what_the_tool_started() {
+        assert!(!child_outlives(true));
+    }
+
+    #[test]
+    fn a_finished_tool_leaves_what_it_started() {
+        assert!(child_outlives(false));
     }
 
     #[test]

@@ -70,7 +70,14 @@ mod tests {
         assert_eq!(contents(&dir), Contents { path: dir.display().to_string(), ..Contents::default() });
         fs::create_dir_all(dir.join("logos")).unwrap();
         fs::create_dir_all(dir.join("backups")).unwrap();
-        for (file, bytes) in [("settings.json", "{}"), ("backup-2000-01-01.json", "x"), ("installed.json", "x"), (r"logos\a.img", "1234"), (r"logos\none.img", ""), (r"backups\k.reg", "x")] {
+        for (file, bytes) in [
+            ("settings.json", "{}"),
+            ("backup-2000-01-01.json", "x"),
+            ("installed.json", "x"),
+            (r"logos\a.img", "1234"),
+            (r"logos\none.img", ""),
+            (r"backups\k.reg", "x"),
+        ] {
             fs::write(dir.join(file), bytes).unwrap();
         }
         let found = contents(&dir);

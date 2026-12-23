@@ -9,7 +9,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use pkgmngr_core::leftovers::{app_keys, can_prune, is_maker, is_program_file, key, may_be_left, program_of, prune, publisher_key, shared, still_installed, Installed};
+use pkgmngr_core::leftovers::{
+    app_keys, can_prune, is_maker, is_program_file, key, may_be_left, program_of, prune, publisher_key, shared, still_installed, Installed,
+};
 use serde::{Deserialize, Serialize};
 use windows::{
     core::{HSTRING, PCWSTR, PWSTR},
@@ -68,10 +70,7 @@ impl Places {
         let dir = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
         let local = dir("LOCALAPPDATA");
         Self {
-            programs: [dir("ProgramW6432"), dir("ProgramFiles(x86)"), local.as_ref().map(|l| l.join("Programs"))]
-                .into_iter()
-                .flatten()
-                .collect(),
+            programs: [dir("ProgramW6432"), dir("ProgramFiles(x86)"), local.as_ref().map(|l| l.join("Programs"))].into_iter().flatten().collect(),
             data: [dir("APPDATA"), local, dir("ProgramData")].into_iter().flatten().collect(),
             registry: vec![
                 (HKEY_CURRENT_USER, "HKCU", "Software"),
@@ -273,13 +272,7 @@ fn matching(names: impl Fn(&str) -> Vec<String>, app: &App) -> Vec<(String, Stri
 }
 
 fn folders(parent: &Path) -> Vec<String> {
-    fs::read_dir(parent)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| plain_folder(&e.path()))
-        .filter_map(|e| e.file_name().into_string().ok())
-        .collect()
+    fs::read_dir(parent).into_iter().flatten().flatten().filter(|e| plain_folder(&e.path())).filter_map(|e| e.file_name().into_string().ok()).collect()
 }
 
 pub fn scan(apps: &[App], known: &[PathBuf], places: &Places, installed: &[Installed], elevated: bool) -> Found {
@@ -422,10 +415,7 @@ pub fn trash(path: &Path) -> Result<(), String> {
 }
 
 fn reg(args: &[&str]) -> Result<(), String> {
-    let output = crate::tools::system32("reg.exe")?
-        .args(args)
-        .output()
-        .map_err(|e| e.to_string())?;
+    let output = crate::tools::system32("reg.exe")?.args(args).output().map_err(|e| e.to_string())?;
     if output.status.success() {
         Ok(())
     } else {
@@ -494,7 +484,9 @@ mod tests {
     #[test]
     fn cleanup_finds_folders_with_no_programs_and_apps_that_are_gone() {
         let root = sandbox("cleanup");
-        for folder in [r"programs\Old Tool\logs", r"programs\Live Tool", r"programs\Common Files", r"programs\Google\Chrome", r"programs\Google\Drive", r"data\Gone App"] {
+        for folder in
+            [r"programs\Old Tool\logs", r"programs\Live Tool", r"programs\Common Files", r"programs\Google\Chrome", r"programs\Google\Drive", r"data\Gone App"]
+        {
             fs::create_dir_all(root.join(folder)).unwrap();
         }
         fs::write(root.join(r"programs\Old Tool\logs\a.log"), "x").unwrap();

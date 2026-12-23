@@ -27,13 +27,7 @@ pub fn is_elevated() -> bool {
         let token = OwnedHandle::from_raw_handle(token);
         let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
         let mut length = 0;
-        GetTokenInformation(
-            token.as_raw_handle(),
-            TokenElevation,
-            (&raw mut elevation).cast(),
-            size_of::<TOKEN_ELEVATION>() as u32,
-            &mut length,
-        ) != 0
+        GetTokenInformation(token.as_raw_handle(), TokenElevation, (&raw mut elevation).cast(), size_of::<TOKEN_ELEVATION>() as u32, &mut length) != 0
             && elevation.TokenIsElevated != 0
     }
 }
@@ -45,9 +39,7 @@ pub fn start_elevated() -> io::Result<()> {
     // So that the new copy does not just show this one and leave.
     let restart: Vec<u16> = "--restart".encode_utf16().chain([0]).collect();
     // SAFETY: the strings are NUL-terminated and outlive the call.
-    let result = unsafe {
-        ShellExecuteW(null_mut(), verb.as_ptr(), exe.as_ptr(), restart.as_ptr(), null(), SW_SHOWNORMAL)
-    };
+    let result = unsafe { ShellExecuteW(null_mut(), verb.as_ptr(), exe.as_ptr(), restart.as_ptr(), null(), SW_SHOWNORMAL) };
     // Values up to 32 are error codes.
     if result as usize > 32 {
         Ok(())

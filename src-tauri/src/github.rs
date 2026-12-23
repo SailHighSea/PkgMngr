@@ -5,7 +5,10 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -17,9 +20,14 @@ use pkgmngr_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::tools::system32;
+use crate::tools::{in_parallel, system32, AT_ONCE};
 
 const LIMIT: u64 = 2 << 30;
+
+/// Held from reading `github.json` to writing it back, so that no change is lost.
+static LIST: Mutex<()> = Mutex::new(());
+/// The same for `github-pre.json`; its own, as that is changed on the window's thread.
+static PRE_LIST: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Tracked {
@@ -99,7 +107,6 @@ const UNKNOWN: &str = "not known";
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 4 << 30;
 
-
 /// Only https, also after redirects.
 fn curl() -> Result<Command, String> {
     let mut command = system32("curl.exe")?;
@@ -114,6 +121,7 @@ pub fn prereleases(data: &Path) -> Vec<String> {
 
 pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
     folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    let _held = PRE_LIST.lock().unwrap_or_else(|e| e.into_inner());
     let mut ids = prereleases(data);
     ids.retain(|other| !other.eq_ignore_ascii_case(id));
     if on {
@@ -122,19 +130,25 @@ pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
     crate::collections::write(&data.join("github-pre.json"), &ids)
 }
 
-fn latest(data: &Path, id: &str) -> Result<Release, String> {
-    fetch(data, id)?.ok_or_else(|| {
-        if prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id)) {
-            format!("{id} is not on GitHub")
-        } else {
-            format!("{id} has no stable release on GitHub. It may have a pre-release.")
-        }
-    })
+/// Whether `id` is one of the apps for which pre-releases are wanted.
+pub(crate) fn wants_pre(ids: &[String], id: &str) -> bool {
+    ids.iter().any(|other| other.eq_ignore_ascii_case(id))
+}
+
+fn latest(id: &str, pre: bool) -> Result<Release, String> {
+    fetch(id, pre)?.ok_or_else(
+        || {
+            if pre {
+                format!("{id} is not on GitHub")
+            } else {
+                format!("{id} has no stable release on GitHub. It may have a pre-release.")
+            }
+        },
+    )
 }
 
 /// `None` when GitHub has no such release.
-pub(crate) fn fetch(data: &Path, id: &str) -> Result<Option<Release>, String> {
-    let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(id));
+pub(crate) fn fetch(id: &str, pre: bool) -> Result<Option<Release>, String> {
     let end = if pre { "?per_page=10" } else { "/latest" };
     let Some(body) = ask(id, end)? else { return Ok(None) };
     (if pre { newest(id, &body) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
@@ -187,11 +201,8 @@ pub struct Found {
 /// Repositories that may be the one a folder's program comes from. Only the program's
 /// name is sent; which one is right is for the user to say.
 pub fn find(dir: &Path) -> Result<Found, String> {
-    let programs: Vec<(String, u64)> = fs::read_dir(dir)
-        .map_err(|e| e.to_string())?
-        .flatten()
-        .filter_map(|e| Some((e.file_name().into_string().ok()?, e.metadata().ok()?.len())))
-        .collect();
+    let programs: Vec<(String, u64)> =
+        fs::read_dir(dir).map_err(|e| e.to_string())?.flatten().filter_map(|e| Some((e.file_name().into_string().ok()?, e.metadata().ok()?.len()))).collect();
     let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
     let (mut found, mut searched) = (Vec::<Repo>::new(), Vec::new());
     for name in guesses(folder, &programs) {
@@ -230,9 +241,40 @@ fn save(data: &Path, list: &[Tracked]) -> Result<(), String> {
     crate::collections::write(&data.join("github.json"), &list)
 }
 
+/// Changes the list as it is now, not as it was when the work began.
+fn change(data: &Path, edit: impl FnOnce(&mut Vec<Tracked>) -> Result<(), String>) -> Result<(), String> {
+    let _held = LIST.lock().unwrap_or_else(|e| e.into_inner());
+    let mut apps = tracked(data).ok_or("github.json cannot be read")?;
+    edit(&mut apps)?;
+    save(data, &apps)
+}
+
 fn package(id: &str, version: &str, available: Option<String>) -> Package {
     let name = id.rsplit('/').next().unwrap_or(id).into();
     Package { name, id: id.into(), version: version.into(), available, source: "github".into() }
+}
+
+/// Adds an error that is not already listed. GitHub's limit is the same for every app, so
+/// it is said once, even when the minutes left changed between two answers.
+fn say_once(errors: &mut Vec<String>, error: String) {
+    let what = |text: &str| text.split(" Try again ").next().unwrap_or(text).to_string();
+    if !errors.iter().any(|said| what(said) == what(&error)) {
+        errors.push(error);
+    }
+}
+
+/// The download size of each release an update check has read, so it is not asked again.
+static SIZES: Mutex<Vec<(String, String, u64)>> = Mutex::new(Vec::new());
+
+pub(crate) fn note_size(id: &str, tag: &str, bytes: u64) {
+    let mut sizes = SIZES.lock().unwrap_or_else(|e| e.into_inner());
+    sizes.retain(|(other, _, _)| !other.eq_ignore_ascii_case(id));
+    sizes.push((id.into(), tag.into(), bytes));
+}
+
+pub(crate) fn size_of_release(id: &str, tag: &str) -> Option<u64> {
+    let sizes = SIZES.lock().unwrap_or_else(|e| e.into_inner());
+    sizes.iter().find(|(other, of, _)| other.eq_ignore_ascii_case(id) && of == tag).map(|(_, _, bytes)| *bytes)
 }
 
 /// What this source adds to a list, and what went wrong.
@@ -243,7 +285,7 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
         // Searching is naming a repository.
         Query::Search(text) => {
             if let Some(id) = repo_id(text) {
-                match latest(data, &id) {
+                match latest(&id, wants_pre(&prereleases(data), &id)) {
                     Ok(found) => packages.push(package(&id, &found.tag, None)),
                     Err(error) => errors.push(error),
                 }
@@ -251,18 +293,25 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
         }
         Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
-            for app in apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)) {
-                let pre = prereleases(data).iter().any(|other| other.eq_ignore_ascii_case(&app.id));
+            let wanted = prereleases(data);
+            let checked: Vec<_> = apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)).collect();
+            let found = in_parallel(&checked, AT_ONCE, |app| {
+                let pre = wants_pre(&wanted, &app.id);
                 // Nothing new on the public page: the API is not needed.
                 if public_tags(&app.id, pre).is_some_and(|tags| tags[0] == app.tag) {
-                    continue;
+                    return Ok(None);
                 }
-                match latest(data, &app.id) {
-                    Ok(found) if found.tag != app.tag => packages.push(package(&app.id, &app.tag, Some(found.tag))),
-                    Ok(_) => {}
-                    // The limit is the same for every app, so it is said once.
-                    Err(error) if errors.contains(&error) => {}
-                    Err(error) => errors.push(error),
+                latest(&app.id, pre).map(|found| {
+                    if let Some(asset) = pick(&found.assets) {
+                        note_size(&app.id, &found.tag, asset.size);
+                    }
+                    (found.tag != app.tag).then(|| package(&app.id, &app.tag, Some(found.tag)))
+                })
+            });
+            for answer in found {
+                match answer {
+                    Ok(update) => packages.extend(update),
+                    Err(error) => say_once(&mut errors, error),
                 }
             }
         }
@@ -305,10 +354,7 @@ pub fn may_track(dir: &Path, data: &Path) -> Result<(), String> {
         return Err("Choose the folder that holds just this app.".into());
     }
     safe_location(dir, data)?;
-    let has_program = fs::read_dir(dir)
-        .map_err(|e| e.to_string())?
-        .flatten()
-        .any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")));
+    let has_program = fs::read_dir(dir).map_err(|e| e.to_string())?.flatten().any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")));
     if !has_program {
         return Err("There is no .exe in that folder.".into());
     }
@@ -341,13 +387,14 @@ fn safe_location(dir: &Path, data: &Path) -> Result<(), String> {
 /// Starts tracking a folder the user already has. Nothing in it is changed.
 pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<(), String> {
     folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
-    let mut apps = tracked(data).ok_or("github.json cannot be read")?;
-    if apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) {
-        return Err(format!("{id} is already tracked."));
-    }
-    may_track(dir, data)?;
-    apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
-    save(data, &apps)
+    change(data, |apps| {
+        if apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) {
+            return Err(format!("{id} is already tracked."));
+        }
+        may_track(dir, data)?;
+        apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
+        Ok(())
+    })
 }
 
 /// The programs directly in a folder, leaving out uninstallers, updaters and the like.
@@ -398,7 +445,7 @@ fn keep_names(new: &Path, old: &Path) -> std::io::Result<Vec<String>> {
 /// Puts a checked download in place and notes the new version.
 fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option<&Options>) -> Result<(PathBuf, Vec<String>), String> {
     let mut dir = app_dir(data, id)?;
-    let mut apps = tracked(data).ok_or("github.json cannot be read")?;
+    let apps = tracked(data).ok_or("github.json cannot be read")?;
     let before = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
     // Choices count only the first time; an app already here stays where it is.
     let new = new.filter(|_| before.is_none() && !dir.exists());
@@ -411,7 +458,6 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
         }
     }
     let own = entry.dir.clone();
-    apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
     // The folder may have changed since it was chosen.
     if entry.owned && dir.exists() {
         safe_location(&dir, data)?;
@@ -435,8 +481,11 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
         }
     }
     entry.tag = tag.into();
-    apps.push(entry);
-    save(data, &apps)?;
+    change(data, |apps| {
+        apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
+        apps.push(entry);
+        Ok(())
+    })?;
     Ok((dir, notes))
 }
 
@@ -605,8 +654,7 @@ pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
     }
     tracked(data)?.iter().find(|a| a.id.eq_ignore_ascii_case(id))?;
     let dir = app_dir(data, id).ok()?;
-    let name = main_name(&dir, id)
-        .or_else(|| programs(&dir).into_iter().max_by_key(|n| fs::metadata(dir.join(n)).map_or(0, |m| m.len())))?;
+    let name = main_name(&dir, id).or_else(|| programs(&dir).into_iter().max_by_key(|n| fs::metadata(dir.join(n)).map_or(0, |m| m.len())))?;
     Some(dir.join(name))
 }
 
@@ -627,10 +675,7 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
             Err(e) => notes.push(format!("{main} was not renamed: {e}")),
         }
     }
-    let places = [
-        (options.start_menu, crate::shortcuts::start_menu(), "Start menu"),
-        (options.desktop, crate::shortcuts::desktop(), "desktop"),
-    ];
+    let places = [(options.start_menu, crate::shortcuts::start_menu(), "Start menu"), (options.desktop, crate::shortcuts::desktop(), "desktop")];
     for (wanted, place, title) in places {
         if !wanted {
             continue;
@@ -669,12 +714,11 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         return crate::selfupdate::run(data, action, stop, out);
     }
     let dir = app_dir(data, id)?;
-    let mut apps = tracked(data).ok_or("github.json cannot be read")?;
+    let apps = tracked(data).ok_or("github.json cannot be read")?;
     if action == Action::Uninstall {
         let entry = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
         // A folder the user had before is theirs to keep.
         let own = entry.as_ref().is_some_and(|a| a.dir.is_some() && !a.owned);
-        apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
         if !own && dir.exists() {
             if entry.as_ref().is_some_and(|a| a.owned) {
                 safe_location(&dir, data)?;
@@ -685,10 +729,13 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
             // One the user has already deleted is fine.
             let _ = fs::remove_file(link);
         }
-        save(data, &apps)?;
+        change(data, |apps| {
+            apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
+            Ok(())
+        })?;
         return Ok(if own { format!("No longer tracked. Your folder was left as it is:\n{}", dir.display()) } else { "Moved to the Recycle Bin.".into() });
     }
-    let found = latest(data, id)?;
+    let found = latest(id, wants_pre(&prereleases(data), id))?;
     let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
     // Choices are checked before anything is downloaded.
     let new = new.filter(|_| !apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) && !dir.exists());
@@ -739,7 +786,16 @@ mod tests {
         fs::create_dir_all(&inside).unwrap();
         fs::write(inside.join("tool.txt"), version).unwrap();
         let file = root.join(format!("tool{version}.zip"));
-        let status = system32("tar.exe").unwrap().arg("-a").arg("-cf").arg(&file).arg("-C").arg(inside.parent().unwrap()).arg(format!("tool-{version}")).status().unwrap();
+        let status = system32("tar.exe")
+            .unwrap()
+            .arg("-a")
+            .arg("-cf")
+            .arg(&file)
+            .arg("-C")
+            .arg(inside.parent().unwrap())
+            .arg(format!("tool-{version}"))
+            .status()
+            .unwrap();
         assert!(status.success());
         file
     }
@@ -817,6 +873,49 @@ mod tests {
     }
 
     #[test]
+    fn apps_tracked_at_the_same_time_are_all_listed() {
+        let root = fresh("together");
+        let data = root.join("data");
+        fs::create_dir_all(&data).unwrap();
+        let folders: Vec<PathBuf> = (0..8).map(|n| root.join(format!("app{n}"))).collect();
+        for dir in &folders {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("tool.exe"), "x").unwrap();
+        }
+        thread::scope(|scope| {
+            for (n, dir) in folders.iter().enumerate() {
+                let data = &data;
+                scope.spawn(move || adopt(data, &format!("owner/tool{n}"), dir).unwrap());
+            }
+        });
+        assert_eq!(tracked(&data).unwrap().len(), folders.len());
+    }
+
+    #[test]
+    fn a_releases_size_is_remembered_for_its_tag_only() {
+        note_size("Owner/Sized", "v1", 10);
+        note_size("owner/sized", "v2", 20);
+        assert_eq!(size_of_release("owner/sized", "v2"), Some(20));
+        assert_eq!(size_of_release("owner/sized", "v1"), None);
+    }
+
+    #[test]
+    fn the_limit_is_said_once() {
+        let mut errors = Vec::new();
+        for error in [limit_message(Some(120), 0), limit_message(Some(60), 0), "owner/a is not on GitHub".into(), "owner/b is not on GitHub".into()] {
+            say_once(&mut errors, error);
+        }
+        assert_eq!(errors.len(), 3, "{errors:?}");
+    }
+
+    #[test]
+    fn pre_releases_are_wanted_by_id_in_any_case() {
+        let ids = ["Owner/Tool".to_string()];
+        assert!(wants_pre(&ids, "owner/tool"));
+        assert!(!wants_pre(&ids, "owner/other"));
+    }
+
+    #[test]
     fn a_new_install_goes_where_chosen_under_the_chosen_name() {
         let root = fresh("new");
         let (data, chosen) = (root.join("data"), root.join(r"Apps\Tool"));
@@ -834,7 +933,13 @@ mod tests {
         assert_eq!(program(&data, "owner/tool"), Some(chosen.join("tool.exe")));
         assert_eq!(program(&data, "owner/missing"), None);
 
-        for (dir, exe, name) in [(root.clone(), "a.exe", "a"), (PathBuf::from(r"C:\Windows\x"), "a.exe", "a"), (root.join("b"), r"..\a.exe", "a"), (root.join("b"), "a.exe", r"a\b"), (root.join(r"b\..\c"), "a.exe", "a")] {
+        for (dir, exe, name) in [
+            (root.clone(), "a.exe", "a"),
+            (PathBuf::from(r"C:\Windows\x"), "a.exe", "a"),
+            (root.join("b"), r"..\a.exe", "a"),
+            (root.join("b"), "a.exe", r"a\b"),
+            (root.join(r"b\..\c"), "a.exe", "a"),
+        ] {
             let bad = Options { dir: dir.display().to_string(), exe: exe.into(), name: name.into(), ..Options::default() };
             assert!(check(&data, "owner/other", &bad).is_err(), "{bad:?}");
         }
@@ -964,7 +1069,7 @@ mod tests {
     #[ignore]
     fn probe_github() {
         for id in ["BurntSushi/ripgrep", "sharkdp/bat", "pbatard/rufus"] {
-            let found = latest(Path::new("."), id).unwrap();
+            let found = latest(id, false).unwrap();
             println!("{id} {}: {:?}", found.tag, pick(&found.assets).map(|a| (&a.name, a.sha256.is_some())));
         }
     }

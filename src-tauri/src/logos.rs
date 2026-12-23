@@ -11,21 +11,43 @@ use std::{
 };
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use pkgmngr_core::logo::{cache_name, homepage, icon_links, image_mime};
+use pkgmngr_core::logo::{cache_name, homepage, icon_links, image_mime, web_url};
 
 use crate::tools::{system32, winget_path, CREATE_NO_WINDOW};
 
 const PAGE_LIMIT: u64 = 1 << 20;
 const IMAGE_LIMIT: u64 = 256 * 1024;
+const MOST_REDIRECTS: usize = 5;
 /// How long "this app has no logo" is believed.
 const MISS: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
-/// Up to `limit` bytes of the page at `url`, and one more if it is longer.
+/// Asks for `url` and follows where it redirects, but only to another ordinary website:
+/// a maker's page must not be able to send PkgMngr to an address on this network.
+/// `get` answers with the body, and the address redirected to or nothing.
+pub(crate) fn follow(url: &str, mut get: impl FnMut(&str) -> Option<(Vec<u8>, String)>) -> Option<Vec<u8>> {
+    let mut url = url.to_string();
+    for _ in 0..=MOST_REDIRECTS {
+        let (body, next) = get(&url)?;
+        if next.is_empty() {
+            return Some(body);
+        }
+        url = web_url(&next)?;
+    }
+    None
+}
+
 fn fetch(url: &str, limit: u64) -> Option<Vec<u8>> {
+    follow(url, |url| ask(url, limit))
+}
+
+/// Up to `limit` bytes of the page at `url`, and one more if it is longer; and where it
+/// redirects to. Curl is not let follow that itself, as it would go anywhere.
+fn ask(url: &str, limit: u64) -> Option<(Vec<u8>, String)> {
     let mut child = system32("curl.exe")
         .ok()?
-        .args(["-sfL", "--compressed", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "--max-time", "10", "--", url])
+        .args(["-sf", "--compressed", "--proto", "=https", "--max-time", "10", "-w", "%{stderr}%{redirect_url}", "--", url])
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .ok()?;
     let mut bytes = Vec::new();
@@ -34,7 +56,10 @@ fn fetch(url: &str, limit: u64) -> Option<Vec<u8>> {
     if cut {
         let _ = child.kill();
     }
-    (child.wait().ok()?.success() || cut).then_some(bytes)
+    let success = child.wait().ok()?.success();
+    let mut next = String::new();
+    child.stderr.take()?.read_to_string(&mut next).ok()?;
+    (success || cut).then(|| (bytes, next.trim().to_string()))
 }
 
 fn data_url(bytes: &[u8]) -> Option<String> {
@@ -85,6 +110,41 @@ pub fn logo(id: &str, data: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redirects_are_followed_only_to_ordinary_websites() {
+        let site = |url: &str| {
+            let next = match url {
+                "https://maker.example/" => "https://www.maker.example/",
+                "https://inside.example/" => "https://192.168.1.1/admin",
+                "https://loop.example/" => "https://loop.example/",
+                _ => "",
+            };
+            Some((url.as_bytes().to_vec(), next.to_string()))
+        };
+        let mut asked = Vec::new();
+        let mut visit = |url: &str| {
+            asked.clear();
+            follow(url, |url| {
+                asked.push(url.to_string());
+                site(url)
+            })
+            .map(|body| (String::from_utf8(body).unwrap(), asked.len()))
+        };
+        assert_eq!(visit("https://maker.example/"), Some(("https://www.maker.example/".into(), 2)));
+        assert_eq!(visit("https://inside.example/"), None);
+        assert_eq!(visit("https://loop.example/"), None);
+        assert_eq!(asked.len(), MOST_REDIRECTS + 1);
+        asked.clear();
+        assert_eq!(
+            follow("https://inside.example/", |url| {
+                asked.push(url.to_string());
+                site(url)
+            }),
+            None
+        );
+        assert_eq!(asked, ["https://inside.example/"], "the address on this network is never asked");
+    }
 
     #[test]
     #[ignore = "asks winget and real websites"]

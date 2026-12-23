@@ -82,6 +82,12 @@ h1 { margin: 0; font-size: 20px; }
 .pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--edge); background: var(--pane); }
 .pill.new { color: var(--new); }
 .ver svg { width: 14px; height: 14px; }
+.why { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.row.ignored { cursor: default; }
+.categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px; }
+.categories button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 52px; padding: 8px 12px; border-radius: 10px; text-align: left; }
+.categories svg { flex: none; width: 18px; height: 18px; }
+.list .more { display: block; margin: 8px auto; min-height: 44px; }
 .about { display: flex; flex-direction: column; gap: 12px; padding: 0 0 12px 8px; }
 @container (max-width: 520px) {
   .ver .old, .ver svg { display: none; }
@@ -256,11 +262,11 @@ h1 { font-size: 17px; }
 .leftovers .actions button:disabled { opacity: .5; }
 
 /* Terminal toolbar: Clear and Copy share one quiet capsule; Run is the only solid button. */
-.termbar .tools { display: flex; padding: 2px; gap: 2px; background: var(--term-pane); border: 1px solid var(--term-edge); border-radius: 999px; }
-.termbar .tools button.icon { width: 34px; min-height: 28px; height: 28px; border: 0; border-radius: 999px; background: none; }
+.termbar .tools { display: flex; padding: 2px; gap: 2px; background: var(--term-pane); border: 1px solid var(--term-edge); border-radius: 10px; }
+.termbar .tools button.icon { width: 34px; min-height: 28px; height: 28px; border: 0; border-radius: 8px; background: none; }
 .termbar .tools button:hover:enabled { background: var(--term-pane); color: var(--term-accent); }
 .termbar .tools button:disabled { opacity: .4; }
-.termbar button#run { min-height: 34px; min-width: 88px; padding: 0 18px 0 15px; gap: 8px; border-radius: 999px; letter-spacing: .02em; }
+.termbar button#run { min-height: 34px; min-width: 88px; padding: 0 18px 0 15px; gap: 8px; border-radius: 10px; letter-spacing: .02em; }
 .termbar button#run svg { width: 13px; height: 13px; fill: currentColor; stroke-width: 2.2; }
 .termbar button#run:enabled:hover { filter: brightness(1.08); }
 .termbar button#run:disabled { opacity: 1; color: var(--term-muted); background: none; border: 1px solid var(--term-edge); }

@@ -3,6 +3,7 @@
 const TABS = { search: 'Search', installed: 'Installed', updates: 'Updates', collections: 'Collections', cleanup: 'Cleanup', settings: 'Settings', about: 'About' };
 // Fixed drawings, never built from package data.
 const ICONS = {
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   collections: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 6h10M9 3h6"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   restore: '<path d="M4 7h16v3H4zM6 10v9h12v-9M10 14h4"/>',
@@ -67,6 +68,14 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   if (command === 'remove_leftovers') return args.picks.map(({ index }) => [index, null]);
   if (command === 'is_admin') return false;
   if (command === 'app_icons') return {};
+  if (command === 'categories') return [
+    { id: 'browsers', title: 'Browsers', icon: 'globe', apps: [['Mozilla.Firefox', 'Firefox'], ['Brave.Brave', 'Brave'], ['Vivaldi.Vivaldi', 'Vivaldi']] },
+    { id: 'documents', title: 'PDF and ebooks', icon: 'file', apps: [['SumatraPDF.SumatraPDF', 'SumatraPDF']] },
+    { id: 'media', title: 'Audio and video', icon: 'play', apps: [['VideoLAN.VLC', 'VLC media player']] },
+    { id: 'development', title: 'Development', icon: 'commands', apps: [['Git.Git', 'Git']] },
+  ];
+  if (command === 'browse') return [{ source: 'winget', name: 'Zen Browser', id: 'Zen-Team.Zen-Browser', version: '1.17', available: null }];
+  if (command === 'update_sizes') return args.rows.map((row, i) => (row.source === 'npm' || row.source === 'cargo' ? null : (i + 1) * 17300000));
   if (command === 'scan_cleanup') return [
     { app: 'Sample Browser', kind: 'folder', path: 'C:\\Program Files\\Sample\\Browser', size: 220200960, sure: false, note: 'no programs inside', admin: true },
     { app: 'Sample Browser', kind: 'registry', path: 'HKCU\\Software\\SampleBrowser', size: null, sure: true, note: '', admin: false },
@@ -198,10 +207,144 @@ function ownButton() {
   return button;
 }
 
+// Updates the user does not want: all of an app's, or one version of it. PkgMngr's own
+// cannot be ignored.
+const ignoreKey = (row) => `${row.source}\n${row.id}`;
+function ignoredApps() {
+  try { return JSON.parse(localStorage.getItem('ignored')) || {}; } catch { return {}; }
+}
+function isIgnored(row, all = ignoredApps()) {
+  const entry = all[ignoreKey(row)];
+  return Boolean(entry) && !isSelf(row) && (!entry.skip || entry.skip === row.available);
+}
+// What Updates offers: the badge, the totals, the list and the notification all use this.
+function offered() {
+  const all = ignoredApps();
+  return (lists.updates.rows || []).filter((p) => !isIgnored(p, all));
+}
+// The entries still hiding something: a skipped version that has been replaced no longer does.
+function ignoredEntries() {
+  const rows = lists.updates.rows || [];
+  return Object.values(ignoredApps()).filter((e) => !e.skip || rows.some((p) => ignoreKey(p) === ignoreKey(e) && p.available === e.skip));
+}
+let showIgnored = false;
+
+// `skip` is the one version to hide, or empty for all of them; `null` stops ignoring.
+function setIgnored(row, skip) {
+  const all = ignoredApps();
+  if (skip === null) delete all[ignoreKey(row)];
+  else {
+    all[ignoreKey(row)] = { id: row.id, source: row.source, name: row.name, skip };
+    picked.delete(keyOf('upgrade', row));
+  }
+  localStorage.setItem('ignored', JSON.stringify(all));
+  saveSettings();
+  renderHeader();
+  renderList();
+  renderCommand();
+}
+
+function ignoredRow(entry) {
+  const stop = el('button', { textContent: 'Stop ignoring', ariaLabel: `Stop ignoring updates of ${entry.name}` });
+  stop.onclick = () => setIgnored(entry, null);
+  const picture = icons.get(entry.id) || (setting('logos') === 'on' ? logos.get(entry.id) : null);
+  return el('div', { className: 'row act ignored' },
+    picture
+      ? el('span', { className: 'tile picture' }, el('img', { src: picture, alt: '' }))
+      : el('span', { className: `tile tile${tile(entry.id)}`, textContent: [...entry.name.replace(/^@/, '')][0].toUpperCase() }),
+    el('span', { className: 'name' }, el('b', {}, el('span', { textContent: entry.name })), el('span', { textContent: `${entry.id} · ${entry.source}` })),
+    el('span', { className: 'why', textContent: entry.skip ? `skips ${entry.skip}` : 'all updates' }),
+    stop);
+}
+
+// Download sizes, asked for after the list is shown. `null` means the source does not say.
+const sizes = new Map();
+const sizeKey = (row) => `${row.source}\n${row.id}\n${row.available}`;
+async function loadSizes() {
+  const rows = offered().filter((p) => p.available && !sizes.has(sizeKey(p)));
+  if (!rows.length) return;
+  for (const p of rows) sizes.set(sizeKey(p), undefined); // asked for
+  const found = await invoke('update_sizes', { rows: rows.map(({ id, source, available }) => ({ id, source, version: available })) }).catch(() => []);
+  rows.forEach((p, i) => sizes.set(sizeKey(p), found?.[i] ?? null));
+  renderList();
+  updateButtons();
+}
+
+// What the ticked updates will download, as far as the sources say.
+function pickedSize() {
+  let total = 0;
+  let unknown = 0;
+  for (const p of offered().filter((row) => picked.has(keyOf('upgrade', row)))) {
+    const size = sizes.get(sizeKey(p));
+    if (size) total += size;
+    else unknown += 1;
+  }
+  return total ? `${unknown ? 'at least' : 'about'} ${bytes(total)}` : '';
+}
+
+// The versions, with the download size inside the new one's pill on Updates. A size the
+// source does not say is left out.
+function versionCell(p, version) {
+  const size = tab === 'updates' && p.available ? sizes.get(sizeKey(p)) : 0;
+  if (size) Object.assign(version.at(-1), { textContent: `${p.available} · ${bytes(size)}`, title: 'Version and download size' });
+  return el('span', { className: 'ver' }, ...channelPill(p), ...version);
+}
+
+// Browsing by category, on Search before anything is typed: a picked list first, and
+// winget's whole category on request.
+let categories = [];
+let genre = null; // the one shown
+let widened = false; // whether winget's own results were added
+
+function categoryTiles() {
+  return el('div', { className: 'categories' }, ...categories.map((c) => {
+    const tile = el('button', {}, icon(c.icon), el('span', { textContent: c.title }));
+    tile.onclick = () => openCategory(c);
+    return tile;
+  }));
+}
+
+function openCategory(c) {
+  genre = c;
+  widened = false;
+  Object.assign(lists.search, { rows: c.apps.map(([id, name]) => ({ source: 'winget', id, name, version: '', available: null })), error: '', filter: '', checkedAt: Date.now() });
+  $('.search').value = '';
+  renderList();
+  $('main').scrollTop = 0;
+}
+
+function closeResults() {
+  genre = null;
+  Object.assign(lists.search, { rows: null, error: '', filter: '' });
+  $('.search').value = '';
+  renderList();
+}
+
+async function widen() {
+  const list = lists.search;
+  const asked = genre;
+  list.busy = true;
+  renderList();
+  let found = null;
+  let error = '';
+  try { found = await invoke('browse', { genre: asked.id }); } catch (e) { error = String(e); }
+  list.busy = false;
+  // Something else was searched for while winget answered.
+  if (list.again) { list.again = false; load('search'); return; }
+  if (genre !== asked) return renderList();
+  if (found) {
+    const listed = new Set(list.rows.map((p) => p.id.toLowerCase()));
+    list.rows = [...list.rows, ...found.filter((p) => !listed.has(p.id.toLowerCase()))];
+    widened = true;
+  }
+  list.error = error;
+  renderList();
+}
+
 // Shared header: every page title comes from here.
 function renderHeader() {
   $('.tabs').replaceChildren(...Object.entries(TABS).map(([key, title]) => {
-    const count = key === 'updates' && lists.updates.rows ? lists.updates.rows.length : 0;
+    const count = key === 'updates' ? offered().length : 0;
     const button = el('button', { title, ariaLabel: count ? `${title}, ${count}` : title, role: 'tab', ariaSelected: String(key === tab) }, icon(key), el('span', { className: 'label', textContent: title }));
     if (count) button.append(el('span', { className: 'badge', textContent: count }));
     button.onclick = () => show(key);
@@ -225,14 +368,23 @@ function renderList() {
   const list = lists[tab];
   if (!list) return; // those pages fill the line under the title and their own filters
 
-  const all = list.rows || [];
+  const all = (tab === 'updates' ? offered() : list.rows) || [];
   const sources = [...new Set(all.map((p) => p.source).filter(Boolean))];
   if (!sources.includes(source)) source = '';
-  $('#sources').replaceChildren(...['', ...sources].map((name) => {
-    const chip = el('button', { textContent: name || 'All sources', ariaPressed: String(name === source) });
-    chip.onclick = () => { source = name; renderList(); };
+  const browsing = tab === 'search' && !list.rows && !list.busy && !list.error;
+  $('#sources').replaceChildren(...(genre && tab === 'search' || browsing ? [] : ['', ...sources]).map((name) => {
+    const chip = el('button', { textContent: name || 'All sources', ariaPressed: String(name === source && !(tab === 'updates' && showIgnored)) });
+    chip.onclick = () => { source = name; showIgnored = false; renderList(); };
     return chip;
   }));
+
+  const hidden = tab === 'updates' ? ignoredEntries() : [];
+  if (!hidden.length) showIgnored = false;
+  if (hidden.length) {
+    const chip = el('button', { textContent: `Ignored ${hidden.length}`, ariaPressed: String(showIgnored) });
+    chip.onclick = () => { showIgnored = !showIgnored; renderList(); };
+    $('#sources').append(chip);
+  }
 
   const needle = tab === 'search' ? '' : list.filter.trim().toLowerCase();
   // Nothing installed matches what was typed: offer to look for what it left behind.
@@ -244,7 +396,7 @@ function renderList() {
   const rows = all.filter((p) => (!source || p.source === source) && (!needle || `${p.name} ${p.id}`.toLowerCase().includes(needle)));
 
   // Only on Updates: everything at once on Installed would mean uninstalling it all.
-  if (tab === 'updates' && rows.length) {
+  if (tab === 'updates' && !showIgnored && rows.length) {
     const choose = (text, on) => {
       const open = rows.filter((p) => !p.id.endsWith('…'));
       const made = iconize(el('button', { disabled: running || open.every((p) => picked.has(keyOf('upgrade', p)) === on) }), on ? 'selectAll' : 'selectNone', text);
@@ -262,6 +414,12 @@ function renderList() {
   }
 
   // An app from GitHub the user already has can be updated where it is.
+  if (tab === 'search' && list.rows) {
+    const back = el('button', { textContent: '‹ Categories' });
+    back.onclick = closeResults;
+    $('#sources').prepend(back);
+    if (genre) back.after(el('button', { textContent: genre.title, ariaPressed: 'true' }));
+  }
   if (tab === 'search') {
     // Offered for a typed repository too: one with only pre-releases gives no row.
     const typed = list.filter.trim().match(/^(?:https?:\/\/)?(?:github\.com\/)?([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
@@ -276,10 +434,19 @@ function renderList() {
   if (list.error) status.textContent = list.error;
   else if (list.busy) status.textContent = list.stale ? 'Showing the last list while it refreshes…' : 'Asking your package managers…';
   else if (list.rows) status.textContent = `${rows.length} package${rows.length === 1 ? '' : 's'}`;
-  else status.textContent = tab === 'search' ? 'Type a name and press Enter.' : '';
+  else status.textContent = tab === 'search' ? 'Type a name and press Enter, or pick a category.' : '';
+
+  if (tab === 'updates' && showIgnored) {
+    status.textContent = `${hidden.length} ignored`;
+    main.replaceChildren(...hidden.filter((e) => !needle || `${e.name} ${e.id}`.toLowerCase().includes(needle)).map(ignoredRow));
+    loadIcons(hidden);
+    renderStatusBar();
+    return;
+  }
 
   const scroll = main.scrollTop;
   const machine = new Set((lists.machine.rows || []).map((p) => keyOf('', p)));
+  const here = new Set((lists.installed.rows || []).map((p) => p.id.toLowerCase()));
   main.replaceChildren(...rows.map((p) => {
     const action = ACTION[tab];
     const key = keyOf(action, p);
@@ -287,18 +454,19 @@ function renderList() {
     const box = el('input', { type: 'checkbox', checked: picked.has(key), disabled: running || cut });
     const version = p.available
       ? [el('span', { className: 'pill old', textContent: p.version }), icon('arrow'), el('span', { className: 'pill new', textContent: p.available })]
-      : [el('span', { className: 'pill', textContent: p.version })];
+      : p.version ? [el('span', { className: 'pill', textContent: p.version })]
+      : here.has(p.id.toLowerCase()) ? [el('span', { className: 'pill', textContent: 'installed' })] : [];
     const name = el('b', {}, el('span', { textContent: p.name }));
     if (p.source === 'choco' || machine.has(keyOf('', p))) name.append(el('span', { className: 'admin', title: ADMIN_HINT, ariaLabel: ADMIN_HINT, role: 'img' }, icon('shield')));
     const removable = action === 'uninstall';
     const picture = icons.get(p.id) || (setting('logos') === 'on' ? logos.get(p.id) : null);
-    const row = el(removable ? 'div' : 'label', { className: `row${removable ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : `${p.name}\n${p.id}\n${p.version}` },
+    const row = el(removable ? 'div' : 'label', { className: `row${removable ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : [p.name, p.id, p.version].filter(Boolean).join('\n') },
       ...(removable ? [] : [box]),
       picture
         ? el('span', { className: 'tile picture' }, el('img', { src: picture, alt: '' }))
         : el('span', { className: `tile tile${tile(p.id)}`, textContent: [...p.name.replace(/^@/, '')][0].toUpperCase() }),
       el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id })),
-      el('span', { className: 'ver' }, ...channelPill(p), ...version));
+      versionCell(p, version));
     if (removable) {
       const button = el('button', { className: 'uninstall', title: isSelf(p) ? 'This is PkgMngr, so it cannot remove itself' : picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut || isSelf(p) }, icon('trash'));
       // It only puts the command in the terminal; Run, then Confirm, starts it.
@@ -320,11 +488,17 @@ function renderList() {
     };
     return row;
   }));
+  if (browsing) main.append(categoryTiles());
+  if (tab === 'search' && genre && list.rows && !widened) {
+    const more = el('button', { className: 'more', textContent: list.busy ? 'Asking winget…' : 'Show more from winget', disabled: list.busy });
+    more.onclick = widen;
+    main.append(more);
+  }
   if (tab === 'search' && finder) main.prepend(suggestions());
   // A web page chose this search, so its owner is worth a second look.
   if (tab === 'search' && linked && list.filter === linked) main.prepend(linkWarning());
   main.scrollTop = scroll;
-  loadIcons(rows);
+  loadIcons(genre && tab === 'search' ? rows.slice(0, genre.apps.length) : rows);
   renderStatusBar();
 }
 
@@ -571,7 +745,8 @@ function renderStatusBar() {
   $('#activity').classList.toggle('ready', activity === 'Ready');
   const { installed, updates } = lists;
   $('#installed-total').textContent = installed.rows ? `${installed.rows.length} installed` : '';
-  $('#updates-total').textContent = updates.rows ? `↑ ${updates.rows.length} update${updates.rows.length === 1 ? '' : 's'}` : '';
+  const waiting = offered().length;
+  $('#updates-total').textContent = updates.rows ? `↑ ${waiting} update${waiting === 1 ? '' : 's'}` : '';
   // Every source that was found, once winget has been asked for its version.
   $('#versions').replaceChildren(...(facts.versions.winget === undefined ? [] : sourceNames().map((name) => el('span', {}, span('source', name), versionText(name)))));
 }
@@ -650,7 +825,7 @@ function counts() {
   const minutes = updates.checkedAt ? Math.floor((Date.now() - updates.checkedAt) / 60000) : null;
   return {
     installed: installed.rows ? installed.rows.length : '–',
-    updates: updates.rows ? updates.rows.length : '–',
+    updates: updates.rows ? offered().length : '–',
     free: facts.system && facts.system.free_gb !== null ? facts.system.free_gb : '–',
     drive: facts.system ? facts.system.drive : 'Disk',
     checked: minutes === null ? '–' : minutes < 1 ? 'just now' : `${minutes} min ago`,
@@ -726,7 +901,7 @@ function updateButtons() {
   const uninstalls = [...picked.values()].filter((p) => p.action === 'uninstall').length;
   const seconds = Math.floor((Date.now() - startedAt) / 1000);
   const elapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  $('#count').textContent = running ? `Running ${elapsed} · ${jobs.filter((j) => j.ended).length} done` : `${picked.size} selected`;
+  $('#count').textContent = running ? `Running ${elapsed} · ${jobs.filter((j) => j.ended).length} done` : [`${picked.size} selected`, pickedSize()].filter(Boolean).join(' · ');
   run.replaceChildren(icon(running ? 'stop' : 'play'), running ? 'Stop' : confirming ? `Confirm uninstall (${uninstalls})` : 'Run');
   run.disabled = !running && (!picked.size || !commandText);
   $('#admin').disabled = running;
@@ -1140,6 +1315,7 @@ function prune(kind) {
 
 async function load(kind) {
   const list = lists[kind];
+  if (kind === 'search') genre = null;
   if (list.busy) { list.again = true; return; }
   list.busy = true;
   list.error = '';
@@ -1160,7 +1336,13 @@ async function load(kind) {
   redraw();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
-  if (kind === 'updates') { loadOwn(); notifyUpdates(); }
+  if (kind === 'updates') {
+    loadOwn();
+    notifyUpdates();
+    // What was not known last time is asked again.
+    for (const [key, size] of sizes) if (size === null) sizes.delete(key);
+    loadSizes();
+  }
   if (list.again) { list.again = false; load(kind); }
 }
 
@@ -1216,7 +1398,7 @@ async function renderAbout() {
     folder,
     el('section', { className: 'notes' },
       note('A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows.'),
-      note('With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites.'))));
+      note('With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app.'))));
 }
 
 function show(next) {
@@ -1247,7 +1429,7 @@ function search() {
 const SETTINGS = {
   theme: { title: 'Theme', note: 'Window colours', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
-  logos: { title: 'Logos', note: "From app makers' websites", options: { on: 'Download', off: 'Off' } },
+  logos: { title: 'Logos', note: "From app makers' websites, which see the request", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
   commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' }, initial: 'short' },
   startup: { title: 'Start with Windows', note: 'Waits in the tray', options: { off: 'Off', on: 'On' } },
@@ -1325,7 +1507,7 @@ function askTray() {
 
 // Once for each new update, and not while the user is looking at the window.
 function notifyUpdates() {
-  const rows = lists.updates.rows || [];
+  const rows = offered();
   const found = rows.map((p) => `${p.source}:${p.id}@${p.available}`);
   let seen = [];
   try { seen = JSON.parse(localStorage.getItem('notified')) || []; } catch { /* start afresh */ }
@@ -1428,6 +1610,11 @@ const SETUP = {
 
 // Asking for versions starts every tool again, so it waits until the lists are in.
 const refresh = (loading) => Promise.allSettled(loading).then(loadVersions);
+
+async function loadCategories() {
+  categories = await invoke('categories').catch(() => []) || [];
+  if (tab === 'search') renderList();
+}
 
 async function loadVersions() {
   facts.versions = Object.fromEntries(await invoke('versions'));
@@ -1538,7 +1725,7 @@ if (tauri) {
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['output', 'commands', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify'];
+const SHARED = ['output', 'commands', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1605,6 +1792,7 @@ async function start() {
     renderStatusBar();
   });
   loadSources();
+  loadCategories();
   loadOwn(); // where the exe is, before the first check answers
   invoke('prereleases').then((ids) => { for (const id of ids || []) prerelease.add(id.toLowerCase()); renderList(); }).catch(() => {});
   invoke('system_info').then((system) => { facts.system = system; renderStatusBar(); });

@@ -12,7 +12,9 @@ use windows::{
     Win32::{
         Foundation::HWND,
         System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED},
-        UI::Shell::{Common::COMDLG_FILTERSPEC, FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog, IFileSaveDialog, FOS_PICKFOLDERS, SIGDN_FILESYSPATH},
+        UI::Shell::{
+            Common::COMDLG_FILTERSPEC, FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog, IFileSaveDialog, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
+        },
     },
 };
 
@@ -135,6 +137,8 @@ pub fn pick_folder(owner: isize) -> Option<PathBuf> {
     .flatten()
 }
 
+/// # Safety
+/// COM must be initialised on this thread, and `owner` must be a window of this app.
 unsafe fn show(owner: HWND, save: Option<&str>) -> Option<PathBuf> {
     let dialog: IFileDialog = match save {
         Some(_) => {

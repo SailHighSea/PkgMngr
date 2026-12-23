@@ -14,16 +14,15 @@ use std::{
 use windows_sys::Win32::{
     Foundation::{HANDLE, WAIT_TIMEOUT},
     System::Threading::{
-        CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-        OpenProcess, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
-        EXTENDED_STARTUPINFO_PRESENT, PROCESS_CREATE_PROCESS, PROCESS_INFORMATION,
+        CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList, OpenProcess, UpdateProcThreadAttribute,
+        WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT, PROCESS_CREATE_PROCESS, PROCESS_INFORMATION,
         PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, STARTUPINFOEXW,
     },
     UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId},
 };
 
 use crate::{
-    runner::{self, check},
+    runner::{self, check, Running},
     tools,
 };
 
@@ -43,7 +42,7 @@ fn shell() -> io::Result<OwnedHandle> {
 }
 
 /// Starts a program with Explorer as its parent, and so with Explorer's rights.
-fn spawn(program: &Path, args: &[String]) -> io::Result<OwnedHandle> {
+fn spawn(program: &Path, args: &[String]) -> io::Result<Running> {
     let shell = shell()?;
     // Read by CreateProcessW through the attribute list, so it outlives the call.
     let parent: HANDLE = shell.as_raw_handle();
@@ -75,7 +74,7 @@ fn spawn(program: &Path, args: &[String]) -> io::Result<OwnedHandle> {
                 null(),
                 null(),
                 0,
-                EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
+                EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | CREATE_SUSPENDED,
                 null(),
                 null(),
                 &startup.StartupInfo,
@@ -84,18 +83,17 @@ fn spawn(program: &Path, args: &[String]) -> io::Result<OwnedHandle> {
         });
         DeleteProcThreadAttributeList(startup.lpAttributeList);
         started?;
-        drop(OwnedHandle::from_raw_handle(info.hThread));
-        Ok(OwnedHandle::from_raw_handle(info.hProcess))
+        Ok(Running::resume(&info))
     }
 }
 
 /// Waits for the process, calling `tick` while it runs and once after. `stop` kills it.
-fn wait(process: &OwnedHandle, stop: &AtomicBool, mut tick: impl FnMut()) -> io::Result<i32> {
+fn wait(running: &Running, stop: &AtomicBool, mut tick: impl FnMut()) -> io::Result<i32> {
+    let process = &running.process;
     // SAFETY: `process` is an open process handle.
     while unsafe { WaitForSingleObject(process.as_raw_handle(), 100) } == WAIT_TIMEOUT {
         if stop.load(Ordering::SeqCst) {
-            // SAFETY: as above. Its pseudoconsole closes with it, which ends winget.
-            unsafe { TerminateProcess(process.as_raw_handle(), 1) };
+            running.kill();
         }
         tick();
     }

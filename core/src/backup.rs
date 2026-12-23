@@ -26,25 +26,60 @@ pub struct Info {
 
 /// Package names Windows or other programs stop working without.
 const NEEDED: &[&str] = &[
-    "microsoft.vclibs", "microsoft.vcredist", "microsoft.ui.xaml", "microsoft.net.", "microsoft.dotnet",
-    "microsoft.windowsappruntime", "microsoft.winappruntime", "microsoftcorporationii.winappruntime",
-    "microsoft.services.store", "microsoft.desktopappinstaller", "microsoft.appinstaller",
-    "microsoft.windowsstore", "microsoft.storepurchaseapp", "microsoft.sechealthui", "microsoftwindows.",
-    "windows.", "extension", "microsoft.edge", "webview2", "microsoft visual c++", "microsoft .net",
-    "microsoft windows desktop runtime", "microsoft edge",
+    "microsoft.vclibs",
+    "microsoft.vcredist",
+    "microsoft.ui.xaml",
+    "microsoft.net.",
+    "microsoft.dotnet",
+    "microsoft.windowsappruntime",
+    "microsoft.winappruntime",
+    "microsoftcorporationii.winappruntime",
+    "microsoft.services.store",
+    "microsoft.desktopappinstaller",
+    "microsoft.appinstaller",
+    "microsoft.windowsstore",
+    "microsoft.storepurchaseapp",
+    "microsoft.sechealthui",
+    "microsoftwindows.",
+    "windows.",
+    "extension",
+    "microsoft.edge",
+    "webview2",
+    "microsoft visual c++",
+    "microsoft .net",
+    "microsoft windows desktop runtime",
+    "microsoft edge",
 ];
-const HARDWARE: &[&str] = &[
-    "amd", "intel", "nvidia", "realtek", "dolby", "synaptics", "elan", "conexant", "qualcomm", "mediatek",
-    "driver", "drivers", "chipset", "thunderbolt",
-];
+const HARDWARE: &[&str] =
+    &["amd", "intel", "nvidia", "realtek", "dolby", "synaptics", "elan", "conexant", "qualcomm", "mediatek", "driver", "drivers", "chipset", "thunderbolt"];
 /// The same, where the maker's name is run together.
 const HARDWARE_MAKERS: &[&str] = &["advancedmicrodevices", "dolbylaboratories", "realteksemiconductor", "nvidiacorp"];
 const BLOAT: &[&str] = &[
-    "clipchamp", "solitairecollection", "bingnews", "bingweather", "bingsearch", "microsoft.gethelp",
-    "microsoft.getstarted", "windowsfeedbackhub", "devhome", "3dbuilder", "3dviewer", "mixedreality",
-    "microsoft.people", "microsoftofficehub", "skypeapp", "windowsmaps", "microsoft.gamingapp",
-    "microsoft.xboxapp", "powerautomatedesktop", "microsoftteams", "outlookforwindows", "copilot", "mcafee",
-    "norton", "candycrush",
+    "clipchamp",
+    "solitairecollection",
+    "bingnews",
+    "bingweather",
+    "bingsearch",
+    "microsoft.gethelp",
+    "microsoft.getstarted",
+    "windowsfeedbackhub",
+    "devhome",
+    "3dbuilder",
+    "3dviewer",
+    "mixedreality",
+    "microsoft.people",
+    "microsoftofficehub",
+    "skypeapp",
+    "windowsmaps",
+    "microsoft.gamingapp",
+    "microsoft.xboxapp",
+    "powerautomatedesktop",
+    "microsoftteams",
+    "outlookforwindows",
+    "copilot",
+    "mcafee",
+    "norton",
+    "candycrush",
 ];
 
 /// A right-click menu piece that an app brings with it. It is not an app to back up or remove.
@@ -58,17 +93,14 @@ pub fn describe(id: &str, name: &str) -> Info {
     let both = format!("{id} {name}");
     let needed = if NEEDED.iter().any(|n| both.contains(n)) {
         Some("windows")
-    } else if HARDWARE_MAKERS.iter().any(|m| both.contains(m))
-        || both.split(|c: char| !c.is_alphanumeric()).any(|word| HARDWARE.contains(&word))
-    {
+    } else if HARDWARE_MAKERS.iter().any(|m| both.contains(m)) || both.split(|c: char| !c.is_alphanumeric()).any(|word| HARDWARE.contains(&word)) {
         Some("hardware")
     } else {
         None
     };
     let bloat = needed.is_none() && BLOAT.iter().any(|b| both.contains(b));
     // A Store package without a source came with the system, or cannot be reinstalled anyway.
-    let system = needed.is_some() || bloat || id.starts_with(r"msix\") || id.starts_with("microsoft.onedrive")
-        || id.starts_with("microsoft.teams");
+    let system = needed.is_some() || bloat || id.starts_with(r"msix\") || id.starts_with("microsoft.onedrive") || id.starts_with("microsoft.teams");
     Info { group: if system { "system" } else { "mine" }, needed, bloat }
 }
 
@@ -132,8 +164,21 @@ pub struct Step {
 
 /// Flags whose next word is their value, not a package.
 const VALUED: &[&str] = &[
-    "--source", "-s", "--version", "-v", "--scope", "--location", "-l", "--architecture", "-a", "--name",
-    "--override", "--custom", "--log", "-o", "--params",
+    "--source",
+    "-s",
+    "--version",
+    "-v",
+    "--scope",
+    "--location",
+    "-l",
+    "--architecture",
+    "-a",
+    "--name",
+    "--override",
+    "--custom",
+    "--log",
+    "-o",
+    "--params",
 ];
 
 /// Reads `winget install A; scoop uninstall b` and the like. Anything else is ignored.

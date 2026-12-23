@@ -10,7 +10,7 @@ use std::{
 };
 
 use pkgmngr_core::{
-    github::{all, Release},
+    github::{all, Asset, Release},
     selfupdate::{asset, highest, is_self, newer, REPO},
     Action, Package,
 };
@@ -57,7 +57,7 @@ fn follows_pre(data: &Path) -> bool {
 
 fn latest(data: &Path) -> Result<Option<Release>, String> {
     if !follows_pre(data) {
-        return github::fetch(data, REPO);
+        return github::fetch(REPO, github::wants_pre(&github::prereleases(data), REPO));
     }
     Ok(github::ask(REPO, "?per_page=30")?.and_then(|body| highest(all(REPO, &body))))
 }
@@ -90,7 +90,12 @@ pub fn check(data: &Path) -> Option<Package> {
         _ => latest(data),
     };
     set(match found {
-        Ok(Some(release)) if newer(&version(), &release.tag) => State::Available(release.tag),
+        Ok(Some(release)) if newer(&version(), &release.tag) => {
+            if let Some(asset) = asset(&release) {
+                github::note_size(REPO, &release.tag, asset.size);
+            }
+            State::Available(release.tag)
+        }
         Ok(_) => State::Current,
         Err(error) => State::Failed(error),
     });
@@ -102,8 +107,7 @@ pub fn check(data: &Path) -> Option<Package> {
 
 /// A cached Updates list may be from before this copy was updated.
 pub fn still_wanted(package: &Package) -> bool {
-    !is_self(&package.id)
-        || !matches!(state(), State::Updated(_)) && package.available.as_deref().is_some_and(|tag| newer(&version(), tag))
+    !is_self(&package.id) || !matches!(state(), State::Updated(_)) && package.available.as_deref().is_some_and(|tag| newer(&version(), tag))
 }
 
 #[derive(Serialize)]
@@ -174,6 +178,16 @@ fn unpack(zip: &Path, work: &Path) -> Result<PathBuf, String> {
     Ok(exe)
 }
 
+/// PkgMngr only replaces itself with a file GitHub gave a checksum for; the size alone says
+/// too little about a program that is about to run.
+fn require_checksum(asset: &Asset) -> Result<(), String> {
+    asset
+        .sha256
+        .as_ref()
+        .map(|_| ())
+        .ok_or_else(|| "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page.".into())
+}
+
 /// Downloads the newest release, checks it and puts it where the running exe is.
 pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
     if action == Action::Uninstall {
@@ -184,6 +198,7 @@ pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(S
     }
     let release = latest(data)?.filter(|r| newer(&version(), &r.tag)).ok_or("PkgMngr is up to date.")?;
     let asset = asset(&release).ok_or("That release has no PkgMngr zip.")?;
+    require_checksum(asset)?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Beside the exe, so that moving it into place stays on one drive.
     let work = exe.parent().ok_or("unusable folder")?.join(format!(".pkgmngr-work-{}", std::process::id()));
@@ -264,6 +279,13 @@ mod tests {
     fn a_stale_row_for_itself_is_dropped() {
         assert!(!still_wanted(&row("v0.0.0".into())));
         assert!(still_wanted(&row("v999.0.0".into())));
+    }
+
+    #[test]
+    fn a_release_without_a_checksum_is_not_installed() {
+        let asset = |sha256: Option<&str>| Asset { name: "PkgMngr.zip".into(), url: String::new(), size: 1, sha256: sha256.map(String::from) };
+        assert!(require_checksum(&asset(None)).is_err());
+        assert!(require_checksum(&asset(Some("ab"))).is_ok());
     }
 
     #[test]

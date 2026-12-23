@@ -127,7 +127,9 @@ fn score(name: &str) -> Option<i32> {
     // "x86_64" splits into "x86" and "64".
     let x64 = has(&["x64", "amd64", "win64"]) || stem.contains("x86_64") || stem.contains("x86-64");
     let windows = x64 || stem.contains("win") && !stem.contains("darwin") || has(&["msvc", "mingw"]);
-    let other = has(&["linux", "mac", "macos", "osx", "darwin", "apple", "android", "freebsd", "arm", "arm64", "aarch64", "armv7", "symbols", "debug", "pdb", "src", "source"]);
+    let other = has(&[
+        "linux", "mac", "macos", "osx", "darwin", "apple", "android", "freebsd", "arm", "arm64", "aarch64", "armv7", "symbols", "debug", "pdb", "src", "source",
+    ]);
     let installer = stem.contains("setup") || stem.contains("install");
     if other || installer {
         return None;

@@ -45,7 +45,8 @@ pub fn summarize(screen: &str) -> Summary {
             summary.percent = None;
         }
         summary.restart |= lower.contains("restart") || lower.contains("reboot");
-        summary.reboot |= ["reboot", "restart your pc", "restart your computer", "restart the computer", "restart windows to"].iter().any(|w| lower.contains(w));
+        summary.reboot |=
+            ["reboot", "restart your pc", "restart your computer", "restart the computer", "restart windows to"].iter().any(|w| lower.contains(w));
         summary.detail = line.to_string();
     }
     if downloading {
