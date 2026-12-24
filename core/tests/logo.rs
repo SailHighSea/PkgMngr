@@ -11,8 +11,19 @@ fn the_apps_page_is_preferred_over_the_publishers() {
 #[test]
 fn only_ordinary_websites_are_visited() {
     for junk in [
-        "file:///c:/x", "https://localhost/", "https://127.0.0.1/", "https://[::1]/", "https://printer.local/",
-        "https://user@maker.example/", "https://maker.example:8080/", "https://maker.example/a b", "-o", "",
+        "file:///c:/x",
+        "https://localhost/",
+        "https://127.0.0.1/",
+        "https://[::1]/",
+        "https://printer.local/",
+        "https://router.lan/",
+        "https://nas.home.arpa/",
+        "https://build.corp.internal/",
+        "https://user@maker.example/",
+        "https://maker.example:8080/",
+        "https://maker.example/a b",
+        "-o",
+        "",
     ] {
         assert_eq!(web_url(junk), None, "{junk}");
     }

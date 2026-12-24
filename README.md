@@ -20,9 +20,17 @@ This is an early version: several actions are built but not yet tried on a real 
 - **Sources:** winget, Scoop, Chocolatey, global pip, npm and cargo packages, and portable apps from GitHub releases. Each is used when it is found on the PC.
 - **Search, Installed and Updates:** filter by source or by text. Installed and updates lists are cached, so they show at once while they refresh.
 - **Commands you can read:** ticking packages writes the exact commands in the terminal. Nothing runs until you press Run, and uninstalling asks a second time. Commands can be shown in full or without the unattended options.
-- **Live progress:** as cards, a checklist, a tidy log or the full log, with a total bar and a Stop button.
+- **Live progress:** as cards, a checklist, a tidy log or the full log, with a total bar and a Stop button, which also ends the installers the tool started.
 
 ![Updates from several sources, with the commands for the ticked ones](docs/screenshots/updates.png)
+
+### Browse by category
+- Before you type, Search shows categories. Each opens a short picked list of well-known apps (winget), and **Show more from winget** adds what carries the category's tags, up to 200 per tag. winget does not rank them, so they are in name order.
+- The picked lists are in `core/src/genres.rs`.
+
+### Ignore updates and see their size
+- Right-click an update to **Skip version** (the next release is offered again) or **Ignore all updates**. Ignored apps leave the list, the badge and the notification; the **Ignored** chip shows them, with **Stop ignoring**. This is PkgMngr's own list, so `winget` outside PkgMngr is not affected.
+- The download size is inside the new-version pill, and the terminal header totals the ticked ones. winget sizes come from the installer's website (asked for its length only, so the maker sees the request), pip from PyPI, GitHub from the release. npm, cargo, Scoop and Chocolatey show the version only. Dependencies are not counted.
 
 ### Portable apps from GitHub releases
 - Search `owner/repo` or a github.com address, then choose the folder, names, and Start menu and desktop shortcuts.
@@ -35,7 +43,7 @@ This is an early version: several actions are built but not yet tried on a real 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
 
 ### Updates itself
-When a newer release is published, PkgMngr is always on **Installed** (it cannot be uninstalled from there). When a newer one is out it shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the zip, checks its size and SHA-256, and puts the exe inside where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
+When a newer release is published, PkgMngr is always on **Installed** (it cannot be uninstalled from there). When a newer one is out it shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the zip, checks its size and SHA-256 (a release with no SHA-256 is not installed), and puts the exe inside where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
 
 ### "Add to PkgMngr" badge
 Developers can put this in a README or release notes, with their own `owner/repo`:
@@ -60,7 +68,7 @@ If an app you are about to update is open, the terminal asks first: **Close, upd
 ### In the tray
 The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it closes its window to free memory and builds it again when opened: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
 
-Only one PkgMngr runs at a time. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
+Only one PkgMngr runs at a time for each signed-in user. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
 
 ### Scoop and Chocolatey
 Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
@@ -103,40 +111,43 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 ![Installed apps in the light theme](docs/screenshots/light.png)
 
 ## Download
-Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs WebView2 (part of Windows 11) and winget.
+Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs WebView2 (part of Windows 11; PkgMngr says so if it is missing) and winget.
 
 ## Status
 | Feature | State |
 |---|---|
 | winget search, installed list, updates list | Working |
 | Cached lists shown at start | Working |
-| Tick packages, see the exact commands, run them with live output, stop | Working; no real install, upgrade or uninstall tried yet |
+| Tick packages, see the exact commands, run them with live output, stop | Working |
 | Frosted glass window, light and dark | Working |
 | Icon rail, package list and terminal on the right | Working |
-| Uninstall button per app, then a leftover checklist | Built; not yet tried after a real uninstall |
-| Cleanup tab: scan for leftovers of removed apps | Built; removal not yet tried on a real leftover |
-| Right-click menu with Add to collection | Built |
-| Acrylic, Mica or Mica Alt window material | Built |
-| Restart an updated app | Built; applying a held-back Store update is not yet tried on a real app |
+| Uninstall button per app, then a leftover checklist | Working |
+| Cleanup tab: scan for leftovers of removed apps | Working |
+| Right-click menu with Add to collection | Working |
+| Browse by category | Working |
+| Ignore updates (one version or all) | Built; tried in the browser with demo data |
+| Update sizes and the total for ticked apps | Working |
+| Acrylic, Mica or Mica Alt window material | Working |
+| Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
 | Terminal idle screen (fetch) | Working |
-| Failed installs explained, with a retry for all users or as admin | Built; the retry is not yet tried on a real app |
-| Logos from makers' websites for apps not installed (can be turned off) | Built |
+| Failed installs explained, with a retry for all users or as admin | Working |
+| Logos from makers' websites for apps not installed (can be turned off) | Working |
 | Built-in title bar and status bar | Working |
 | App icons for installed packages | Working where Windows has one; letters otherwise |
 | Portable: data in `PkgMngrData` beside the exe (local app folder if that is not writable) | Working |
-| Restart as administrator | Built; the elevated restart is not yet tried |
-| Run output: cards, checklist, tidy log or full log | Built; not yet watched on a real run |
+| Restart as administrator | Working |
+| Run output: cards, checklist, tidy log or full log | Working |
 | Install buttons for Scoop and Chocolatey | Built; neither install has been run |
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |
-| Settings and ticks carried over to the admin restart | Built; the elevated restart is not yet tried |
+| Settings and ticks carried over to the admin restart | Working |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
-| PkgMngr updates itself | Built; replacing a running exe is tested, a real update is not (no release is published yet) |
-| Tray, notifications and Start with Windows | Built; not yet tried in the window |
+| PkgMngr updates itself | Working |
+| Tray, notifications and Start with Windows | Working |
 | One copy at a time | Built; the lock is tested, the administrator message is not yet tried |
 | "Add to PkgMngr" links | Built; hand-over between copies tested, not yet opened from a browser |
-| Portable apps from GitHub releases | Built; bat installed and uninstalled by a test, a real update and the window not tried |
+| Portable apps from GitHub releases | Working |
 
 ## Build
 ```powershell
@@ -150,6 +161,8 @@ To run tests alone:
 ```
 ```powershell
 cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
 ```
 
 Cached lists are stored in `%LOCALAPPDATA%\com.pkgmngr.app`.
@@ -165,7 +178,7 @@ GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-re
 | `dev` | pre-release: `v0.0.1-dev-1`, `v0.0.1-dev-2`, …; numbering restarts after each stable release |
 | a `v*` tag | that tag |
 
-Pull requests and manual runs only test and build. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
+Pull requests and manual runs only check, test and build. Every run also fails on unformatted code, on a clippy warning or on a dependency with a known advisory (`cargo audit`), and the workflow pins its actions by commit. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
 
 A stable copy is offered stable releases. A dev or test build is offered the newest of both.
 
@@ -200,6 +213,10 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 
 16. With PkgMngr open (or in the tray), start it again, also from another folder: the first window comes to the front and no second one opens.
 
+17. On Updates, right-click a package and choose Skip version: it leaves the list and the badge, and an Ignored chip appears. Open the chip and press Stop ignoring: it returns. Sizes appear in the new-version pills a few seconds after the list; tick two and check the total above Run.
+
+18. On Search, before typing, press Browsers: a short list appears. Tick one and check the command. Press Show more from winget, then Categories to return.
+
 GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
@@ -221,6 +238,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | Tool | Version | Path |
 |---|---|---|
 | Rust (cargo) | 1.99.1 | `D:\apps\rust` |
+| rustfmt | 1.10.0 | `D:\apps\rust` |
 | MSVC Build Tools | 2022 | `D:\apps\BuildTools` |
 | winget | 1.30.320 | Windows |
 | Git | 2.56.1 | on PATH |

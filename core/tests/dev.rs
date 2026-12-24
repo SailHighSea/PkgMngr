@@ -68,13 +68,8 @@ fn commands_and_unsafe_names() {
 #[test]
 fn developer_packages_are_kept_apart_from_apps() {
     assert!(developer("npm") && !developer("winget") && !developer(""));
-    let package = |id: &str, name: &str, source: &str| Package {
-        name: name.into(),
-        id: id.into(),
-        version: "1".into(),
-        available: None,
-        source: source.into(),
-    };
+    let package =
+        |id: &str, name: &str, source: &str| Package { name: name.into(), id: id.into(), version: "1".into(), available: None, source: source.into() };
     let wanted = [backup::App { id: "Git.Git".into(), source: "winget".into(), name: "git".into() }];
     let installed = [package("git", "git", "pip"), package("copilot", "copilot", "npm")];
     let result = backup::compare(&wanted, &installed);
@@ -85,9 +80,7 @@ fn developer_packages_are_kept_apart_from_apps() {
 
 #[test]
 fn pasted_commands_for_developer_tools() {
-    let steps = backup::parse_commands(
-        "npm install -g @scope/tool@1.2.0 typescript; npm i left-pad; pip install -r list.txt openpyxl; cargo install ripgrep",
-    );
+    let steps = backup::parse_commands("npm install -g @scope/tool@1.2.0 typescript; npm i left-pad; pip install -r list.txt openpyxl; cargo install ripgrep");
     let got: Vec<(&str, &str)> = steps.iter().map(|s| (s.app.source.as_str(), s.app.id.as_str())).collect();
     assert_eq!(got, [("npm", "@scope/tool"), ("npm", "typescript"), ("pip", "openpyxl"), ("cargo", "ripgrep")]);
 }

@@ -42,9 +42,11 @@ fn get(key: &str, name: &str) -> Option<String> {
     let mut wide = [0u16; 2048];
     let mut bytes = size_of_val(&wide) as u32;
     // SAFETY: the buffer is passed with its size in bytes.
-    unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(key), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(wide.as_mut_ptr().cast()), Some(&mut bytes)) }
-        .ok()
-        .ok()?;
+    unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(key), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(wide.as_mut_ptr().cast()), Some(&mut bytes))
+    }
+    .ok()
+    .ok()?;
     Some(String::from_utf16_lossy(&wide[..(bytes as usize / 2).saturating_sub(1)]))
 }
 
@@ -78,10 +80,10 @@ pub fn autostart(key: &str, exe: &Path, on: bool) -> Result<(), String> {
     }
 }
 
-/// One pipe for each user.
+/// One pipe for each user and sign-in session, as for the one-copy lock. Pipe names are
+/// seen by the whole computer, unlike the lock's.
 pub fn pipe_name() -> String {
-    let user: String = std::env::var("USERNAME").unwrap_or_default().chars().filter(|c| c.is_alphanumeric()).collect();
-    format!(r"\\.\pipe\pkgmngr-links-{user}")
+    format!(r"\\.\pipe\pkgmngr-links-{}", crate::instance::scope())
 }
 
 /// Hands a link to a running PkgMngr; `false` when there is none to take it.
@@ -109,7 +111,9 @@ pub fn listen(pipe: &str, mut take: impl FnMut(String)) {
     let file = loop {
         // SAFETY: the name is NUL-terminated; no security attributes are passed, so only
         // this user and administrators may write.
-        let handle = unsafe { CreateNamedPipeW(name.as_ptr(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_REJECT_REMOTE_CLIENTS, 1, 0, 512, 0, std::ptr::null()) };
+        let handle = unsafe {
+            CreateNamedPipeW(name.as_ptr(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_REJECT_REMOTE_CLIENTS, 1, 0, 512, 0, std::ptr::null())
+        };
         if handle != INVALID_HANDLE_VALUE {
             // SAFETY: the handle is new and owned by nothing else.
             break unsafe { File::from_raw_handle(handle) };
@@ -143,9 +147,11 @@ mod tests {
         let name = pipe.clone();
         thread::spawn(move || listen(&name, |link| send.send(link).unwrap()));
         for link in ["pkgmngr://add/owner/one", "pkgmngr://add/owner/two"] {
-            let sent = (0..50).any(|_| forward(&pipe, link) || {
-                thread::sleep(Duration::from_millis(20));
-                false
+            let sent = (0..50).any(|_| {
+                forward(&pipe, link) || {
+                    thread::sleep(Duration::from_millis(20));
+                    false
+                }
             });
             assert!(sent);
             assert_eq!(links.recv_timeout(Duration::from_secs(5)).unwrap(), link);

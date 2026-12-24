@@ -14,9 +14,9 @@ use windows_sys::Win32::{
     UI::{
         Shell::{Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW},
         WindowsAndMessaging::{
-            AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW,
-            RegisterClassW, RegisterWindowMessageW, SetForegroundWindow, TrackPopupMenu, MF_SEPARATOR, MF_STRING, MSG, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-            WM_APP, WM_LBUTTONUP, WM_RBUTTONUP, WM_USER, WNDCLASSW,
+            AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW, RegisterClassW,
+            RegisterWindowMessageW, SetForegroundWindow, TrackPopupMenu, MF_SEPARATOR, MF_STRING, MSG, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP, WM_LBUTTONUP,
+            WM_RBUTTONUP, WM_USER, WNDCLASSW,
         },
     },
 };
@@ -156,7 +156,8 @@ pub fn start(handler: impl Fn(Ask) + Send + Sync + 'static) {
             kind.hInstance = instance;
             kind.lpszClassName = class.as_ptr();
             RegisterClassW(&kind);
-            let window = CreateWindowExW(0, class.as_ptr(), class.as_ptr(), 0, 0, 0, 0, 0, std::ptr::null_mut(), std::ptr::null_mut(), instance, std::ptr::null());
+            let window =
+                CreateWindowExW(0, class.as_ptr(), class.as_ptr(), 0, 0, 0, 0, 0, std::ptr::null_mut(), std::ptr::null_mut(), instance, std::ptr::null());
             if window.is_null() {
                 return;
             }

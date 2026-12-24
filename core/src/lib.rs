@@ -3,30 +3,30 @@
 
 use serde::{Deserialize, Serialize};
 
-pub mod names;
-pub mod restart;
-pub mod screen;
 pub mod backup;
 pub mod cargo;
 pub mod choco;
 pub mod failure;
+pub mod genres;
 pub mod github;
 pub mod leftovers;
 pub mod link;
 pub mod logo;
+pub mod names;
 pub mod npm;
 pub mod pip;
+pub mod restart;
 pub mod scoop;
+pub mod screen;
 pub mod selfupdate;
+pub mod sizes;
 pub mod summary;
 pub mod tools;
 pub mod winget;
 
 /// A package name that is safe to hand to a command: no spaces, quotes or leading dash.
 pub(crate) fn plain_name(name: &str) -> Option<&str> {
-    let ok = !name.is_empty()
-        && !name.starts_with(['-', '.'])
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || "._+-".contains(c));
+    let ok = !name.is_empty() && !name.starts_with(['-', '.']) && name.chars().all(|c| c.is_ascii_alphanumeric() || "._+-".contains(c));
     ok.then_some(name)
 }
 

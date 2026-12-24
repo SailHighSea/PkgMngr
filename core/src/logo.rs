@@ -3,9 +3,7 @@
 
 /// The page `winget show` names: the app's own, else the publisher's.
 pub fn homepage(show: &str) -> Option<String> {
-    ["Homepage:", "Publisher Url:"]
-        .iter()
-        .find_map(|label| web_url(show.lines().find_map(|l| l.trim().strip_prefix(label))?.trim()))
+    ["Homepage:", "Publisher Url:"].iter().find_map(|label| web_url(show.lines().find_map(|l| l.trim().strip_prefix(label))?.trim()))
 }
 
 /// The address as `https`, or `None` for anything but an ordinary public website.
@@ -19,8 +17,8 @@ pub fn web_url(url: &str) -> Option<String> {
     let ok = host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
         && last.len() >= 2
         && last.chars().all(|c| c.is_ascii_alphabetic())
-        && !last.eq_ignore_ascii_case("local")
-        && !last.eq_ignore_ascii_case("localhost");
+        // Names that only mean something on a home or office network.
+        && !["local", "localhost", "localdomain", "lan", "home", "internal", "intranet", "arpa"].iter().any(|private| last.eq_ignore_ascii_case(private));
     ok.then(|| format!("https://{rest}"))
 }
 
@@ -51,10 +49,7 @@ fn resolve(page: &str, href: &str) -> Option<String> {
 /// The value of one attribute of a tag.
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let lower = tag.to_ascii_lowercase(); // same length, so positions match
-    let at = lower
-        .match_indices(&format!("{name}="))
-        .find(|(i, _)| lower[..*i].ends_with(|c: char| c.is_ascii_whitespace()))?
-        .0;
+    let at = lower.match_indices(&format!("{name}=")).find(|(i, _)| lower[..*i].ends_with(|c: char| c.is_ascii_whitespace()))?.0;
     let value = &tag[at + name.len() + 1..];
     match value.chars().next()? {
         quote @ ('"' | '\'') => value[1..].split(quote).next(),

@@ -59,11 +59,7 @@ impl Screen {
 
     /// Everything printed so far, without trailing spaces or surrounding blank lines.
     pub fn text(&self) -> String {
-        let lines: Vec<String> = self
-            .lines
-            .iter()
-            .map(|l| l.iter().filter(|&&c| c != FILLER).collect::<String>().trim_end().to_string())
-            .collect();
+        let lines: Vec<String> = self.lines.iter().map(|l| l.iter().filter(|&&c| c != FILLER).collect::<String>().trim_end().to_string()).collect();
         lines.join("\n").trim_matches('\n').to_string()
     }
 

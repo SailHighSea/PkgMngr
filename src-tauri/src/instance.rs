@@ -2,24 +2,65 @@
 //! mutex is the one.
 
 use std::{
-    os::windows::io::{FromRawHandle, OwnedHandle},
+    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     ptr::{null, null_mut},
     thread,
     time::{Duration, Instant},
 };
 
 use windows_sys::Win32::{
-    Foundation::{GetLastError, ERROR_ALREADY_EXISTS},
-    System::Threading::CreateMutexW,
-    UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND},
+    Foundation::{GetLastError, LocalFree, ERROR_ALREADY_EXISTS},
+    Security::{Authorization::ConvertSidToStringSidW, GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER},
+    System::{
+        RemoteDesktop::ProcessIdToSessionId,
+        Threading::{CreateMutexW, GetCurrentProcess, GetCurrentProcessId, OpenProcessToken},
+    },
+    UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND},
 };
 
 /// Held for as long as the app runs; Windows lets go of it when the process ends.
 pub struct Instance(#[allow(dead_code)] OwnedHandle);
 
+/// The user's SID and the sign-in session, `S-1-5-…-2`. The mutex and the link pipe are
+/// both named by it, so they match each other and never another user's or session's.
+pub fn scope() -> String {
+    let mut session = 0;
+    // SAFETY: the out-pointer is valid.
+    unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) };
+    // The name is only for a Windows that will not say who is asking.
+    let user = sid().unwrap_or_else(|| std::env::var("USERNAME").unwrap_or_default().chars().filter(|c| c.is_alphanumeric()).collect());
+    format!("{user}-{session}")
+}
+
+fn sid() -> Option<String> {
+    // SAFETY: the out-pointers are valid and the buffer's size is passed with it; it is of
+    // `u64` so that TOKEN_USER is aligned. The token is closed by OwnedHandle, and the text
+    // is read up to its NUL before being freed.
+    unsafe {
+        let mut token = null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return None;
+        }
+        let token = OwnedHandle::from_raw_handle(token);
+        let mut buffer = [0u64; 32];
+        let mut length = 0;
+        if GetTokenInformation(token.as_raw_handle(), TokenUser, buffer.as_mut_ptr().cast(), size_of_val(&buffer) as u32, &mut length) == 0 {
+            return None;
+        }
+        let user = &*buffer.as_ptr().cast::<TOKEN_USER>();
+        let mut text: *mut u16 = null_mut();
+        if ConvertSidToStringSidW(user.User.Sid, &mut text) == 0 {
+            return None;
+        }
+        let length = (0..).take_while(|&at| *text.add(at) != 0).count();
+        let sid = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));
+        LocalFree(text.cast());
+        Some(sid)
+    }
+}
+
 pub fn name() -> String {
-    let user: String = std::env::var("USERNAME").unwrap_or_default().chars().filter(|c| c.is_alphanumeric()).collect();
-    format!(r"Local\pkgmngr-instance-{user}")
+    format!(r"Local\pkgmngr-instance-{}", scope())
 }
 
 fn wide(text: &str) -> Vec<u16> {
@@ -54,17 +95,51 @@ pub fn claim_within(name: &str, wait: Duration) -> Option<Instance> {
     }
 }
 
+/// A message box, for when there is no window to say it in.
+fn say(text: &str, icon: u32) {
+    let (text, title) = (wide(text), wide("PkgMngr"));
+    // SAFETY: both strings are NUL-terminated and outlive the call.
+    unsafe { MessageBoxW(null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | icon | MB_SETFOREGROUND) };
+}
+
 /// For when the running copy cannot be asked to show itself.
 pub fn say_already_running() {
-    let text = wide("PkgMngr is already running. Open it from its window or its tray icon.");
-    let title = wide("PkgMngr");
-    // SAFETY: both strings are NUL-terminated and outlive the call.
-    unsafe { MessageBoxW(null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND) };
+    say("PkgMngr is already running. Open it from its window or its tray icon.", MB_ICONINFORMATION);
+}
+
+/// Whether the answer to "which WebView2 is installed?" means that none is.
+pub fn no_webview<E>(version: &Result<String, E>) -> bool {
+    !matches!(version, Ok(found) if !found.is_empty())
+}
+
+pub fn say_no_webview() {
+    say(
+        "PkgMngr needs the Microsoft Edge WebView2 Runtime, which is not installed.\n\nGet it from https://developer.microsoft.com/microsoft-edge/webview2/ and start PkgMngr again.",
+        MB_ICONERROR,
+    );
+}
+
+pub fn say_cannot_start(why: &str) {
+    say(&format!("PkgMngr could not start.\n\n{why}"), MB_ICONERROR);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lock_and_the_link_pipe_share_a_scope() {
+        let scope = scope();
+        assert!(scope.starts_with("S-1-") && scope.rsplit('-').next().unwrap().parse::<u32>().is_ok(), "{scope}");
+        assert!(name().ends_with(&scope) && crate::links::pipe_name().ends_with(&scope));
+    }
+
+    #[test]
+    fn a_missing_webview_is_noticed() {
+        assert!(no_webview::<()>(&Err(())));
+        assert!(no_webview::<()>(&Ok(String::new())));
+        assert!(!no_webview::<()>(&Ok("130.0.0.0".into())));
+    }
 
     #[test]
     fn only_one_copy_at_a_time() {

@@ -153,7 +153,11 @@ fn pages_share_one_layout() {
     let list = style.lines().find(|l| l.starts_with(".collections .checks {")).unwrap();
     assert!(list.contains("flex: 0 1 auto;"), "a list card ends with its rows: {list}");
     let views = include_str!("../../ui/collections.js");
-    assert!(views.matches("toolRow(").count() == 3 && views.contains("return [toolRow(names, choosers), ...body];") && views.contains("$('#status').textContent = collectionsNote(state);"));
+    assert!(
+        views.matches("toolRow(").count() == 3
+            && views.contains("return [toolRow(names, choosers), ...body];")
+            && views.contains("$('#status').textContent = collectionsNote(state);")
+    );
     let cleanup = include_str!("../../ui/cleanup.js");
     assert!(cleanup.contains("iconize(action, 'updates', 'Scan again');"));
 }
@@ -189,7 +193,6 @@ fn no_two_scripts_declare_the_same_name() {
         assert!(name.is_empty() || seen.insert(name.clone()), "{name} is declared twice");
     }
 }
-
 
 // The Restore page's Install buttons have the class `install` too.
 #[test]
@@ -303,4 +306,40 @@ fn the_app_icon_is_transparent() {
 fn an_open_github_app_is_asked_about_too() {
     let app = include_str!("../../ui/app.js");
     assert!(app.contains("i.action === 'upgrade' && (i.source === 'github' || !developer(i.source)) && i.reopen === undefined"));
+}
+
+#[test]
+fn ignored_updates_are_left_out_everywhere_and_can_be_brought_back() {
+    let app = include_str!("../../ui/app.js");
+    let menu = include_str!("../../ui/menu.js");
+    assert!(menu.contains("Skip version ${app.available}") && menu.contains("'Ignore all updates'"));
+    for part in ["offered().length", "const rows = offered();", "'Stop ignoring'", "`Ignored ${hidden.length}`", "'notify', 'ignored'];"] {
+        assert!(app.contains(part), "{part}");
+    }
+}
+
+#[test]
+fn update_sizes_sit_in_the_new_version_pill_and_are_totalled() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("invoke('update_sizes'") && app.contains("versionCell(p, version)") && app.contains("pickedSize()"));
+    assert!(app.contains("`${p.available} · ${bytes(size)}`"));
+}
+
+#[test]
+fn the_terminal_buttons_are_rounded_squares() {
+    let css = include_str!("../../ui/style.css");
+    for rule in [".termbar .tools {", ".termbar button#run {"] {
+        let line = css.lines().find(|line| line.starts_with(rule)).expect(rule);
+        assert!(line.contains("border-radius: 10px;"), "{rule}");
+    }
+}
+
+#[test]
+fn search_offers_categories_before_anything_is_typed() {
+    let app = include_str!("../../ui/app.js");
+    for part in ["invoke('categories')", "invoke('browse', { genre: asked.id })", "'Show more from winget'", "main.append(categoryTiles())"] {
+        assert!(app.contains(part), "{part}");
+    }
+    let main = include_str!("../src/main.rs");
+    assert!(main.contains("categories,") && main.contains("tools::browse(genre)"));
 }

@@ -14,7 +14,7 @@ fn package(id: &str, name: &str) -> Package {
 #[test]
 fn apps_are_sorted_into_mine_system_needed_and_bloat() {
     assert_eq!(describe("Mozilla.Firefox", "Mozilla Firefox").group, "mine");
-    assert_eq!(describe(r"MSIX\Clipchamp.Clipchamp_2.0_x64__a", "Clipchamp").bloat, true);
+    assert!(describe(r"MSIX\Clipchamp.Clipchamp_2.0_x64__a", "Clipchamp").bloat);
     assert_eq!(describe(r"MSIX\Microsoft.VCLibs.140.00_14_x64__a", "VCLibs").needed, Some("windows"));
     assert_eq!(describe(r"ARP\Machine\X86\AMD_Chipset_IODrivers", "AMD Chipset Software").needed, Some("hardware"));
     assert_eq!(describe("JetBrains.IntelliJIDEA", "IntelliJ IDEA").needed, None);
@@ -45,14 +45,17 @@ fn pasted_commands_become_steps() {
                 PS> winget install -e --id RARLab.WinRAR --source winget; scoop install extras/sample-tool\n\
                 winget install RARLab.WinRAR; echo hello; choco uninstall a b -y";
     let got: Vec<String> = parse_commands(text).iter().map(|s| format!("{} {} {}", s.action, s.app.source, s.app.id)).collect();
-    assert_eq!(got, [
-        "install winget Microsoft.VCRedist.2015+.x64",
-        "uninstall winget Microsoft.DevHome",
-        "install winget RARLab.WinRAR",
-        "install scoop sample-tool",
-        "uninstall choco a",
-        "uninstall choco b",
-    ]);
+    assert_eq!(
+        got,
+        [
+            "install winget Microsoft.VCRedist.2015+.x64",
+            "uninstall winget Microsoft.DevHome",
+            "install winget RARLab.WinRAR",
+            "install scoop sample-tool",
+            "uninstall choco a",
+            "uninstall choco b",
+        ]
+    );
 }
 
 #[test]

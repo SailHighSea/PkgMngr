@@ -32,10 +32,7 @@ pub fn args(query: &Query) -> Result<Vec<String>, String> {
 /// Parses every table in the output. Lines that do not fit the columns are skipped.
 pub fn parse(query: &Query, output: &str) -> Vec<Package> {
     // A progress spinner redraws with '\r'; only the last redraw of a line counts.
-    let lines: Vec<&str> = output
-        .lines()
-        .map(|l| l.trim_end_matches('\r').rsplit('\r').next().unwrap_or(""))
-        .collect();
+    let lines: Vec<&str> = output.lines().map(|l| l.trim_end_matches('\r').rsplit('\r').next().unwrap_or("")).collect();
     let mut packages = Vec::new();
     let mut columns: Vec<usize> = Vec::new();
     for (i, line) in lines.iter().enumerate() {
@@ -109,13 +106,7 @@ fn row(query: &Query, line: &str, columns: &[usize]) -> Option<Package> {
         _ if cells.len() >= 5 => Some(cells[3].clone()).filter(|v| !v.is_empty()),
         _ => None,
     };
-    Some(Package {
-        name: name.clone(),
-        id: id.clone(),
-        version: version.clone(),
-        available,
-        source,
-    })
+    Some(Package { name: name.clone(), id: id.clone(), version: version.clone(), available, source })
 }
 
 /// Arguments for an install, upgrade or uninstall. The id and source come from parsed output.

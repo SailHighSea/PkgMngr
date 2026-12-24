@@ -5,12 +5,62 @@ use crate::{backup::App, names::normalize, Package};
 
 /// Names that are never one program's own folder or registry key.
 const PROTECTED: &[&str] = &[
-    "amd", "app", "apps", "application", "applications", "bin", "cache", "classes", "clients", "cli", "client",
-    "code", "commonfiles", "config", "data", "desktop", "documents", "downloads", "editor", "exe", "msi", "msix", "google", "intel",
-    "java", "launcher", "lib", "local", "logs", "microsoft", "nodejs", "nvidia", "odbc", "packages", "pictures",
-    "player", "plugins", "policies", "programs", "python", "registeredapplications", "runtime", "server",
-    "settings", "setup", "software", "temp", "tools", "update", "user", "users", "viewer", "windows",
-    "windowsapps", "windowsnt", "wow6432node",
+    "amd",
+    "app",
+    "apps",
+    "application",
+    "applications",
+    "bin",
+    "cache",
+    "classes",
+    "clients",
+    "cli",
+    "client",
+    "code",
+    "commonfiles",
+    "config",
+    "data",
+    "desktop",
+    "documents",
+    "downloads",
+    "editor",
+    "exe",
+    "msi",
+    "msix",
+    "google",
+    "intel",
+    "java",
+    "launcher",
+    "lib",
+    "local",
+    "logs",
+    "microsoft",
+    "nodejs",
+    "nvidia",
+    "odbc",
+    "packages",
+    "pictures",
+    "player",
+    "plugins",
+    "policies",
+    "programs",
+    "python",
+    "registeredapplications",
+    "runtime",
+    "server",
+    "settings",
+    "setup",
+    "software",
+    "temp",
+    "tools",
+    "update",
+    "user",
+    "users",
+    "viewer",
+    "windows",
+    "windowsapps",
+    "windowsnt",
+    "wow6432node",
 ];
 
 /// A program that is still in Windows' uninstall list.
@@ -85,9 +135,7 @@ pub fn shared(candidate: &str, name: &str, remaining: &[Installed]) -> bool {
     let (folder, name) = (path(candidate), key(name));
     remaining.iter().any(|p| {
         let location = path(&p.location);
-        key(&p.name) == name
-            || key(&p.publisher) == name
-            || (!location.is_empty() && (location.starts_with(&folder) || folder.starts_with(&location)))
+        key(&p.name) == name || key(&p.publisher) == name || (!location.is_empty() && (location.starts_with(&folder) || folder.starts_with(&location)))
     })
 }
 
@@ -123,7 +171,8 @@ pub fn is_maker(folder: &str) -> bool {
 /// Windows' own and the shared ones never are.
 pub fn may_be_left(folder: &str) -> bool {
     let lower = folder.to_lowercase();
-    let shared = ["windows", "microsoft", "common", "reference", "uninstall", "msbuild", "dotnet", "modifiable", "internet explorer", "package", "installshield"];
+    let shared =
+        ["windows", "microsoft", "common", "reference", "uninstall", "msbuild", "dotnet", "modifiable", "internet explorer", "package", "installshield"];
     usable(&key(folder)) && !shared.iter().any(|start| lower.starts_with(start))
 }
 

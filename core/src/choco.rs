@@ -29,13 +29,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
             if version.is_empty() || version.contains(' ') || (*query == Query::Updates && available.is_none()) {
                 return None;
             }
-            Some(Package {
-                name: name.into(),
-                id: name.into(),
-                version: version.into(),
-                available,
-                source: "choco".into(),
-            })
+            Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "choco".into() })
         })
         .collect()
 }

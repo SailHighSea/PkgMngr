@@ -26,12 +26,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
     let Some(Ok(json)) = start.map(|s| serde_json::from_str::<Value>(&output[s..])) else { return Vec::new() };
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_string);
     match query {
-        Query::Search(_) => json
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|e| package(&text(e, "name")?, &text(e, "version")?, None))
-            .collect(),
+        Query::Search(_) => json.as_array().into_iter().flatten().filter_map(|e| package(&text(e, "name")?, &text(e, "version")?, None)).collect(),
         Query::Installed => json
             .get("dependencies")
             .and_then(Value::as_object)
@@ -59,9 +54,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
 /// GitHub address.
 pub(crate) fn valid_id(id: &str) -> Option<&str> {
     let ok = match id.strip_prefix('@') {
-        Some(scoped) => scoped
-            .split_once('/')
-            .is_some_and(|(scope, name)| crate::plain_name(scope).is_some() && crate::plain_name(name).is_some()),
+        Some(scoped) => scoped.split_once('/').is_some_and(|(scope, name)| crate::plain_name(scope).is_some() && crate::plain_name(name).is_some()),
         None => crate::plain_name(id).is_some(),
     };
     ok.then_some(id)

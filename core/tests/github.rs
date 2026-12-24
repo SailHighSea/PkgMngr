@@ -46,7 +46,15 @@ fn named(names: &[&str]) -> Vec<Asset> {
 #[test]
 fn the_portable_windows_file_is_picked() {
     let best = |names: &[&str]| pick(&named(names)).map(|a| a.name.clone());
-    let many = ["tool-linux-x86_64.zip", "tool-windows-arm64.zip", "tool-windows-i686.zip", "tool-windows-x86_64.zip", "tool-x86_64-apple-darwin.zip", "tool-setup-x64.exe", "tool-windows-x86_64.zip.sha256"];
+    let many = [
+        "tool-linux-x86_64.zip",
+        "tool-windows-arm64.zip",
+        "tool-windows-i686.zip",
+        "tool-windows-x86_64.zip",
+        "tool-x86_64-apple-darwin.zip",
+        "tool-setup-x64.exe",
+        "tool-windows-x86_64.zip.sha256",
+    ];
     assert_eq!(best(&many).as_deref(), Some("tool-windows-x86_64.zip"));
     assert_eq!(best(&["app.exe", "app.msi"]).as_deref(), Some("app.exe"));
     assert_eq!(best(&["app-win32.zip", "app-win64.7z"]).as_deref(), Some("app-win64.7z"));

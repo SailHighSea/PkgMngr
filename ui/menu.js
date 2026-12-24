@@ -97,6 +97,11 @@ function packageEntries(app) {
   const entries = () => [
     toggle(action, ...main),
     ...(action === 'upgrade' ? [toggle('uninstall', 'Uninstall', 'Cancel uninstall')] : []),
+    ...(action === 'upgrade' && app.available && !isSelf(app)
+      ? [null,
+        [`Skip version ${app.available}`, () => { setIgnored(app, app.available); }, running, 'The next release is offered again'],
+        ['Ignore all updates', () => { setIgnored(app, ''); }, running, 'Until you stop ignoring it']]
+      : []),
     null,
     ['Add to collection ›', () => { chooseCollection(app, entries); return 'stay'; }, cut || !app.source, app.source ? '' : 'No package manager can install this app'],
     null,

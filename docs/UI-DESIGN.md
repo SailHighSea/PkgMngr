@@ -19,7 +19,7 @@
 - Installed rows have a small trash button at the right edge (red once chosen) in place of the checkbox; it only builds the command, and Run then Confirm starts it.
 - After an uninstall, leftovers are a checklist in the terminal: every row starts `[ ]` and is ticked `[x]` by the user; Remove, Keep all; a path opens the folder; after several uninstalls each app is a heading, with "Nothing found." when it left nothing.
 - The terminal follows the theme (`--term` over the same acrylic): a 40% dark tint, or a 78% white one with darker accent, ok, fail and flag colours. Buttons inside it hover in `--term-pane`.
-- Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a capsule; Run is a rounded solid button, outlined when it has nothing to do.
+- Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a rounded square (10px corners, 8px inside); Run is a solid button with the same 10px corners, outlined when it has nothing to do.
 - Material (Appearance): Acrylic (default), Mica, Mica Alt. With Mica the window tint is lighter so the wallpaper colour shows.
 - Copy and Clear are confirmed in the status bar for 2.5 seconds (`--new`).
 - Settings rows fill the width of the list.
@@ -59,6 +59,8 @@
 - Tooltips are drawn by the app (`ui/tip.js`) on the menu surface, never by Windows. Set `title` as usual.
 - Collections: a row of chips across the top holds each collection with its app count, then New and Import. Apps are grouped under folding headings (Not on this PC, To remove, Installed, Already removed); each row has its icon and a remove button. Removing needs no confirm because Undo follows.
 - A popup is a `<dialog class="install">` on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
+- Search before anything is typed: a grid of category tiles (icon and name, 52px high). A category shows its picked apps as ordinary rows, "‹ Categories" and its name as chips, and a "Show more from winget" button under the list. A picked app already here has an "installed" pill.
+- Updates: the download size is inside the new-version pill ("26.52.0 · 136.7 MB"), left out when the source does not say; the terminal header adds "about" or "at least" the ticked total. An "Ignored N" chip after the source chips, only when something is hidden, swaps the list for the ignored apps, each with why and a "Stop ignoring" button. The right-click menu has "Skip version …" and "Ignore all updates".
 - A muted channel pill sits before the version: "stable" or "pre" on GitHub rows, or the word in the version.
 - A usage widget, 16 characters wide like its graphs (CPU, RAM, down, up as block graphs, then the down and up totals on one line each, so nothing is wider than the graphs) sits beside the facts and hides when the terminal is narrower than 465px.
 - Cards sit straight on the page, never inside a second bordered box.

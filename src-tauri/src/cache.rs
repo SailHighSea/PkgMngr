@@ -26,13 +26,7 @@ mod tests {
     fn saved_list_loads_again_and_bad_file_is_ignored() {
         let dir = std::env::temp_dir().join(format!("pkgmngr-cache-{}", std::process::id()));
         let file = dir.join("installed.json");
-        let list = vec![Package {
-            name: "Sample".into(),
-            id: "Example.Sample".into(),
-            version: "1".into(),
-            available: None,
-            source: "winget".into(),
-        }];
+        let list = vec![Package { name: "Sample".into(), id: "Example.Sample".into(), version: "1".into(), available: None, source: "winget".into() }];
         save(&file, &list).unwrap();
         save(&file, &list).unwrap();
         assert_eq!(load(&file), Some(list));

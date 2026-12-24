@@ -90,10 +90,7 @@ fn action_commands_are_exact_and_safe_to_paste() {
         "winget upgrade --exact --id Example.Editor --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity"
     );
     let args = winget::action_args(Action::Uninstall, "ARP\\Machine\\It's; & Co", "").unwrap();
-    assert_eq!(
-        winget::command_line(&args),
-        "winget uninstall --exact --id 'ARP\\Machine\\It''s; & Co' --accept-source-agreements --disable-interactivity"
-    );
+    assert_eq!(winget::command_line(&args), "winget uninstall --exact --id 'ARP\\Machine\\It''s; & Co' --accept-source-agreements --disable-interactivity");
     for bad in ["", "--all", "Cut.Off…", "a\nb"] {
         assert!(winget::action_args(Action::Install, bad, "winget").is_err(), "{bad:?}");
     }
