@@ -45,7 +45,8 @@ fn fetch(url: &str, limit: u64) -> Option<Vec<u8>> {
 fn ask(url: &str, limit: u64) -> Option<(Vec<u8>, String)> {
     let mut child = system32("curl.exe")
         .ok()?
-        .args(["-sf", "--compressed", "--proto", "=https", "--max-time", "10", "-w", "%{stderr}%{redirect_url}", "--", url])
+        // `-q` first: no `.curlrc`. `-g`: a site's `[1-99999]` is not a run of requests.
+        .args(["-q", "-g", "-sf", "--compressed", "--proto", "=https", "--max-time", "10", "-w", "%{stderr}%{redirect_url}", "--", url])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -90,7 +91,13 @@ pub fn logo(id: &str, data: &Path) -> Option<String> {
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
-    let page = homepage(&String::from_utf8_lossy(&shown.stdout))?;
+    let Some(page) = homepage(&String::from_utf8_lossy(&shown.stdout)) else {
+        // winget answered and names no page: there is nothing to look for until `MISS` ends.
+        if shown.status.success() {
+            keep(&file, b"");
+        }
+        return None;
+    };
     let html = fetch(&page, PAGE_LIMIT);
     let text = String::from_utf8_lossy(html.as_deref().unwrap_or_default());
     for link in icon_links(&text, &page) {

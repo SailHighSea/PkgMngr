@@ -35,7 +35,7 @@ fn winget(row: &Row) -> Option<u64> {
     let headers = logos::follow(&installer_url(&String::from_utf8_lossy(&shown.stdout))?, |url| {
         let answer = system32("curl.exe")
             .ok()?
-            .args(["-sI", "--proto", "=https", "--max-time", "10", "-A", "PkgMngr", "-w", "%{stderr}%{redirect_url}", "--", url])
+            .args(["-q", "-g", "-sI", "--proto", "=https", "--max-time", "10", "-A", "PkgMngr", "-w", "%{stderr}%{redirect_url}", "--", url])
             .output()
             .ok()?;
         answer.status.success().then(|| (answer.stdout, String::from_utf8_lossy(&answer.stderr).trim().to_string()))
@@ -45,7 +45,7 @@ fn winget(row: &Row) -> Option<u64> {
 
 fn pip(row: &Row) -> Option<u64> {
     let url = format!("https://pypi.org/pypi/{}/{}/json", row.id, row.version);
-    let answer = system32("curl.exe").ok()?.args(["-sf", "--proto", "=https", "--max-time", "10", "--", &url]).output().ok()?;
+    let answer = system32("curl.exe").ok()?.args(["-q", "-g", "-sf", "--proto", "=https", "--max-time", "10", "--", &url]).output().ok()?;
     pypi_size(&String::from_utf8_lossy(&answer.stdout))
 }
 

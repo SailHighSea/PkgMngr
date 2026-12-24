@@ -55,8 +55,15 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
           key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      # Built output is reused for checks only: a release is compiled from scratch, so
+      # nothing a past build left in `target` can end up in it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: github.event_name != 'push'
+        with:
+          path: target
+          key: target-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
 
       - run: cargo fmt --all --check
 

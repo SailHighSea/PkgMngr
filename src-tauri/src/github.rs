@@ -107,10 +107,12 @@ const UNKNOWN: &str = "not known";
 const MOST_FILES: usize = 20_000;
 const MOST_BYTES: u64 = 4 << 30;
 
-/// Only https, also after redirects.
+/// Only https, also after redirects. `-q` (which must come first) keeps a `.curlrc` in the
+/// user's profile out, as it would also apply to the elevated copy; `-g` takes `[]` and `{}`
+/// in an address literally.
 fn curl() -> Result<Command, String> {
     let mut command = system32("curl.exe")?;
-    command.args(["-sSL", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "-A", "PkgMngr"]);
+    command.args(["-q", "-g", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5", "-A", "PkgMngr"]);
     Ok(command)
 }
 
@@ -166,7 +168,7 @@ pub(crate) fn public_tags(id: &str, pre: bool) -> Option<Vec<String>> {
         // Not following the redirect: where it leads is the answer.
         let url = format!("https://github.com/{id}/releases/latest");
         let mut command = system32("curl.exe").ok()?;
-        command.args(["-sS", "--proto", "=https", "-A", "PkgMngr", "--max-time", "20", "-o", "NUL", "-w", "%{redirect_url}", "--", &url]);
+        command.args(["-q", "-g", "-sS", "--proto", "=https", "-A", "PkgMngr", "--max-time", "20", "-o", "NUL", "-w", "%{redirect_url}", "--", &url]);
         latest_tag(id, &String::from_utf8_lossy(&command.output().ok()?.stdout)).into_iter().collect()
     };
     (!tags.is_empty()).then_some(tags)
