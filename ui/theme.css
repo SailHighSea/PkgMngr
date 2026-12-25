@@ -37,3 +37,6 @@
   --on-tile: #a84f00;
   --tile0: #f7f4ee; --tile1: #f7f4ee; --tile2: #f7f4ee; --tile3: #f7f4ee; --tile4: #f7f4ee; --tile5: #f7f4ee; --tile6: #f7f4ee; --tile7: #f7f4ee;
 }
+/* The pictures of the two themes on Settings, in the light or dark now shown. */
+:root { --look-default: #171b2b; --look-default-ink: #86a8ff; --look-terminal: #101114; --look-terminal-ink: #ff8a1f; }
+:root[data-theme="light"] { --look-default: #edf0f8; --look-default-ink: #2b55d4; --look-terminal: #f4f1ea; --look-terminal-ink: #a84f00; }

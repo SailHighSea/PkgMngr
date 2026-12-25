@@ -462,3 +462,16 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 :root[data-look="terminal"] .tabs button:nth-child(5)::before { content: "rm"; }
 :root[data-look="terminal"] .tabs button:nth-child(6)::before { content: ":"; }
 :root[data-look="terminal"] .tabs button:nth-child(7)::before { content: "?"; }
+
+/* Settings: a card with a picture for each theme. */
+.looks { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+.looks + .setrow { border-top: 1px solid var(--edge); }
+.looks button { flex-direction: column; align-items: stretch; gap: 6px; width: 180px; padding: 8px; text-align: left; }
+.looks button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.looks .picture { display: flex; flex-direction: column; gap: 6px; height: 70px; padding: 8px; border: 1px solid var(--edge); }
+.looks .picture span { height: 14px; font: 11px/14px "Cascadia Mono", Consolas, monospace; }
+.looks .picture i { display: block; width: 80%; height: 7px; background: currentColor; }
+.looks .picture i + i { width: 55%; }
+.looks .of-default { border-radius: 10px; background: var(--look-default); color: var(--look-default-ink); }
+.looks .of-default i { border-radius: 4px; }
+.looks .of-terminal { background: var(--look-terminal); color: var(--look-terminal-ink); }

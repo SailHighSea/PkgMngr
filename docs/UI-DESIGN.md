@@ -29,8 +29,8 @@
 - When winget asks for an app restart, the finished job shows a Restart button that takes a second press. A Windows restart is only said, never offered as a button.
 - A running command's progress is a text bar, `[####----] 64%`, filling the line.
 - Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
-- Settings holds Full or Short (default) commands and the theme (Auto, Light, Dark, Terminal, as a drop-down). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
-- Terminal theme (after SwiftDL, `data-look="terminal"`): follows Windows light or dark; solid, so the Material row is hidden; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `:` `?`, tooltips unchanged). The other icons stay.
+- Settings holds Full or Short (default) commands and the theme (two picture cards, Default and Terminal) and, in a row below, the mode (Auto, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
+- Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; solid, so the Material row is hidden; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `:` `?`, tooltips unchanged). The other icons stay.
 - Except under Terminal, the window uses Windows acrylic. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
 - Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
 - Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.

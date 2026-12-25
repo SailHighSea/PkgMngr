@@ -5,7 +5,7 @@
 - Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
 - Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
 - Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.
-- A Terminal theme in Settings: monospace, square corners and an orange accent, light or dark as Windows is.
+- A Terminal theme in Settings: monospace, square corners and an orange accent. Theme (Default or Terminal) and Mode (Auto, Light or Dark) are chosen apart.
 - Browse by category on Search: picked apps first, then everything winget tags that way.
 - Ignore updates: skip one version or all of an app's, from the right-click menu. An Ignored chip on Updates brings them back.
 - Update sizes in the new-version pill for winget, pip and GitHub, with the total for the ticked apps.
@@ -99,6 +99,7 @@
 - Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
 - The terminal's "While running" starts as Tidy log, and "Commands" as Short.
 ### Fixed
+- A download from GitHub whose connection drops is tried again, up to three more times.
 - With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
 - A PkgMngr test build updated to a stable release goes on being offered pre-releases.
 - A backup is no longer made from a list that is still loading. When the list has an error, it says apps may be left out and asks first.

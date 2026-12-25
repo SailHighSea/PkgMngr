@@ -346,11 +346,14 @@ fn search_offers_categories_before_anything_is_typed() {
 }
 
 #[test]
-fn terminal_is_a_theme_that_follows_windows() {
+fn the_theme_and_light_or_dark_are_chosen_apart() {
     let app = include_str!("../../ui/app.js");
-    assert!(app.contains("dark: 'Dark', terminal: 'Terminal' }"));
-    assert!(app.contains("const auto = theme === 'system' || theme === 'terminal';"));
-    assert!(app.contains("root.dataset.look = theme === 'terminal' ? 'terminal' : '';"));
+    assert!(app.contains("options: { default: 'Default', terminal: 'Terminal' }"));
+    assert!(app.contains("options: { system: 'Auto', light: 'Light', dark: 'Dark' }"));
+    assert!(app.contains("root.dataset.look = setting('look') === 'terminal' ? 'terminal' : '';"));
+    assert!(app.contains("'look', 'theme', 'material'"), "both are shared with the elevated copy");
+    assert!(app.contains("localStorage.setItem('look', 'terminal');"), "a saved Terminal choice is kept");
+    assert!(app.contains("key === 'look' ? lookCards()"), "the theme is picked from pictures");
     // Both palettes, after the material rules they have to outrank.
     let material = THEME.find(r#"[data-material^="mica"]"#).unwrap();
     for rule in [r#":root[data-look="terminal"][data-theme] {"#, r#":root[data-look="terminal"][data-theme="light"] {"#] {

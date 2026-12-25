@@ -31,6 +31,7 @@ const ICONS = {
   play: '<path d="M7 5v14l12-7z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  look: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 10v10"/>',
   theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
   output: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   commands: '<path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>',
@@ -1420,7 +1421,8 @@ function search() {
 
 // Choices are kept by the web view; `values` names the default first. A "list" is a drop-down.
 const SETTINGS = {
-  theme: { title: 'Theme', note: 'Terminal follows Windows light or dark', list: true, options: { system: 'Auto', light: 'Light', dark: 'Dark', terminal: 'Terminal' } },
+  look: { title: 'Theme', note: 'Shapes, type and accent', options: { default: 'Default', terminal: 'Terminal' } },
+  theme: { title: 'Mode', note: 'Auto follows Windows', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
   logos: { title: 'Logos', note: "From app makers' websites, which see the request", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
@@ -1430,7 +1432,7 @@ const SETTINGS = {
   notify: { title: 'Notifications', note: 'When updates appear', options: { on: 'On', off: 'Off' } },
   links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
 };
-const GROUPS = { Appearance: ['theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
+const GROUPS = { Appearance: ['look', 'theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
   const { options, initial } = SETTINGS[key];
@@ -1561,13 +1563,12 @@ const badge = (id) => `[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-
 
 async function applyTheme() {
   const theme = setting('theme');
-  // Terminal is a look of its own that is light or dark as Windows is.
-  const auto = theme === 'system' || theme === 'terminal';
+  const auto = theme === 'system';
   // null hands the window back to Windows, so the media query reports the real preference.
   await invoke('set_theme', { dark: auto ? null : theme === 'dark' });
   const root = document.documentElement;
   root.dataset.theme = auto ? (prefersLight.matches ? 'light' : 'dark') : theme;
-  root.dataset.look = theme === 'terminal' ? 'terminal' : '';
+  root.dataset.look = setting('look') === 'terminal' ? 'terminal' : '';
 }
 
 const settingRow = (name, title, note, control) => el('div', { className: 'setrow' },
@@ -1628,13 +1629,13 @@ async function loadSources() {
 function choose(key, value) {
   localStorage.setItem(key, value);
   saveSettings();
-  if (key === 'theme') applyTheme();
+  if (key === 'theme' || key === 'look') applyTheme();
   else if (key === 'material') applyMaterial();
   else if (key === 'links') applyLinks();
   else if (key === 'startup' || key === 'tray') applyWindows();
   else if (key === 'notify') { /* read when updates arrive */ }
   else renderCommand(); // also redraws the idle screen
-  sample = key === 'output' || key === 'commands' ? key : key === 'theme' || key === 'material' ? sample : null;
+  sample = key === 'output' || key === 'commands' ? key : key === 'look' || key === 'theme' || key === 'material' ? sample : null;
   renderJobs(); // and the sample
   renderSettings();
 }
@@ -1655,12 +1656,22 @@ function control(key) {
   }));
 }
 
+// The theme is picked from a picture of each.
+function lookCards() {
+  return el('div', { className: 'looks', role: 'group', ariaLabel: SETTINGS.look.title }, ...Object.entries(SETTINGS.look.options).map(([value, label]) => {
+    const picture = el('span', { className: `picture of-${value}`, ariaHidden: 'true' }, el('span', { textContent: value === 'terminal' ? '~/_' : '' }), el('i'), el('i'));
+    const card = el('button', { ariaPressed: String(setting('look') === value) }, picture, el('span', { textContent: label }));
+    card.onclick = () => choose('look', value);
+    return card;
+  }));
+}
+
 function renderSettings() {
   const focused = document.activeElement && document.activeElement.id;
   $('#status').textContent = 'Changes are saved at once.';
   $('main').replaceChildren(el('div', { className: 'settings' },
-    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.filter((key) => key !== 'material' || setting('theme') !== 'terminal').map((key) =>
-      settingRow(key, SETTINGS[key].title, el('small', { textContent: SETTINGS[key].note }), control(key))))),
+    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.filter((key) => key !== 'material' || setting('look') !== 'terminal').map((key) => (key === 'look' ? lookCards()
+      : settingRow(key, SETTINGS[key].title, el('small', { textContent: SETTINGS[key].note }), control(key)))))),
     sourceList()));
   if (focused && $(`#${focused}`)) $(`#${focused}`).focus(); // arrow keys keep working on a drop-down
 }
@@ -1722,7 +1733,7 @@ if (tauri) {
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['output', 'commands', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
+const SHARED = ['output', 'commands', 'look', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1731,6 +1742,13 @@ function saveSettings(extra = {}) {
     if (value !== null) settings[key] = value;
   }
   return invoke('save_settings', { settings }).catch((e) => log('fail', `Settings not saved: ${e}`));
+}
+
+// Terminal was once one of the themes, beside light and dark.
+function splitTheme() {
+  if (localStorage.getItem('theme') !== 'terminal') return;
+  localStorage.setItem('look', 'terminal');
+  localStorage.setItem('theme', 'system');
 }
 
 async function restoreSettings() {
@@ -1758,6 +1776,7 @@ async function restoreSettings() {
 
 async function start() {
   await restoreSettings();
+  splitTheme();
   if (tauri) {
     session = await invoke('session');
     reload();

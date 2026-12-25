@@ -551,8 +551,12 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     Ok((dir, notes))
 }
 
+/// A connection the other end drops part way is tried again, three more times.
+const RETRY: [&str; 5] = ["--retry", "3", "--retry-delay", "2", "--retry-all-errors"];
+
 pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
     let mut child = curl()?
+        .args(RETRY)
         .args(["-f", "--max-filesize", &LIMIT.to_string(), "-o"])
         .arg(to)
         .args(["--", &asset.url])
@@ -1013,6 +1017,11 @@ mod tests {
         assert_eq!(fs::read_to_string(data.join("github-pre.json")).unwrap(), "[\"owner/a\"");
         assert_eq!(list(&data, &Query::Updates).1, [PRE_UNREADABLE]);
         fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn windows_curl_takes_the_retry_options() {
+        assert!(curl().unwrap().args(RETRY).arg("--version").output().unwrap().status.success());
     }
 
     #[test]

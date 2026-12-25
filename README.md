@@ -100,7 +100,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 - A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
 
 ### Look and settings
-- Light, dark or automatic theme, with Acrylic, Mica or Mica Alt, or a solid Terminal theme.
+- Default theme with Acrylic, Mica or Mica Alt, or a solid Terminal theme, each light, dark or automatic.
 - An idle terminal screen with system facts and, when the terminal is wide enough, live CPU, memory and network graphs.
 - App icons, and logos from makers' websites for apps you do not have (can be turned off).
 - Right-click menu, built-in title bar and status bar.
