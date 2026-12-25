@@ -1,4 +1,4 @@
-use pkgmngr_core::github::{feed_tags, folder, guesses, latest_tag, limit_message, all, pick, release, repo_id, repos, Asset};
+use pkgmngr_core::github::{all, feed_tags, folder, guesses, latest_tag, limit_message, pick, release, repo_id, repos, Asset};
 
 #[test]
 fn a_folder_says_what_to_search_for() {

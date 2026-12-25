@@ -15,7 +15,7 @@ use std::{
 
 use pkgmngr_core::{
     github::{all, feed_tags, folder, guesses, latest_tag, limit_message, pick, release, repo_id, repos, Asset, Release, Repo},
-    selfupdate::{highest, is_self, highest_tag},
+    selfupdate::{highest, highest_tag, is_self},
     Action, Package, Query,
 };
 use serde::{Deserialize, Serialize};
