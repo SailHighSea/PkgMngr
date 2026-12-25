@@ -841,9 +841,28 @@ async fn find_repo(app: AppHandle, window: WebviewWindow) -> Result<Option<githu
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+fn tracked_apps(app: AppHandle) -> Vec<github::Place> {
+    data_dir(&app).map(|dir| github::places(&dir)).unwrap_or_default()
+}
+
+#[tauri::command]
+fn forget_app(app: AppHandle, id: String) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("Wait for the commands to finish.".into());
+    }
+    github::forget(&data_dir(&app).ok_or("no data folder")?, &id)
+}
+
+#[tauri::command]
+async fn check_folder(app: AppHandle, path: String) -> Result<github::Contents, String> {
+    let data = data_dir(&app).ok_or("no data folder")?;
+    tauri::async_runtime::spawn_blocking(move || github::contents(&data, std::path::Path::new(&path))).await.map_err(|e| e.to_string())?
+}
+
 /// Tracks a chosen folder. It is checked again here, not taken on trust from the page.
 #[tauri::command]
-async fn track_app(app: AppHandle, id: String, path: String) -> Result<(), String> {
+async fn track_app(app: AppHandle, id: String, path: String) -> Result<Option<std::path::PathBuf>, String> {
     if RUNNING.load(Ordering::SeqCst) {
         return Err("Wait for the commands to finish.".into());
     }
@@ -1205,6 +1224,9 @@ fn main() {
             open_github,
             pick_app_folder,
             track_app,
+            tracked_apps,
+            forget_app,
+            check_folder,
             find_repo,
             prereleases,
             set_prerelease,

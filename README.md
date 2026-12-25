@@ -37,7 +37,7 @@ This is an early version: several actions are built but not yet tried on a real 
 - The Windows 64-bit portable file is picked, and its size and SHA-256 (when GitHub gives one) are checked.
 - Updates keep your settings and file names, so shortcuts still work. Files an earlier release shipped and the new one dropped are removed; programs are not.
 - Follow stable releases or pre-releases, app by app.
-- Track a portable app folder you already have. It is backed up before every update.
+- Getting an app from GitHub asks whether you already have it. Your folder is updated where it is, after a backup, and can be changed or no longer tracked from Installed.
 - "Find the repo for a folder" suggests repositories from the program's name.
 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
@@ -100,7 +100,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 - A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
 
 ### Look and settings
-- Light, dark or automatic theme, with Acrylic, Mica or Mica Alt.
+- Light, dark or automatic theme, with Acrylic, Mica or Mica Alt, or a solid Terminal theme.
 - An idle terminal screen with system facts and, when the terminal is wide enough, live CPU, memory and network graphs.
 - App icons, and logos from makers' websites for apps you do not have (can be turned off).
 - Right-click menu, built-in title bar and status bar.

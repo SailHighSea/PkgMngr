@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
+- Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
+- Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.
+### Fixed
+- A folder you already have can be chosen for an app PkgMngr has installed its own copy of. It used to say the app was already tracked.
+- A download that fails says why.
 ### Changed
 - The terminal's Run, Clear and Copy buttons are rounded squares instead of pills.
 - The app icon has a transparent background instead of a black box.
@@ -34,6 +41,7 @@
 - The divider under the user name on the terminal's idle screen is gone.
 - The usage graphs line up row for row with the facts beside them.
 ### Added
+- A Terminal theme in Settings: monospace, square corners and an orange accent, light or dark as Windows is.
 - Browse by category on Search: picked apps first, then everything winget tags that way.
 - Ignore updates: skip one version or all of an app's, from the right-click menu. An Ignored chip on Updates brings them back.
 - Update sizes in the new-version pill for winget, pip and GitHub, with the total for the ticked apps.

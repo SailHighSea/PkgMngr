@@ -67,6 +67,10 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   }
   if (command === 'remove_leftovers') return args.picks.map(({ index }) => [index, null]);
   if (command === 'is_admin') return false;
+  if (command === 'tracked_apps') return [{ id: 'sharkdp/bat', dir: 'D:\\Apps\\bat', own: true }, { id: 'BurntSushi/ripgrep', dir: 'D:\\Apps\\PkgMngr\\PkgMngrData\\apps\\ripgrep', own: false }];
+  if (command === 'pick_app_folder') return 'D:\\Apps\\Rufus';
+  if (command === 'check_folder') return { programs: ['rufus.exe'], bytes: 1500000 };
+  if (command === 'track_app' || command === 'forget_app') return null;
   if (command === 'app_icons') return {};
   if (command === 'categories') return [
     { id: 'browsers', title: 'Browsers', icon: 'globe', apps: [['Mozilla.Firefox', 'Firefox'], ['Brave.Brave', 'Brave'], ['Vivaldi.Vivaldi', 'Vivaldi']] },
@@ -425,8 +429,12 @@ function renderList() {
     const typed = list.filter.trim().match(/^(?:https?:\/\/)?(?:github\.com\/)?([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
     const repo = rows.find((r) => r.source === 'github')?.id || typed;
     if (repo) $('#sources').append(channelSwitch(repo));
-    const ids = adopting ? [adopting.id] : rows.filter((r) => r.source === 'github').map((r) => r.id);
-    for (const id of ids) $('#sources').append(trackButton(id));
+    // A repository with no release to list still has a way in, for a folder already here.
+    if (typed && !rows.some((r) => r.source === 'github') && !list.busy) {
+      const get = el('button', { textContent: `Get ${typed}…`, disabled: running });
+      get.onclick = () => getApp({ id: typed, name: typed.split('/')[1] });
+      $('#sources').append(get);
+    }
     $('#sources').append(findButton());
   }
 
@@ -460,13 +468,27 @@ function renderList() {
     if (p.source === 'choco' || machine.has(keyOf('', p))) name.append(el('span', { className: 'admin', title: ADMIN_HINT, ariaLabel: ADMIN_HINT, role: 'img' }, icon('shield')));
     const removable = action === 'uninstall';
     const picture = icons.get(p.id) || (setting('logos') === 'on' ? logos.get(p.id) : null);
-    const row = el(removable ? 'div' : 'label', { className: `row${removable ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : [p.name, p.id, p.version].filter(Boolean).join('\n') },
-      ...(removable ? [] : [box]),
+    // A new app from GitHub is asked about first, so it has a button in place of the tick box.
+    const fresh = action === 'install' && p.source === 'github' && !here.has(p.id.toLowerCase()) && !isSelf(p);
+    const note = p.source === 'github' ? githubNote(p) : null;
+    const row = el(removable || fresh ? 'div' : 'label', { className: `row${removable || fresh ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : [p.name, p.id, p.version].filter(Boolean).join('\n') },
+      ...(removable || fresh ? [] : [box]),
       picture
         ? el('span', { className: 'tile picture' }, el('img', { src: picture, alt: '' }))
         : el('span', { className: `tile tile${tile(p.id)}`, textContent: [...p.name.replace(/^@/, '')][0].toUpperCase() }),
-      el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id })),
+      el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id }),
+        ...(note ? [el('span', { className: note.failed ? 'where fail' : 'where', textContent: note.text, title: note.text })] : [])),
       versionCell(p, version));
+    if (note?.failed && !fresh) row.querySelector('.ver').append(retryButton(note.failed));
+    if (fresh) {
+      const get = el('button', { className: 'get', textContent: picked.has(key) ? 'In terminal ✕' : note?.failed ? 'Retry' : 'Get', disabled: running });
+      get.onclick = () => {
+        if (!picked.delete(key)) { getApp(p); return; }
+        renderList();
+        renderCommand();
+      };
+      row.append(get);
+    }
     if (removable) {
       const button = el('button', { className: 'uninstall', title: isSelf(p) ? 'This is PkgMngr, so it cannot remove itself' : picked.has(key) ? 'Cancel uninstall' : 'Uninstall', ariaLabel: `Uninstall ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running || cut || isSelf(p) }, icon('trash'));
       // It only puts the command in the terminal; Run, then Confirm, starts it.
@@ -475,7 +497,8 @@ function renderList() {
         renderList();
         renderCommand();
       };
-      row.append(button);
+      const acts = el('span', { className: 'acts' }, ...(placeOf(p.id) && p.source === 'github' ? [moreButton(p)] : []), button);
+      row.append(acts);
     }
     row.pkg = p; // for the right-click menu
     box.onchange = () => {
@@ -509,37 +532,6 @@ function linkWarning() {
   return el('div', { className: 'linked', role: 'alert' }, icon('shield'),
     el('span', {}, el('b', { textContent: `A web link opened ${linked}` }), el('small', { textContent: 'Anyone can publish an app. Check the owner before you install.' })),
     copy);
-}
-
-// The folder chosen for one app, waiting to be confirmed.
-let adopting = null;
-
-function trackButton(id) {
-  const chosen = adopting?.id === id ? adopting.path : '';
-  const button = el('button', {
-    textContent: chosen ? `Confirm: update ${id} in ${chosen}` : `I already have ${id}: choose its folder…`,
-    title: chosen ? 'Updates replace files here. A copy of the folder is kept first.' : 'Track a folder you already have',
-    disabled: running,
-  });
-  button.onclick = async () => {
-    try {
-      if (!chosen) {
-        const path = await invoke('pick_app_folder');
-        adopting = path ? { id, path } : null;
-      } else {
-        await invoke('track_app', { id, path: chosen });
-        adopting = finder = null;
-        flash(`✓ Tracking ${id}: see Updates`);
-        load('installed');
-        load('updates');
-      }
-    } catch (error) {
-      adopting = null;
-      flash(String(error));
-    }
-    renderList();
-  };
-  return button;
 }
 
 // A version that names its own channel says it; a GitHub app otherwise shows the one it follows.
@@ -648,7 +640,6 @@ function findButton() {
   const button = el('button', { textContent: finder?.busy ? 'Searching GitHub…' : 'Find the repo for a folder…', title: "Searches GitHub for the program's name", disabled: running || Boolean(finder?.busy) });
   button.onclick = async () => {
     finder = { busy: true };
-    adopting = null;
     renderList();
     try {
       finder = await invoke('find_repo');
@@ -667,7 +658,7 @@ function suggestions() {
   if (finder.busy) return '';
   const rows = finder.repos.map((repo) => {
     const use = el('button', { textContent: 'Use this', disabled: running });
-    use.onclick = () => { adopting = { id: repo.id, path: finder.path }; renderList(); };
+    use.onclick = () => confirmFolder({ id: repo.id, name: repo.id.split('/')[1] }, finder.path);
     return settingRow('source', repo.id, el('small', { textContent: `★ ${repo.stars}${repo.about ? ` · ${repo.about}` : ''}` }), use);
   });
   const title = rows.length ? `Which one is in ${finder.path}? Check before choosing.` : `GitHub has nothing named ${finder.name}`;
@@ -1336,6 +1327,7 @@ async function load(kind) {
   redraw();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
+  if (kind === 'installed') loadPlaces();
   if (kind === 'updates') {
     loadOwn();
     notifyUpdates();
@@ -1427,7 +1419,7 @@ function search() {
 
 // Choices are kept by the web view; `values` names the default first. A "list" is a drop-down.
 const SETTINGS = {
-  theme: { title: 'Theme', note: 'Window colours', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
+  theme: { title: 'Theme', note: 'Terminal follows Windows light or dark', list: true, options: { system: 'Auto', light: 'Light', dark: 'Dark', terminal: 'Terminal' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
   logos: { title: 'Logos', note: "From app makers' websites, which see the request", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
@@ -1568,9 +1560,13 @@ const badge = (id) => `[![Add to PkgMngr](https://img.shields.io/badge/Add%20to-
 
 async function applyTheme() {
   const theme = setting('theme');
+  // Terminal is a look of its own that is light or dark as Windows is.
+  const auto = theme === 'system' || theme === 'terminal';
   // null hands the window back to Windows, so the media query reports the real preference.
-  await invoke('set_theme', { dark: theme === 'system' ? null : theme === 'dark' });
-  document.documentElement.dataset.theme = theme === 'system' ? (prefersLight.matches ? 'light' : 'dark') : theme;
+  await invoke('set_theme', { dark: auto ? null : theme === 'dark' });
+  const root = document.documentElement;
+  root.dataset.theme = auto ? (prefersLight.matches ? 'light' : 'dark') : theme;
+  root.dataset.look = theme === 'terminal' ? 'terminal' : '';
 }
 
 const settingRow = (name, title, note, control) => el('div', { className: 'setrow' },
@@ -1662,7 +1658,7 @@ function renderSettings() {
   const focused = document.activeElement && document.activeElement.id;
   $('#status').textContent = 'Changes are saved at once.';
   $('main').replaceChildren(el('div', { className: 'settings' },
-    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.map((key) =>
+    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.filter((key) => key !== 'material' || setting('theme') !== 'terminal').map((key) =>
       settingRow(key, SETTINGS[key].title, el('small', { textContent: SETTINGS[key].note }), control(key))))),
     sourceList()));
   if (focused && $(`#${focused}`)) $(`#${focused}`).focus(); // arrow keys keep working on a drop-down

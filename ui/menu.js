@@ -94,8 +94,10 @@ function packageEntries(app) {
     }, running || cut || (what === 'uninstall' && isSelf(app))];
   };
   const main = { install: ['Select to install', 'Do not install'], upgrade: ['Select to update', 'Do not update'], uninstall: ['Uninstall', 'Cancel uninstall'] }[action];
+  const fresh = action === 'install' && app.source === 'github' && !isSelf(app)
+    && !(lists.installed.rows || []).some((p) => p.source === 'github' && p.id.toLowerCase() === app.id.toLowerCase());
   const entries = () => [
-    toggle(action, ...main),
+    fresh && !picked.has(keyOf(action, app)) ? ['Get…', () => { getApp(app); }, running] : toggle(action, ...main),
     ...(action === 'upgrade' ? [toggle('uninstall', 'Uninstall', 'Cancel uninstall')] : []),
     ...(action === 'upgrade' && app.available && !isSelf(app)
       ? [null,
@@ -111,7 +113,8 @@ function packageEntries(app) {
         : ['Include pre-releases', () => { setChannel(app.id, 'pre'); }]]
       : []),
     ...(app.source === 'github' && action !== 'install'
-      ? [['Open folder', () => { invoke('open_github', { id: app.id }).catch((error) => flash(String(error))); }]]
+      ? [['Open folder', () => { invoke('open_github', { id: app.id }).catch((error) => flash(String(error))); }],
+        ...(placeOf(app.id) ? placeEntries(app) : [])]
       : []),
     ...(app.source === 'github' ? [['Copy "Add to PkgMngr" badge', () => { copyText(badge(app.id)); }]] : []),
     ['Copy name', () => { copyText(app.name); }],

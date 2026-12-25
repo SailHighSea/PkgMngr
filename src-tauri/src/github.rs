@@ -384,17 +384,67 @@ fn safe_location(dir: &Path, data: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Starts tracking a folder the user already has. Nothing in it is changed.
-pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<(), String> {
-    folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+/// Starts tracking a folder the user already has, or moves an app to another one. Nothing
+/// in either folder is changed. A copy PkgMngr installed itself gives way: its shortcuts
+/// are removed, its files stay, and its folder is returned so that it can be named.
+pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<Option<PathBuf>, String> {
+    let name = folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    let mut left = None;
     change(data, |apps| {
-        if apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) {
-            return Err(format!("{id} is already tracked."));
-        }
         may_track(dir, data)?;
+        let at = apps.iter().position(|a| a.id.eq_ignore_ascii_case(id));
+        if let Some(old) = at.map(|i| apps.remove(i)).filter(|a| a.dir.is_none() || a.owned) {
+            for link in old.links.iter().filter(|l| l.extension().is_some_and(|x| x == "lnk")) {
+                let _ = fs::remove_file(link);
+            }
+            left = Some(old.dir.unwrap_or_else(|| data.join("apps").join(&name))).filter(|d| d.exists() && d != dir);
+        }
         apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
         Ok(())
+    })?;
+    Ok(left)
+}
+
+/// Where a tracked app is, and whether the folder is the user's own.
+#[derive(Serialize)]
+pub struct Place {
+    pub id: String,
+    pub dir: String,
+    pub own: bool,
+}
+
+pub fn places(data: &Path) -> Vec<Place> {
+    let apps = tracked(data).unwrap_or_default();
+    let place = |a: Tracked| {
+        let own = a.dir.is_some() && !a.owned;
+        let dir = a.dir.or_else(|| Some(data.join("apps").join(folder(&a.id)?)))?;
+        Some(Place { id: a.id, dir: dir.display().to_string(), own })
+    };
+    apps.into_iter().filter(|a| !is_self(&a.id)).filter_map(place).collect()
+}
+
+/// Stops tracking an app. Its folder and shortcuts are left as they are.
+pub fn forget(data: &Path, id: &str) -> Result<(), String> {
+    change(data, |apps| {
+        apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
+        Ok(())
     })
+}
+
+/// What a chosen folder holds, to show before it is tracked.
+#[derive(Serialize)]
+pub struct Contents {
+    pub programs: Vec<String>,
+    pub bytes: u64,
+}
+
+pub fn contents(data: &Path, dir: &Path) -> Result<Contents, String> {
+    may_track(dir, data)?;
+    let (mut files, mut bytes) = (0, 0);
+    measure(dir, &mut files, &mut bytes)?;
+    let mut programs = programs(dir);
+    programs.sort();
+    Ok(Contents { programs, bytes })
 }
 
 /// The programs directly in a folder, leaving out uninstallers, updaters and the like.
@@ -494,7 +544,7 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
         .args(["-f", "--max-filesize", &LIMIT.to_string(), "-o"])
         .arg(to)
         .args(["--", &asset.url])
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
     let status = loop {
@@ -508,7 +558,22 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
         out(format!("Downloading {}: {} of {} MB", asset.name, done >> 20, asset.size >> 20));
         thread::sleep(Duration::from_millis(300));
     };
-    status.success().then_some(()).ok_or_else(|| "The download did not finish.".into())
+    if status.success() {
+        return Ok(());
+    }
+    // With -sS it is one short line, so it cannot have filled the pipe.
+    let mut said = String::new();
+    if let Some(mut pipe) = child.stderr.take() {
+        let _ = std::io::Read::read_to_string(&mut pipe, &mut said);
+    }
+    Err(unfinished(&said))
+}
+
+fn unfinished(said: &str) -> String {
+    match said.lines().map(str::trim).rfind(|l| !l.is_empty()) {
+        Some(why) => format!("The download did not finish. {why}"),
+        None => "The download did not finish.".into(),
+    }
 }
 
 fn sha256(file: &Path) -> Result<String, String> {
@@ -845,6 +910,56 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_pkgmngr_installed_gives_way_to_your_folder() {
+        let root = fresh("switch");
+        let (data, own) = (root.join("data"), root.join("MyTool"));
+        let copy = data.join(r"apps\owner_tool");
+        for dir in [&copy, &own] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("tool.exe"), "x").unwrap();
+        }
+        let link = root.join("tool.lnk");
+        fs::write(&link, "").unwrap();
+        save(&data, &[Tracked { id: "owner/tool".into(), tag: "v1".into(), dir: None, owned: false, links: vec![link.clone()], files: Vec::new() }]).unwrap();
+
+        assert_eq!(adopt(&data, "Owner/Tool", &own).unwrap(), Some(data.join("apps").join("Owner_Tool")));
+        assert_eq!(app_dir(&data, "owner/tool").unwrap(), own);
+        assert_eq!(list(&data, &Query::Installed).0.len(), 1);
+        assert!(!link.exists() && copy.join("tool.exe").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_folder_can_be_looked_at_changed_and_forgotten() {
+        let root = fresh("places");
+        let (data, first, second) = (root.join("data"), root.join("First"), root.join("Second"));
+        fs::create_dir_all(&data).unwrap();
+        for dir in [&first, &second] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("tool.exe"), "abc").unwrap();
+        }
+        let found = contents(&data, &first).unwrap();
+        assert_eq!((found.programs, found.bytes), (vec!["tool.exe".to_string()], 3));
+        assert!(contents(&data, &data).is_err());
+
+        adopt(&data, "owner/tool", &first).unwrap();
+        assert_eq!(adopt(&data, "owner/tool", &second).unwrap(), None, "the first was the user's own");
+        let places = places(&data);
+        assert_eq!((places.len(), places[0].own), (1, true));
+        assert_eq!(places[0].dir, second.display().to_string());
+
+        forget(&data, "Owner/Tool").unwrap();
+        assert!(tracked(&data).unwrap().is_empty() && second.join("tool.exe").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_download_says_why() {
+        assert_eq!(unfinished("curl: (6) Could not resolve host\r\n"), "The download did not finish. curl: (6) Could not resolve host");
+        assert_eq!(unfinished(""), "The download did not finish.");
+    }
+
+    #[test]
     fn a_folder_already_there_is_backed_up_updated_and_never_removed() {
         let root = fresh("own");
         let (data, own) = (root.join("data"), root.join("MyTool"));
@@ -854,7 +969,6 @@ mod tests {
         fs::write(own.join("tool-1.0.exe"), "old").unwrap();
         fs::write(own.join("settings.ini"), "mine").unwrap();
         adopt(&data, "owner/tool", &own).unwrap();
-        assert!(adopt(&data, "owner/tool", &own).is_err(), "twice");
         assert_eq!(app_dir(&data, "owner/tool").unwrap(), own);
         assert_eq!(list(&data, &Query::Installed).0[0].version, UNKNOWN);
 

@@ -181,6 +181,7 @@ fn no_two_scripts_declare_the_same_name() {
         include_str!("../../ui/collections.js"),
         include_str!("../../ui/cleanup.js"),
         include_str!("../../ui/menu.js"),
+        include_str!("../../ui/adding.js"),
         include_str!("../../ui/tip.js"),
         include_str!("../../ui/scroll.js"),
         include_str!("../../ui/app.js"),
@@ -342,4 +343,33 @@ fn search_offers_categories_before_anything_is_typed() {
     }
     let main = include_str!("../src/main.rs");
     assert!(main.contains("categories,") && main.contains("tools::browse(genre)"));
+}
+
+#[test]
+fn terminal_is_a_theme_that_follows_windows() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("dark: 'Dark', terminal: 'Terminal' }"));
+    assert!(app.contains("const auto = theme === 'system' || theme === 'terminal';"));
+    assert!(app.contains("root.dataset.look = theme === 'terminal' ? 'terminal' : '';"));
+    // Both palettes, after the material rules they have to outrank.
+    let material = THEME.find(r#"[data-material^="mica"]"#).unwrap();
+    for rule in [r#":root[data-look="terminal"][data-theme] {"#, r#":root[data-look="terminal"][data-theme="light"] {"#] {
+        assert!(THEME.find(rule).expect(rule) > material, "{rule}");
+    }
+    // One character for each tab on the rail.
+    let tabs = app.lines().find(|l| l.starts_with("const TABS")).unwrap().matches(": '").count();
+    assert_eq!(STYLE.matches(".tabs button:nth-child(").count(), tabs);
+}
+
+#[test]
+fn a_new_github_app_is_asked_about_before_it_is_installed() {
+    let app = include_str!("../../ui/app.js");
+    let adding = include_str!("../../ui/adding.js");
+    assert!(include_str!("../../ui/index.html").contains(r#"<script src="adding.js"></script>"#));
+    assert!(adding.contains("Do you already have ${app.name}?") && adding.contains("'Is this the right folder?'"));
+    assert!(app.contains("...(removable || fresh ? [] : [box]),"), "no tick box to install a second copy with");
+    assert!(adding.contains("`Your folder · ${place.dir}`") && adding.contains("`Replaces files in ${place.dir} · backup first`"));
+    for command in ["tracked_apps,", "forget_app,", "check_folder,"] {
+        assert!(include_str!("../src/main.rs").contains(command), "{command}");
+    }
 }
