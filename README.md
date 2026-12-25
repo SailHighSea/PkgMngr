@@ -180,7 +180,7 @@ GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-re
 
 Pull requests and manual runs only check, test and build. Every run also fails on unformatted code, on a clippy warning or on a dependency with a known advisory (`cargo audit`), and the workflow pins its actions by commit. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
 
-A stable copy is offered stable releases. A dev or test build is offered the newest of both.
+A stable copy is offered stable releases. A dev or test build is offered the newest of both, also after it updates to a stable one. For any app set to Pre-release, the highest version of both is offered.
 
 ## Test by hand
 1. Tick two packages on Updates: the terminal shows two commands joined by `;`.

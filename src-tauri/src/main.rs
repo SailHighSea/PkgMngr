@@ -915,10 +915,11 @@ fn settings_file(app: &AppHandle) -> Option<PathBuf> {
 }
 
 #[tauri::command]
-fn load_settings(app: AppHandle) -> Option<settings::Settings> {
+fn load_settings(app: AppHandle) -> Result<Option<settings::Settings>, String> {
     // Earlier builds kept the file in the local app folder; it moves on the next save.
-    let old = || settings::load(&app.path().app_local_data_dir().ok()?.join("settings.json"));
-    settings::load(&settings_file(&app)?).or_else(old)
+    let old = || settings::load(&app.path().app_local_data_dir().ok()?.join("settings.json")).ok().flatten();
+    let Some(file) = settings_file(&app) else { return Ok(old()) };
+    Ok(settings::load(&file)?.or_else(old))
 }
 
 #[tauri::command]

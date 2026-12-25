@@ -68,3 +68,4 @@
 - Every page: title, one line under it, its refresh or scan button on the right.
 - Above a list: filter chips on the left, select all and unselect all on the right. Tabs are only for switching views.
 - A list sits in a card as tall as its rows, scrolling only when it must; the main action follows it.
+- Back up waits for the installed list to finish loading. If the list has an error, a warning says apps may be left out and the button reads "Back up n anyway…" before it saves.

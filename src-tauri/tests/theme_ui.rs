@@ -373,3 +373,11 @@ fn a_new_github_app_is_asked_about_before_it_is_installed() {
         assert!(include_str!("../src/main.rs").contains(command), "{command}");
     }
 }
+
+#[test]
+fn a_backup_with_apps_missing_is_asked_about_first() {
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.contains("if (busy || !rows) return"), "not from a list still being read");
+    assert!(views.contains("This backup may leave apps out.") && views.contains("anyway…"));
+    assert!(views.contains("!chosen.length || held)"));
+}

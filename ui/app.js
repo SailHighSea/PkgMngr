@@ -559,6 +559,7 @@ async function setChannel(id, channel) {
     renderCommand();
   } catch (error) {
     flash(String(error));
+    log('fail', String(error));
   }
 }
 
@@ -1733,7 +1734,13 @@ function saveSettings(extra = {}) {
 }
 
 async function restoreSettings() {
-  const saved = await invoke('load_settings');
+  let saved;
+  try {
+    saved = await invoke('load_settings');
+  } catch (error) {
+    log('fail', String(error)); // the file is kept; nothing is saved over it
+    return;
+  }
   if (!saved) return saveSettings();
   for (const key of SHARED) {
     if (saved[key]) localStorage.setItem(key, saved[key]);

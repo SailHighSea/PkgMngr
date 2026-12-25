@@ -39,13 +39,7 @@ pub fn release(id: &str, json: &str) -> Option<Release> {
     read(id, &serde_json::from_str(json).ok()?)
 }
 
-/// The newest of `.../releases`, a pre-release or not. Drafts are not published yet.
-pub fn newest(id: &str, json: &str) -> Option<Release> {
-    let list: Vec<Value> = serde_json::from_str(json).ok()?;
-    read(id, list.iter().find(|r| r.get("draft").and_then(Value::as_bool) != Some(true))?)
-}
-
-/// Every published release of `.../releases`.
+/// Every published release of `.../releases`, pre-releases too. Drafts are left out.
 pub fn all(id: &str, json: &str) -> Vec<Release> {
     let list: Vec<Value> = serde_json::from_str(json).unwrap_or_default();
     list.iter().filter(|r| r.get("draft").and_then(Value::as_bool) != Some(true)).filter_map(|r| read(id, r)).collect()

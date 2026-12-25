@@ -289,7 +289,13 @@ function backupLine(state, app) {
 
 function backupView() {
   const state = collections.backup;
-  if (!lists.installed.rows) return [empty('Waiting for the list of installed apps…')];
+  const { rows, busy, stale, error } = lists.installed;
+  // A list still being read may lack apps.
+  if (busy || !rows) return [empty(error && !busy ? error : 'Waiting for the list of installed apps…')];
+  if (state.from !== rows) Object.assign(state, { from: rows, rows: null, anyway: false });
+  // A source that failed has its apps missing, which a backup must not do quietly.
+  const missing = error || (stale ? 'The list could not be refreshed.' : '');
+  const held = Boolean(missing) && !state.anyway;
   if (!state.rows) {
     readBackupRows().catch((error) => { collections.error = String(error); });
     return [empty('Sorting your apps…')];
@@ -306,10 +312,13 @@ function backupView() {
     toolRow(Object.entries({ mine: `My apps ${count('mine')}`, system: `Windows and maker apps ${count('system')}` }).map(([group, text]) => chip(text, state.group === group, () => { state.group = group; renderCollections(); })),
       allOrNone(state.off, shown.map((a) => a.id))),
     el('div', { className: 'checks' }, ...shown.map((a) => backupLine(state, a))),
+    ...(missing ? [el('p', { className: 'hint error', role: 'alert', textContent: `This backup may leave apps out. ${missing}` })] : []),
     empty('Apps marked “install by hand” are remembered, but no package manager can install them. Keep a copy of the file off the Windows drive, or it goes with the reinstall.'),
     el('div', { className: 'bar' },
-      button(`Back up ${chosen.length}`, () => save(false), 'go', !chosen.length),
-      iconButton('saveAs', 'Save to another folder…', () => save(true), !chosen.length)),
+      held
+        ? button(`Back up ${chosen.length} anyway…`, () => { state.anyway = true; renderCollections(); }, '', !chosen.length)
+        : button(`Back up ${chosen.length}`, () => save(false), 'go', !chosen.length),
+      iconButton('saveAs', 'Save to another folder…', () => save(true), !chosen.length || held)),
   ];
 }
 
