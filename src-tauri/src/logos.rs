@@ -74,6 +74,24 @@ fn keep(file: &Path, bytes: &[u8]) {
     }
 }
 
+/// What `winget show` told about an app's website.
+#[derive(Debug, PartialEq)]
+enum Shown {
+    Page(String),
+    /// winget answered and names no page: there is nothing to look for until `MISS` ends.
+    NoPage,
+    /// winget failed, so nothing is known yet.
+    NoAnswer,
+}
+
+fn shown_page(stdout: &str, answered: bool) -> Shown {
+    match homepage(stdout) {
+        Some(page) => Shown::Page(page),
+        None if answered => Shown::NoPage,
+        None => Shown::NoAnswer,
+    }
+}
+
 /// The logo as a `data:` address. Blocks while it is looked up.
 pub fn logo(id: &str, data: &Path) -> Option<String> {
     let file = data.join("logos").join(cache_name(id)?);
@@ -91,12 +109,13 @@ pub fn logo(id: &str, data: &Path) -> Option<String> {
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
-    let Some(page) = homepage(&String::from_utf8_lossy(&shown.stdout)) else {
-        // winget answered and names no page: there is nothing to look for until `MISS` ends.
-        if shown.status.success() {
+    let page = match shown_page(&String::from_utf8_lossy(&shown.stdout), shown.status.success()) {
+        Shown::Page(page) => page,
+        Shown::NoPage => {
             keep(&file, b"");
+            return None;
         }
-        return None;
+        Shown::NoAnswer => return None,
     };
     let html = fetch(&page, PAGE_LIMIT);
     let text = String::from_utf8_lossy(html.as_deref().unwrap_or_default());
@@ -151,6 +170,16 @@ mod tests {
             None
         );
         assert_eq!(asked, ["https://inside.example/"], "the address on this network is never asked");
+    }
+
+    #[test]
+    fn a_missing_page_is_remembered_only_when_winget_answered() {
+        let named = "Found Maker App [Maker.App]\nVersion: 1.0\nHomepage: https://maker.example/\n";
+        let unnamed = "Found Maker App [Maker.App]\nVersion: 1.0\n";
+        assert_eq!(shown_page(named, true), Shown::Page("https://maker.example/".into()));
+        assert_eq!(shown_page(unnamed, true), Shown::NoPage);
+        assert_eq!(shown_page(unnamed, false), Shown::NoAnswer, "a failed winget is not a miss");
+        assert_eq!(shown_page("", false), Shown::NoAnswer);
     }
 
     #[test]

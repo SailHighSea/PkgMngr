@@ -98,7 +98,11 @@
 - Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
 - Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
 - The terminal's "While running" starts as Tidy log, and "Commands" as Short.
+- PkgMngr's own `curl` calls (logos, sizes, GitHub) ignore `.curlrc` and take addresses literally. A proxy set in `.curlrc` no longer applies to them: set the `HTTPS_PROXY` environment variable instead.
+- Logos found close together are drawn in one go instead of redrawing the whole list for each.
+- Releases are built without the CI's cached crates, so they no longer depend on earlier runs.
 ### Fixed
+- An app whose winget entry names no website is not asked about again on every start: the miss is kept for a week.
 - A download from GitHub whose connection drops is tried again, up to three more times.
 - With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
 - A PkgMngr test build updated to a stable release goes on being offered pre-releases.
