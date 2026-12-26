@@ -1,4 +1,4 @@
-use pkgmngr_core::github::{feed_tags, folder, guesses, latest_tag, limit_message, newest, pick, release, repo_id, repos, Asset};
+use pkgmngr_core::github::{all, feed_tags, folder, guesses, latest_tag, limit_message, pick, release, repo_id, repos, Asset};
 
 #[test]
 fn a_folder_says_what_to_search_for() {
@@ -10,11 +10,11 @@ fn a_folder_says_what_to_search_for() {
 }
 
 #[test]
-fn the_newest_release_may_be_a_pre_release() {
+fn pre_releases_are_listed_and_drafts_are_not() {
     let json = r#"[{"tag_name":"v3","draft":true,"assets":[]},{"tag_name":"v2-beta","prerelease":true,"assets":[]},{"tag_name":"v1","assets":[]}]"#;
-    assert_eq!(newest("owner/tool", json).unwrap().tag, "v2-beta");
+    assert_eq!(all("owner/tool", json).iter().map(|r| r.tag.as_str()).collect::<Vec<_>>(), ["v2-beta", "v1"]);
     for bad in ["", "{}", "[]"] {
-        assert_eq!(newest("owner/tool", bad), None, "{bad}");
+        assert!(all("owner/tool", bad).is_empty(), "{bad}");
     }
 }
 

@@ -55,6 +55,15 @@ fn follows_pre(data: &Path) -> bool {
     version().contains('-') || github::prereleases(data).iter().any(|id| is_self(id))
 }
 
+/// A test build updated to a finished release has no "-" left in its version, so what it
+/// was following is noted down first.
+fn keep_following(data: &Path, running: &str) -> Result<(), String> {
+    if running.contains('-') && !github::prereleases(data).iter().any(|id| is_self(id)) {
+        github::set_prerelease(data, REPO, true)?;
+    }
+    Ok(())
+}
+
 fn latest(data: &Path) -> Result<Option<Release>, String> {
     if !follows_pre(data) {
         return github::fetch(REPO, github::wants_pre(&github::prereleases(data), REPO));
@@ -199,6 +208,7 @@ pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(S
     let release = latest(data)?.filter(|r| newer(&version(), &r.tag)).ok_or("PkgMngr is up to date.")?;
     let asset = asset(&release).ok_or("That release has no PkgMngr zip.")?;
     require_checksum(asset)?;
+    keep_following(data, &version())?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Beside the exe, so that moving it into place stays on one drive.
     let work = exe.parent().ok_or("unusable folder")?.join(format!(".pkgmngr-work-{}", std::process::id()));
@@ -286,6 +296,16 @@ mod tests {
         let asset = |sha256: Option<&str>| Asset { name: "PkgMngr.zip".into(), url: String::new(), size: 1, sha256: sha256.map(String::from) };
         assert!(require_checksum(&asset(None)).is_err());
         assert!(require_checksum(&asset(Some("ab"))).is_ok());
+    }
+
+    #[test]
+    fn a_test_build_goes_on_taking_pre_releases_after_a_stable_update() {
+        let data = fresh("follow");
+        keep_following(&data, "1.0.0").unwrap();
+        assert!(github::prereleases(&data).is_empty(), "a stable copy stays on stable");
+        keep_following(&data, "1.0.1-dev-3").unwrap();
+        keep_following(&data, "1.0.1-dev-3").unwrap();
+        assert_eq!(github::prereleases(&data), [REPO]);
     }
 
     #[test]

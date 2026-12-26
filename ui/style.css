@@ -404,6 +404,12 @@ button.icon-only svg { width: 18px; height: 18px; fill: none; stroke: currentCol
 .collections button.chip.add { color: var(--muted); border-style: dashed; background: none; }
 
 /* Install popup for an app from GitHub. */
+.name span.where.fail { color: var(--fail-on-window); }
+.acts { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.row button.get, .row button.retry { min-height: 30px; padding: 0 12px; }
+dialog.install button.answer { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; text-align: left; }
+dialog.install button.answer[aria-pressed="true"] { background: var(--picked); border-color: var(--accent); }
+dialog.install .path { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); overflow-wrap: anywhere; }
 dialog.install { width: min(460px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 18px 20px; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 12px; }
 dialog.install::backdrop { background: var(--window); }
 dialog.install form { display: flex; flex-direction: column; gap: 6px; }
@@ -426,3 +432,46 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 .meter .graph.up { color: var(--ok); }
 /* The facts are capped so a long value wraps instead of pushing the graphs under the logo. */
 @container (min-width: 465px) { .meter { display: block; } .fetch { column-gap: 14px; justify-content: space-between; } .fetch-facts { max-width: 24ch; } }
+
+/* Terminal: monospace, square corners, shell marks. Colours are in theme.css. */
+:root[data-look="terminal"] body, :root[data-look="terminal"] body * { font-family: "Cascadia Mono", Consolas, monospace !important; }
+:root[data-look="terminal"], :root[data-look="terminal"] *, :root[data-look="terminal"] *::before, :root[data-look="terminal"] *::after { border-radius: 0 !important; }
+:root[data-look="terminal"] body { font-size: 13px; }
+:root[data-look="terminal"] .titlebar .brand .label::after { content: "_"; color: var(--accent); }
+:root[data-look="terminal"] h1 { font-size: 17px; text-transform: lowercase; }
+:root[data-look="terminal"] h1::before { content: "~/"; color: var(--muted); }
+:root[data-look="terminal"] .row { border-bottom: 1px dashed var(--edge); }
+:root[data-look="terminal"] .row:not(.act) { grid-template-columns: 3ch 28px minmax(0, 1fr) auto; }
+:root[data-look="terminal"] .tile:not(.picture) { border: 1px solid var(--edge); }
+:root[data-look="terminal"] input[type="checkbox"] { appearance: none; flex: none; width: 3ch; height: 1.4em; margin: 0; font-size: 13px; line-height: 1.4; cursor: pointer; }
+:root[data-look="terminal"] input[type="checkbox"]::before { content: "[ ]"; color: var(--muted); white-space: pre; }
+:root[data-look="terminal"] input[type="checkbox"]:checked::before { content: "[x]"; color: var(--accent); }
+:root[data-look="terminal"] input[type="checkbox"]:indeterminate::before { content: "[-]"; color: var(--accent); }
+:root[data-look="terminal"] input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
+:root[data-look="terminal"] .ver .pill { padding: 0 2px; border: 0; background: none; }
+:root[data-look="terminal"] #sources button { text-transform: lowercase; }
+:root[data-look="terminal"] #sources button[aria-pressed="true"], :root[data-look="terminal"] .tabs button[aria-selected="true"] { color: var(--ink); background: var(--accent); }
+:root[data-look="terminal"] .field::before { content: "/"; color: var(--accent); }
+:root[data-look="terminal"] .field > svg { display: none; }
+/* Characters for the rail, in the order of the tabs. */
+:root[data-look="terminal"] .tabs button > svg { display: none; }
+:root[data-look="terminal"] .tabs button:nth-child(1)::before { content: "/"; }
+:root[data-look="terminal"] .tabs button:nth-child(2)::before { content: "[x]"; }
+:root[data-look="terminal"] .tabs button:nth-child(3)::before { content: "↑"; }
+:root[data-look="terminal"] .tabs button:nth-child(4)::before { content: "{}"; }
+:root[data-look="terminal"] .tabs button:nth-child(5)::before { content: "rm"; }
+:root[data-look="terminal"] .tabs button:nth-child(6)::before { content: ":"; }
+:root[data-look="terminal"] .tabs button:nth-child(7)::before { content: "?"; }
+
+/* Settings: a card with a picture for each theme. */
+.looks { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+.looks + .setrow { border-top: 1px solid var(--edge); }
+.looks button { flex-direction: column; align-items: stretch; gap: 6px; width: 180px; padding: 8px; text-align: left; }
+.looks button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.looks .picture { display: flex; flex-direction: column; gap: 6px; height: 70px; padding: 8px; border: 1px solid var(--edge); }
+.looks .picture span { height: 14px; font: 11px/14px "Cascadia Mono", Consolas, monospace; }
+.looks .picture i { display: block; width: 80%; height: 7px; background: currentColor; }
+.looks .picture i + i { width: 55%; }
+.looks .of-default { border-radius: 10px; background: var(--look-default); color: var(--look-default-ink); }
+.looks .of-default i { border-radius: 4px; }
+.looks .of-terminal { background: var(--look-terminal); color: var(--look-terminal-ink); }

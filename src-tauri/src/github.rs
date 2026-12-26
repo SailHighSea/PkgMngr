@@ -14,8 +14,8 @@ use std::{
 };
 
 use pkgmngr_core::{
-    github::{feed_tags, folder, guesses, latest_tag, limit_message, newest, pick, release, repo_id, repos, Asset, Release, Repo},
-    selfupdate::is_self,
+    github::{all, feed_tags, folder, guesses, latest_tag, limit_message, pick, release, repo_id, repos, Asset, Release, Repo},
+    selfupdate::{highest, highest_tag, is_self},
     Action, Package, Query,
 };
 use serde::{Deserialize, Serialize};
@@ -118,13 +118,24 @@ fn curl() -> Result<Command, String> {
 
 /// The apps for which pre-releases are wanted too.
 pub fn prereleases(data: &Path) -> Vec<String> {
-    crate::collections::read(&data.join("github-pre.json")).unwrap_or_default()
+    pre_list(data).unwrap_or_default()
+}
+
+const PRE_UNREADABLE: &str = "github-pre.json cannot be read. Fix or delete it.";
+
+/// `None` when the file exists but cannot be read, so it must not be written over.
+fn pre_list(data: &Path) -> Option<Vec<String>> {
+    let file = data.join("github-pre.json");
+    if !file.exists() {
+        return Some(Vec::new());
+    }
+    crate::collections::read(&file)
 }
 
 pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
     folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
     let _held = PRE_LIST.lock().unwrap_or_else(|e| e.into_inner());
-    let mut ids = prereleases(data);
+    let mut ids = pre_list(data).ok_or(PRE_UNREADABLE)?;
     ids.retain(|other| !other.eq_ignore_ascii_case(id));
     if on {
         ids.push(id.into());
@@ -153,7 +164,7 @@ fn latest(id: &str, pre: bool) -> Result<Release, String> {
 pub(crate) fn fetch(id: &str, pre: bool) -> Result<Option<Release>, String> {
     let end = if pre { "?per_page=10" } else { "/latest" };
     let Some(body) = ask(id, end)? else { return Ok(None) };
-    (if pre { newest(id, &body) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
+    (if pre { highest(all(id, &body)) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
 }
 
 /// The newest tags as GitHub's public pages show them, which cost nothing of the API's
@@ -295,12 +306,13 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
         }
         Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
-            let wanted = prereleases(data);
+            // Checking stable releases only could offer an older version as an update.
+            let Some(wanted) = pre_list(data) else { return (packages, vec![PRE_UNREADABLE.into()]) };
             let checked: Vec<_> = apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)).collect();
             let found = in_parallel(&checked, AT_ONCE, |app| {
                 let pre = wants_pre(&wanted, &app.id);
                 // Nothing new on the public page: the API is not needed.
-                if public_tags(&app.id, pre).is_some_and(|tags| tags[0] == app.tag) {
+                if public_tags(&app.id, pre).is_some_and(|tags| highest_tag(&tags) == Some(&app.tag)) {
                     return Ok(None);
                 }
                 latest(&app.id, pre).map(|found| {
@@ -386,17 +398,67 @@ fn safe_location(dir: &Path, data: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Starts tracking a folder the user already has. Nothing in it is changed.
-pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<(), String> {
-    folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+/// Starts tracking a folder the user already has, or moves an app to another one. Nothing
+/// in either folder is changed. A copy PkgMngr installed itself gives way: its shortcuts
+/// are removed, its files stay, and its folder is returned so that it can be named.
+pub fn adopt(data: &Path, id: &str, dir: &Path) -> Result<Option<PathBuf>, String> {
+    let name = folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    let mut left = None;
     change(data, |apps| {
-        if apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) {
-            return Err(format!("{id} is already tracked."));
-        }
         may_track(dir, data)?;
+        let at = apps.iter().position(|a| a.id.eq_ignore_ascii_case(id));
+        if let Some(old) = at.map(|i| apps.remove(i)).filter(|a| a.dir.is_none() || a.owned) {
+            for link in old.links.iter().filter(|l| l.extension().is_some_and(|x| x == "lnk")) {
+                let _ = fs::remove_file(link);
+            }
+            left = Some(old.dir.unwrap_or_else(|| data.join("apps").join(&name))).filter(|d| d.exists() && d != dir);
+        }
         apps.push(Tracked { id: id.into(), tag: UNKNOWN.into(), dir: Some(dir.into()), owned: false, links: Vec::new(), files: Vec::new() });
         Ok(())
+    })?;
+    Ok(left)
+}
+
+/// Where a tracked app is, and whether the folder is the user's own.
+#[derive(Serialize)]
+pub struct Place {
+    pub id: String,
+    pub dir: String,
+    pub own: bool,
+}
+
+pub fn places(data: &Path) -> Vec<Place> {
+    let apps = tracked(data).unwrap_or_default();
+    let place = |a: Tracked| {
+        let own = a.dir.is_some() && !a.owned;
+        let dir = a.dir.or_else(|| Some(data.join("apps").join(folder(&a.id)?)))?;
+        Some(Place { id: a.id, dir: dir.display().to_string(), own })
+    };
+    apps.into_iter().filter(|a| !is_self(&a.id)).filter_map(place).collect()
+}
+
+/// Stops tracking an app. Its folder and shortcuts are left as they are.
+pub fn forget(data: &Path, id: &str) -> Result<(), String> {
+    change(data, |apps| {
+        apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
+        Ok(())
     })
+}
+
+/// What a chosen folder holds, to show before it is tracked.
+#[derive(Serialize)]
+pub struct Contents {
+    pub programs: Vec<String>,
+    pub bytes: u64,
+}
+
+pub fn contents(data: &Path, dir: &Path) -> Result<Contents, String> {
+    may_track(dir, data)?;
+    let (mut files, mut bytes) = (0, 0);
+    measure(dir, &mut files, &mut bytes)?;
+    let mut programs = programs(dir);
+    programs.sort();
+    Ok(Contents { programs, bytes })
 }
 
 /// The programs directly in a folder, leaving out uninstallers, updaters and the like.
@@ -491,12 +553,16 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     Ok((dir, notes))
 }
 
+/// A connection the other end drops part way is tried again, three more times.
+const RETRY: [&str; 5] = ["--retry", "3", "--retry-delay", "2", "--retry-all-errors"];
+
 pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<(), String> {
     let mut child = curl()?
+        .args(RETRY)
         .args(["-f", "--max-filesize", &LIMIT.to_string(), "-o"])
         .arg(to)
         .args(["--", &asset.url])
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
     let status = loop {
@@ -510,7 +576,22 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
         out(format!("Downloading {}: {} of {} MB", asset.name, done >> 20, asset.size >> 20));
         thread::sleep(Duration::from_millis(300));
     };
-    status.success().then_some(()).ok_or_else(|| "The download did not finish.".into())
+    if status.success() {
+        return Ok(());
+    }
+    // With -sS it is one short line, so it cannot have filled the pipe.
+    let mut said = String::new();
+    if let Some(mut pipe) = child.stderr.take() {
+        let _ = std::io::Read::read_to_string(&mut pipe, &mut said);
+    }
+    Err(unfinished(&said))
+}
+
+fn unfinished(said: &str) -> String {
+    match said.lines().map(str::trim).rfind(|l| !l.is_empty()) {
+        Some(why) => format!("The download did not finish. {why}"),
+        None => "The download did not finish.".into(),
+    }
 }
 
 fn sha256(file: &Path) -> Result<String, String> {
@@ -630,11 +711,25 @@ fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec
     if let Some(parent) = dir.parent() {
         fs::create_dir_all(parent).map_err(io)?;
     }
-    fs::rename(&ready, dir).map_err(|e| {
-        let _ = fs::rename(&old, dir);
-        e.to_string()
-    })?;
+    swap_in(&ready, dir, &old, |from, to| fs::rename(from, to))?;
     Ok((notes, files))
+}
+
+/// Puts the new folder where the app is, or the old one back. When neither works, says
+/// where the old one is.
+fn swap_in(ready: &Path, dir: &Path, old: &Path, rename: impl Fn(&Path, &Path) -> std::io::Result<()>) -> Result<(), String> {
+    rename(ready, dir).map_err(|e| {
+        if old.exists() && rename(old, dir).is_err() {
+            format!("{e}. The old version could not be put back. It is in {}", old.display())
+        } else {
+            e.to_string()
+        }
+    })
+}
+
+/// A work folder holding the only copy of an app that is not where it was.
+fn keeps_the_only_copy(work: &Path, dir: &Path) -> bool {
+    work.join("old").exists() && !dir.exists()
 }
 
 /// The program an installed app is started by: the only one, else the one named like the
@@ -737,7 +832,7 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         })?;
         return Ok(if own { format!("No longer tracked. Your folder was left as it is:\n{}", dir.display()) } else { "Moved to the Recycle Bin.".into() });
     }
-    let found = latest(id, wants_pre(&prereleases(data), id))?;
+    let found = latest(id, wants_pre(&pre_list(data).ok_or(PRE_UNREADABLE)?, id))?;
     let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
     // Choices are checked before anything is downloaded.
     let new = new.filter(|_| !apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) && !dir.exists());
@@ -751,7 +846,15 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         return Err(format!("The release's file name cannot be used: {:?}", asset.name));
     }
     clear_old_work(beside);
-    let work = beside.join(format!(".pkgmngr-work-{}", std::process::id()));
+    // A kept copy of an app is not written over: its folder's number is skipped.
+    let mut number = u64::from(std::process::id());
+    let work = loop {
+        let work = beside.join(format!(".pkgmngr-work-{number}"));
+        if !work.join("old").exists() {
+            break work;
+        }
+        number += 1;
+    };
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let file = work.join(&asset.name);
@@ -761,7 +864,9 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         let (_, notes) = apply(data, id, &found.tag, &file, &work, new)?;
         Ok((checked, notes))
     });
-    let _ = fs::remove_dir_all(&work);
+    if installed.is_ok() || !keeps_the_only_copy(&work, &dir) {
+        let _ = fs::remove_dir_all(&work);
+    }
     let (checked, notes) = installed?;
     let mut said = format!("Installed {} {} ({checked}).\n{}", id, found.tag, dir.display());
     for note in notes {
@@ -847,6 +952,87 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_pkgmngr_installed_gives_way_to_your_folder() {
+        let root = fresh("switch");
+        let (data, own) = (root.join("data"), root.join("MyTool"));
+        let copy = data.join(r"apps\owner_tool");
+        for dir in [&copy, &own] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("tool.exe"), "x").unwrap();
+        }
+        let link = root.join("tool.lnk");
+        fs::write(&link, "").unwrap();
+        save(&data, &[Tracked { id: "owner/tool".into(), tag: "v1".into(), dir: None, owned: false, links: vec![link.clone()], files: Vec::new() }]).unwrap();
+
+        assert_eq!(adopt(&data, "Owner/Tool", &own).unwrap(), Some(data.join("apps").join("Owner_Tool")));
+        assert_eq!(app_dir(&data, "owner/tool").unwrap(), own);
+        assert_eq!(list(&data, &Query::Installed).0.len(), 1);
+        assert!(!link.exists() && copy.join("tool.exe").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_folder_can_be_looked_at_changed_and_forgotten() {
+        let root = fresh("places");
+        let (data, first, second) = (root.join("data"), root.join("First"), root.join("Second"));
+        fs::create_dir_all(&data).unwrap();
+        for dir in [&first, &second] {
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("tool.exe"), "abc").unwrap();
+        }
+        let found = contents(&data, &first).unwrap();
+        assert_eq!((found.programs, found.bytes), (vec!["tool.exe".to_string()], 3));
+        assert!(contents(&data, &data).is_err());
+
+        adopt(&data, "owner/tool", &first).unwrap();
+        assert_eq!(adopt(&data, "owner/tool", &second).unwrap(), None, "the first was the user's own");
+        let places = places(&data);
+        assert_eq!((places.len(), places[0].own), (1, true));
+        assert_eq!(places[0].dir, second.display().to_string());
+
+        forget(&data, "Owner/Tool").unwrap();
+        assert!(tracked(&data).unwrap().is_empty() && second.join("tool.exe").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_rollback_keeps_the_old_version() {
+        let root = fresh("rollback");
+        let (ready, dir, work) = (root.join("ready"), root.join("app"), root.join("work"));
+        let old = work.join("old");
+        fs::create_dir_all(&old).unwrap();
+        let fail = |_: &Path, _: &Path| Err(std::io::Error::other("in use"));
+        let error = swap_in(&ready, &dir, &old, fail).unwrap_err();
+        assert!(error.contains(&old.display().to_string()), "{error}");
+        assert!(keeps_the_only_copy(&work, &dir));
+        // Put back: nothing to keep.
+        fs::rename(&old, &dir).unwrap();
+        assert!(!keeps_the_only_copy(&work, &dir));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_pre_release_list_is_not_written_over() {
+        let data = fresh("pre");
+        fs::write(data.join("github-pre.json"), "[\"owner/a\"").unwrap();
+        assert!(set_prerelease(&data, "owner/b", true).is_err());
+        assert_eq!(fs::read_to_string(data.join("github-pre.json")).unwrap(), "[\"owner/a\"");
+        assert_eq!(list(&data, &Query::Updates).1, [PRE_UNREADABLE]);
+        fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn windows_curl_takes_the_retry_options() {
+        assert!(curl().unwrap().args(RETRY).arg("--version").output().unwrap().status.success());
+    }
+
+    #[test]
+    fn a_failed_download_says_why() {
+        assert_eq!(unfinished("curl: (6) Could not resolve host\r\n"), "The download did not finish. curl: (6) Could not resolve host");
+        assert_eq!(unfinished(""), "The download did not finish.");
+    }
+
+    #[test]
     fn a_folder_already_there_is_backed_up_updated_and_never_removed() {
         let root = fresh("own");
         let (data, own) = (root.join("data"), root.join("MyTool"));
@@ -856,7 +1042,6 @@ mod tests {
         fs::write(own.join("tool-1.0.exe"), "old").unwrap();
         fs::write(own.join("settings.ini"), "mine").unwrap();
         adopt(&data, "owner/tool", &own).unwrap();
-        assert!(adopt(&data, "owner/tool", &own).is_err(), "twice");
         assert_eq!(app_dir(&data, "owner/tool").unwrap(), own);
         assert_eq!(list(&data, &Query::Installed).0[0].version, UNKNOWN);
 

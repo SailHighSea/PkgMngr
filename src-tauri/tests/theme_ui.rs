@@ -181,6 +181,7 @@ fn no_two_scripts_declare_the_same_name() {
         include_str!("../../ui/collections.js"),
         include_str!("../../ui/cleanup.js"),
         include_str!("../../ui/menu.js"),
+        include_str!("../../ui/adding.js"),
         include_str!("../../ui/tip.js"),
         include_str!("../../ui/scroll.js"),
         include_str!("../../ui/app.js"),
@@ -342,4 +343,44 @@ fn search_offers_categories_before_anything_is_typed() {
     }
     let main = include_str!("../src/main.rs");
     assert!(main.contains("categories,") && main.contains("tools::browse(genre)"));
+}
+
+#[test]
+fn the_theme_and_light_or_dark_are_chosen_apart() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("options: { default: 'Default', terminal: 'Terminal' }"));
+    assert!(app.contains("options: { system: 'Auto', light: 'Light', dark: 'Dark' }"));
+    assert!(app.contains("root.dataset.look = setting('look') === 'terminal' ? 'terminal' : '';"));
+    assert!(app.contains("'look', 'theme', 'material'"), "both are shared with the elevated copy");
+    assert!(app.contains("localStorage.setItem('look', 'terminal');"), "a saved Terminal choice is kept");
+    assert!(app.contains("key === 'look' ? lookCards()"), "the theme is picked from pictures");
+    // Both palettes, after the material rules they have to outrank.
+    let material = THEME.find(r#"[data-material^="mica"]"#).unwrap();
+    for rule in [r#":root[data-look="terminal"][data-theme] {"#, r#":root[data-look="terminal"][data-theme="light"] {"#] {
+        assert!(THEME.find(rule).expect(rule) > material, "{rule}");
+    }
+    // One character for each tab on the rail.
+    let tabs = app.lines().find(|l| l.starts_with("const TABS")).unwrap().matches(": '").count();
+    assert_eq!(STYLE.matches(".tabs button:nth-child(").count(), tabs);
+}
+
+#[test]
+fn a_new_github_app_is_asked_about_before_it_is_installed() {
+    let app = include_str!("../../ui/app.js");
+    let adding = include_str!("../../ui/adding.js");
+    assert!(include_str!("../../ui/index.html").contains(r#"<script src="adding.js"></script>"#));
+    assert!(adding.contains("Do you already have ${app.name}?") && adding.contains("'Is this the right folder?'"));
+    assert!(app.contains("...(removable || fresh ? [] : [box]),"), "no tick box to install a second copy with");
+    assert!(adding.contains("`Your folder · ${place.dir}`") && adding.contains("`Replaces files in ${place.dir} · backup first`"));
+    for command in ["tracked_apps,", "forget_app,", "check_folder,"] {
+        assert!(include_str!("../src/main.rs").contains(command), "{command}");
+    }
+}
+
+#[test]
+fn a_backup_with_apps_missing_is_asked_about_first() {
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.contains("if (busy || !rows) return"), "not from a list still being read");
+    assert!(views.contains("This backup may leave apps out.") && views.contains("anyway…"));
+    assert!(views.contains("!chosen.length || held)"));
 }

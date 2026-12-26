@@ -20,3 +20,23 @@
 :root[data-theme="light"][data-material^="mica"] { --window: rgba(249, 250, 255, .45); }
 /* A page opened in a browser has no backdrop behind it. */
 :root.demo body { background: var(--solid); }
+/* Terminal: SwiftDL's look. Solid, so these follow the material rules and outrank them. */
+:root[data-look="terminal"][data-theme] {
+  --window: #101114; --pane: transparent; --hover: rgba(255, 255, 255, .04); --picked: rgba(255, 138, 31, .16);
+  --solid: #15171b; --edge: #2c3038; --text: #e8e9ed; --muted: #8b909b; --accent: #ff8a1f; --accent2: #ff8a1f; --ink: #101114; --new: #7fd88f; --fail-on-window: #e6c14a; --thumb: #3a3f47;
+  --term: #15171b; --term-text: #e8e9ed; --term-muted: #8b909b; --term-pane: rgba(255, 255, 255, .07); --term-edge: #2c3038;
+  --term-accent: #ff8a1f; --term-accent2: #ff8a1f; --term-ink: #101114; --flag: #c9ccd3; --ok: #7fd88f; --fail: #ff6b63;
+  --on-tile: #ff8a1f;
+  --tile0: #191b20; --tile1: #191b20; --tile2: #191b20; --tile3: #191b20; --tile4: #191b20; --tile5: #191b20; --tile6: #191b20; --tile7: #191b20;
+}
+:root[data-look="terminal"][data-theme="light"] {
+  --window: #f4f1ea; --hover: rgba(31, 29, 24, .05); --picked: rgba(168, 79, 0, .12);
+  --solid: #fdfcf8; --edge: #d9d3c5; --text: #1f1d18; --muted: #6b665a; --accent: #a84f00; --accent2: #a84f00; --ink: #ffffff; --new: #1c6b33; --fail-on-window: #7a6200; --thumb: #c6bfae;
+  --term: #fdfcf8; --term-text: #1f1d18; --term-muted: #6b665a; --term-pane: rgba(31, 29, 24, .06); --term-edge: #d9d3c5;
+  --term-accent: #a84f00; --term-accent2: #a84f00; --term-ink: #ffffff; --flag: #35322b; --ok: #1c6b33; --fail: #b3261e;
+  --on-tile: #a84f00;
+  --tile0: #f7f4ee; --tile1: #f7f4ee; --tile2: #f7f4ee; --tile3: #f7f4ee; --tile4: #f7f4ee; --tile5: #f7f4ee; --tile6: #f7f4ee; --tile7: #f7f4ee;
+}
+/* The pictures of the two themes on Settings, in the light or dark now shown. */
+:root { --look-default: #171b2b; --look-default-ink: #86a8ff; --look-terminal: #101114; --look-terminal-ink: #ff8a1f; }
+:root[data-theme="light"] { --look-default: #edf0f8; --look-default-ink: #2b55d4; --look-terminal: #f4f1ea; --look-terminal-ink: #a84f00; }
