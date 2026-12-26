@@ -21,6 +21,11 @@ fn scoop_lists() {
     let export = "WARN  old\r\n{\"buckets\":[],\"apps\":[{\"Name\":\"ripgrep\",\"Version\":\"15.1.0\",\"Source\":\"main\"}]}";
     let installed = Tool::Scoop.parse(&Query::Installed, export);
     assert_eq!((installed[0].id.as_str(), installed[0].version.as_str()), ("ripgrep", "15.1.0"));
+    assert!(pkgmngr_core::scoop::export_readable(export));
+    assert!(pkgmngr_core::scoop::export_readable("{\"buckets\":[],\"apps\":[]}"), "no apps is still a list");
+    for broken in ["", "ERROR 'git' isn't installed.", "{\"apps\":[{\"Name\":", "WARN only\r\n"] {
+        assert!(!pkgmngr_core::scoop::export_readable(broken), "{broken:?}");
+    }
 
     let status = "WARN  Scoop out of date.\n\nName    Installed Version Latest Version Missing Dependencies Info\n----    ----------------- -------------- -------------------- ----\nripgrep 15.0.0            15.1.0\nheld    1.0                                                   Held\n\n";
     let updates = Tool::Scoop.parse(&Query::Updates, status);

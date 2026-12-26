@@ -280,7 +280,8 @@ fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
 #[test]
 fn an_open_app_is_asked_about_before_its_update() {
     let app = include_str!("../../ui/app.js");
-    assert!(app.contains("await askToClose(items, () => run(only))) return;"));
+    assert!(app.contains("asked = await askToClose(items, () => run(only));"));
+    assert!(app.contains("if (running || starting) return;"), "a second click while asking does not start it twice");
     assert!(app.contains("'Close, update and reopen'") && app.contains("'Update anyway'"));
     assert!(include_str!("../../ui/index.html").contains(r#"<div id="open-apps"></div>"#));
 }

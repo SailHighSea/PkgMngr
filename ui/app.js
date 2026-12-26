@@ -146,6 +146,8 @@ const picked = new Map(); // key -> {action, id, source}
 let tab = 'updates';
 let source = '';
 let running = false;
+// Set while Run is asking which apps are open, so a second click does not start it twice.
+let starting = false;
 let startedAt = 0;
 let confirming = false; // uninstall needs a second click
 let jobs = []; // one per command run, for the compact output styles
@@ -266,6 +268,7 @@ function ignoredRow(entry) {
 const sizes = new Map();
 const sizeKey = (row) => `${row.source}\n${row.id}\n${row.available}`;
 async function loadSizes() {
+  if (away) return; // asked for when the window is shown
   const rows = offered().filter((p) => p.available && !sizes.has(sizeKey(p)));
   if (!rows.length) return;
   for (const p of rows) sizes.set(sizeKey(p), undefined); // asked for
@@ -679,7 +682,8 @@ function loadLogos(rows) {
 
 async function logoWorker() {
   logoWorkers += 1;
-  while (logoQueue.length && setting('logos') === 'on') {
+  // In the tray nobody sees them: the rest waits until the window is shown again.
+  while (logoQueue.length && setting('logos') === 'on' && !away) {
     const id = logoQueue.shift();
     if (logos.has(id)) continue;
     logos.set(id, null);
@@ -696,6 +700,7 @@ async function logoWorker() {
 
 // Icons exist only for what is on this computer; other rows keep their letter.
 async function loadIcons(rows) {
+  if (away) return; // asked for when the window is shown
   // A search result that is not installed keeps its letter: matching it by name would
   // borrow the blank icon a removed program leaves in the Start menu.
   const here = tab === 'search' ? new Set((lists.installed.rows || []).map((p) => p.id.toLowerCase())) : null;
@@ -1145,10 +1150,18 @@ async function askToClose(items, again) {
 
 // Everything ticked, or only the one being retried.
 async function run(only) {
-  if (running) return;
+  if (running || starting) return;
   const keys = only || [...picked.keys()];
   const items = keys.map((key) => picked.get(key)).filter(Boolean);
-  if (!items.length || await askToClose(items, () => run(only))) return;
+  if (!items.length) return;
+  starting = true;
+  let asked;
+  try {
+    asked = await askToClose(items, () => run(only));
+  } finally {
+    starting = false;
+  }
+  if (asked) return;
   $('#open-apps').replaceChildren();
   const events = tauri ? new tauri.core.Channel() : {};
   const done = new Set();
@@ -1316,7 +1329,13 @@ async function load(kind) {
   const redraw = () => { renderHeader(); if (tab === kind || kind === 'machine') renderList(); renderStatusBar(); };
   redraw();
   try {
-    const { packages, errors } = await invoke('query', { kind, text: list.filter });
+    // Each source is shown as soon as it answers; the rest keep what they had.
+    const answered = tauri ? new tauri.core.Channel() : {};
+    answered.onmessage = ({ source, packages }) => {
+      list.rows = [...(list.rows || []).filter((p) => p.source !== source), ...packages];
+      redraw();
+    };
+    const { packages, errors } = await invoke('query', { kind, text: list.filter, answered });
     list.rows = packages;
     list.error = errors.join(' ');
     list.checkedAt = Date.now();
@@ -1795,7 +1814,8 @@ async function start() {
     tauri.event.listen('link', takeLink);
     tauri.event.listen('ask-tray', askTray);
     tauri.event.listen('hidden', () => { away = true; unload(); });
-    tauri.event.listen('shown', () => { away = false; });
+    // What was put off in the tray: icons and logos come with the redraw, then the sizes.
+    tauri.event.listen('shown', () => { away = false; redraw(); loadSizes(); });
     tauri.event.listen('updates', () => { invoke('take_updates'); show('updates'); });
     tauri.event.listen('check', () => { if (!running) load('updates'); });
     setInterval(() => { if (!running) load('updates'); }, CHECK_EVERY);
