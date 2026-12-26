@@ -309,6 +309,8 @@ async fn execute(app: AppHandle, items: Vec<Item>, events: Channel<Event>) -> Re
     })
     .await
     .map_err(|e| e.to_string());
+    // A command may have updated one of the tools.
+    tools::forget_versions();
     RUNNING.store(false, Ordering::SeqCst);
     result
 }
@@ -746,7 +748,7 @@ fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
 }
 
 #[tauri::command]
-async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::Listing, String> {
+async fn query(app: AppHandle, kind: String, text: String, answered: Channel<tools::Answered>) -> Result<tools::Listing, String> {
     let query = to_query(&kind, text)?;
     if let Query::Search(_) = query {
         winget::args(&query)?; // reports an unusable search text
@@ -755,9 +757,20 @@ async fn query(app: AppHandle, kind: String, text: String) -> Result<tools::List
     let data = data_dir(&app);
     let dir = data.clone().filter(|_| matches!(query, Query::Installed));
     tauri::async_runtime::spawn_blocking(move || {
-        let mut listing = tools::list(&query);
+        // GitHub is asked beside the package managers, not after them.
+        let github = data.clone().map(|data| {
+            let query = query.clone();
+            std::thread::spawn(move || github::list(&data, &query))
+        });
+        let mut listing = tools::list(&query, |source| {
+            // A page that has gone only misses the early rows.
+            let _ = answered.send(source);
+        });
         if let Some(data) = &data {
-            let (packages, errors) = github::list(data, &query);
+            let (packages, errors) = match github.map(std::thread::JoinHandle::join) {
+                Some(Ok(found)) => found,
+                _ => (Vec::new(), vec!["GitHub apps could not be listed.".to_string()]),
+            };
             listing.packages.extend(packages);
             listing.errors.extend(errors);
             match query {

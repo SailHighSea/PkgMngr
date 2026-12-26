@@ -98,7 +98,14 @@
 - Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
 - Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
 - The terminal's "While running" starts as Tidy log, and "Commands" as Short.
+- Lists show each source as soon as it answers instead of waiting for the slowest, and GitHub apps are asked at the same time as the package managers.
+- The package managers' versions are asked once, and again only after commands run or a tool's program changes.
+- In the tray, sizes, icons and logos are not looked up; they come when the window is shown.
 ### Fixed
+- Scoop answering with no readable list is reported as an error, not as "no apps installed".
+- A second click on Run while it asks about open apps no longer starts the commands twice.
+- Uninstalling a GitHub app whose folder is gone says so, instead of "Moved to the Recycle Bin".
+- An app's backup is replaced only once the new copy is complete, so a full disk no longer leaves a partial one.
 - A download from GitHub whose connection drops is tried again, up to three more times.
 - With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
 - A PkgMngr test build updated to a stable release goes on being offered pre-releases.

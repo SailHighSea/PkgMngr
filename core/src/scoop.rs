@@ -31,6 +31,12 @@ struct App {
     version: String,
 }
 
+/// Whether `scoop export` printed a list at all. An empty one is a list; an error or a
+/// half-written answer is not, and must not be taken for "no apps installed".
+pub fn export_readable(output: &str) -> bool {
+    output.find('{').is_some_and(|start| serde_json::from_str::<Export>(&output[start..]).is_ok())
+}
+
 pub fn parse(query: &Query, output: &str) -> Vec<Package> {
     match query {
         Query::Installed => {

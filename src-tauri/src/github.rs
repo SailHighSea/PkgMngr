@@ -529,11 +529,21 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
     }
     // One copy of what was there before is kept.
     if dir.exists() {
-        let backup = data.join("app-backups").join(folder(id).ok_or("unusable id")?);
+        let name = folder(id).ok_or("unusable id")?;
+        let backup = data.join("app-backups").join(&name);
+        // The new copy is made beside the last one, which is only replaced once it is whole.
+        let fresh = data.join("app-backups").join(format!("{name}.new"));
+        if fresh.exists() {
+            fs::remove_dir_all(&fresh).map_err(|e| format!("An unfinished backup could not be removed: {e}"))?;
+        }
+        if let Err(e) = overlay(&dir, &fresh) {
+            let _ = fs::remove_dir_all(&fresh);
+            return Err(format!("Not backed up, so not updated: {e}"));
+        }
         if backup.exists() {
             fs::remove_dir_all(&backup).map_err(|e| format!("The last backup could not be replaced: {e}"))?;
         }
-        overlay(&dir, &backup).map_err(|e| format!("Not backed up, so not updated: {e}"))?;
+        fs::rename(&fresh, &backup).map_err(|e| format!("The new backup could not be put in place: {e}"))?;
     }
     let (mut notes, files) = place(file, &dir, work, &entry.files)?;
     entry.files = files;
@@ -814,7 +824,9 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         let entry = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
         // A folder the user had before is theirs to keep.
         let own = entry.as_ref().is_some_and(|a| a.dir.is_some() && !a.owned);
-        if !own && dir.exists() {
+        // A drive that cannot be read is not the same as a folder that is gone.
+        let present = dir.try_exists().map_err(|e| format!("The folder cannot be checked, so nothing was done: {e}"))?;
+        if !own && present {
             if entry.as_ref().is_some_and(|a| a.owned) {
                 safe_location(&dir, data)?;
             }
@@ -828,7 +840,13 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
             apps.retain(|a| !a.id.eq_ignore_ascii_case(id));
             Ok(())
         })?;
-        return Ok(if own { format!("No longer tracked. Your folder was left as it is:\n{}", dir.display()) } else { "Moved to the Recycle Bin.".into() });
+        return Ok(if own {
+            format!("No longer tracked. Your folder was left as it is:\n{}", dir.display())
+        } else if present {
+            "Moved to the Recycle Bin.".into()
+        } else {
+            format!("The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}", dir.display())
+        });
     }
     let found = latest(id, wants_pre(&pre_list(data).ok_or(PRE_UNREADABLE)?, id))?;
     let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
@@ -970,6 +988,22 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_folder_is_not_said_to_be_in_the_recycle_bin() {
+        let root = fresh("gone");
+        let data = root.join("data");
+        fs::create_dir_all(&data).unwrap();
+        change(&data, |apps| {
+            apps.push(Tracked { id: "owner/gone".into(), tag: "v1".into(), dir: None, owned: false, links: Vec::new(), files: Vec::new() });
+            Ok(())
+        })
+        .unwrap();
+        let said = run(&data, Action::Uninstall, "owner/gone", None, &AtomicBool::new(false), |_| {}).unwrap();
+        assert!(said.starts_with("The folder was not found"), "{said}");
+        assert_eq!(tracked(&data), Some(Vec::new()));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn a_folder_can_be_looked_at_changed_and_forgotten() {
         let root = fresh("places");
         let (data, first, second) = (root.join("data"), root.join("First"), root.join("Second"));
@@ -1051,6 +1085,13 @@ mod tests {
         assert_eq!(fs::read_to_string(own.join("settings.ini")).unwrap(), "mine");
         assert_eq!(fs::read_to_string(data.join(r"app-backups\owner_tool\tool-1.0.exe")).unwrap(), "old");
         assert_eq!(list(&data, &Query::Installed).0[0].version, "v2");
+
+        // The next update replaces the backup only once the new copy is whole.
+        let newer = root.join("tool-3.0.exe");
+        fs::write(&newer, "newer").unwrap();
+        apply(&data, "owner/tool", "v3", &newer, &root.join("work-3"), None).unwrap();
+        assert_eq!(fs::read_to_string(data.join(r"app-backups\owner_tool\tool-1.0.exe")).unwrap(), "new");
+        assert!(!data.join(r"app-backups\owner_tool.new").exists(), "no half-made copy is left");
 
         run(&data, Action::Uninstall, "owner/tool", None, &AtomicBool::new(false), |_| {}).unwrap();
         assert!(own.join("tool-1.0.exe").is_file(), "the user's folder stays");

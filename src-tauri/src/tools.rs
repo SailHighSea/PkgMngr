@@ -1,12 +1,16 @@
 //! Finds each package manager and runs its list commands.
 
 use std::{
+    fs,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Output},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        mpsc, Mutex, PoisonError,
+    },
     thread,
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use pkgmngr_core::{cargo, genres, scoop, tools::Tool, winget, Package, Query};
@@ -132,8 +136,32 @@ pub fn launch(tool: Tool) -> Option<Launch> {
     }
 }
 
+/// Versions already asked for, with the program and its date when asked: asking starts
+/// every tool again (Chocolatey takes seconds), so it is done once until something changes.
+type Known = (&'static str, PathBuf, Option<SystemTime>, String);
+static VERSIONS: Mutex<Vec<Known>> = Mutex::new(Vec::new());
+
+/// Forgets the versions, after commands that may have updated a tool.
+pub fn forget_versions() {
+    VERSIONS.lock().unwrap_or_else(PoisonError::into_inner).clear();
+}
+
 pub fn version(tool: Tool) -> Option<String> {
     let launch = launch(tool)?;
+    let date = fs::metadata(&launch.program).and_then(|m| m.modified()).ok();
+    let known = VERSIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((.., version)) = known.iter().find(|(name, program, at, _)| *name == tool.name() && *program == launch.program && *at == date) {
+        return Some(version.clone());
+    }
+    drop(known);
+    let found = ask_version(&launch)?;
+    let mut known = VERSIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    known.retain(|(name, ..)| *name != tool.name());
+    known.push((tool.name(), launch.program, date, found.clone()));
+    Some(found)
+}
+
+fn ask_version(launch: &Launch) -> Option<String> {
     let ask = || {
         let output = Command::new(&launch.program).args(&launch.prefix).arg("--version").creation_flags(CREATE_NO_WINDOW).output().ok()?;
         Tool::version_in(&String::from_utf8_lossy(&output.stdout)).filter(|_| output.status.success())
@@ -170,6 +198,11 @@ fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Ve
         let said = if text.trim().is_empty() || tool == Tool::Npm { &errors } else { &text };
         let last = said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
         return Err(format!("{name} failed (exit {code:#010x}): {}", last.trim()));
+    }
+    // Scoop can exit 0 and still print no list: that is not "nothing installed".
+    if tool == Tool::Scoop && *query == Query::Installed && packages.is_empty() && !scoop::export_readable(&text) {
+        let last = text.lines().chain(errors.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
+        return Err(format!("{name} gave no list it could read: {}", last.trim()));
     }
     if tool == Tool::Cargo && *query == Query::Updates {
         return cargo_updates(launch, packages);
@@ -226,27 +259,45 @@ pub fn browse(genre: &genres::Genre) -> Result<Vec<Package>, String> {
     Ok(genres::found(&answers.into_iter().collect::<Result<Vec<_>, _>>()?))
 }
 
-/// Asks every installed tool at the same time.
-pub fn list(query: &Query) -> Listing {
-    let workers: Vec<_> = Tool::ALL
-        .into_iter()
-        .filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?)))
-        .map(|(tool, launch, args)| {
-            let query = query.clone();
-            thread::spawn(move || run(tool, &launch, &query, &args))
-        })
-        .collect();
+/// One source's packages, sent as soon as it answers so the page need not wait for the slowest.
+#[derive(Serialize)]
+pub struct Answered {
+    pub source: &'static str,
+    pub packages: Vec<Package>,
+}
+
+/// Asks every installed tool at the same time. `answered` hears each source that
+/// succeeds as it finishes; the listing returned holds them all.
+pub fn list(query: &Query, mut answered: impl FnMut(Answered)) -> Listing {
+    let (sent, received) = mpsc::channel();
+    let mut asked = 0;
+    for (tool, launch, args) in Tool::ALL.into_iter().filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?))) {
+        let (query, sent) = (query.clone(), sent.clone());
+        thread::spawn(move || {
+            let _ = sent.send((tool, run(tool, &launch, &query, &args)));
+        });
+        asked += 1;
+    }
+    drop(sent);
     let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
     // Said, so that a list without it is not taken for the whole of this computer.
     if winget_path().is_none() {
         listing.errors.push("winget was not found. It comes with App Installer from the Microsoft Store.".into());
     }
-    for worker in workers {
-        match worker.join() {
-            Ok(Ok(packages)) => listing.packages.extend(packages),
-            Ok(Err(error)) => listing.errors.push(error),
-            Err(_) => listing.errors.push("A source stopped unexpectedly.".into()),
+    let mut heard = 0;
+    // Ends when every worker has answered or stopped.
+    for (tool, result) in received {
+        heard += 1;
+        match result {
+            Ok(packages) => {
+                answered(Answered { source: tool.name(), packages: packages.clone() });
+                listing.packages.extend(packages);
+            }
+            Err(error) => listing.errors.push(error),
         }
+    }
+    for _ in heard..asked {
+        listing.errors.push("A source stopped unexpectedly.".into());
     }
     listing
 }
@@ -307,7 +358,7 @@ mod tests {
     #[ignore]
     fn probe_sources() {
         for query in [Query::Installed, Query::Updates, Query::Search("requests".into())] {
-            let listing = list(&query);
+            let listing = list(&query, |_| {});
             for source in ["pip", "npm", "cargo"] {
                 let found: Vec<_> = listing.packages.iter().filter(|p| p.source == source).map(|p| p.id.as_str()).collect();
                 println!("{query:?} {source}: {} {:?}", found.len(), found.iter().take(5).collect::<Vec<_>>());
