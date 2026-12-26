@@ -670,6 +670,10 @@ function suggestions() {
 // Pictures arrive after the page: draw whichever page shows them again.
 const redraw = () => { if (tab === 'collections') renderCollections(); else if (lists[tab]) renderList(); };
 
+// Logos found close together are drawn in one go, not one whole list each.
+let logoRedraw = null;
+const redrawSoon = () => { logoRedraw ??= setTimeout(() => { logoRedraw = null; redraw(); }, 200); };
+
 // Apps with no picture on this computer get their maker's logo, a few at a time.
 function loadLogos(rows) {
   const ids = rows.filter((p) => p.source === 'winget' && !p.id.endsWith('…') && !logos.has(p.id)).map((p) => p.id);
@@ -687,7 +691,7 @@ async function logoWorker() {
       const url = await invoke('web_logo', { id });
       if (url) {
         logos.set(id, url);
-        redraw();
+        redrawSoon();
       }
     } catch { /* the letter stays */ }
   }
