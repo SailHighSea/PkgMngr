@@ -99,6 +99,7 @@
 - Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
 - The terminal's "While running" starts as Tidy log, and "Commands" as Short.
 ### Fixed
+- Switching tabs could wait on disk work on the window's own thread, and settings or collections were sometimes looked for in the wrong folder when several were read at once.
 - A download from GitHub whose connection drops is tried again, up to three more times.
 - With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
 - A PkgMngr test build updated to a stable release goes on being offered pre-releases.

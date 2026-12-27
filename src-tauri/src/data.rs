@@ -3,6 +3,10 @@
 use std::{
     fs,
     path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        OnceLock,
+    },
 };
 
 const NAME: &str = "PkgMngrData";
@@ -11,14 +15,18 @@ const NAME: &str = "PkgMngrData";
 fn beside(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?.join(NAME);
     fs::create_dir_all(&dir).ok()?;
-    let probe = dir.join(format!("probe-{}", std::process::id()));
+    // A name of its own: one caller removing a shared probe made another's write fail.
+    static ASKED: AtomicUsize = AtomicUsize::new(0);
+    let probe = dir.join(format!("probe-{}-{}", std::process::id(), ASKED.fetch_add(1, Ordering::Relaxed)));
     fs::write(&probe, b"").ok()?;
     let _ = fs::remove_file(probe);
     Some(dir)
 }
 
+/// Asked once: nearly every command needs it, and each probe writes to disk.
 pub fn portable_dir() -> Option<PathBuf> {
-    beside(&std::env::current_exe().ok()?)
+    static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+    DIR.get_or_init(|| beside(&std::env::current_exe().ok()?)).clone()
 }
 
 /// What the data folder holds, for the About page.
@@ -82,6 +90,19 @@ mod tests {
         }
         let found = contents(&dir);
         assert_eq!((found.settings_bytes, found.backups, found.registry_files, found.logos, found.logo_bytes), (2, 1, 1, 1, 4));
+    }
+
+    /// Commands ask for the folder from several threads at once.
+    #[test]
+    fn asking_at_once_finds_the_same_folder() {
+        let root = std::env::temp_dir().join(format!("pkgmngr-probe-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let exe = root.join("app.exe");
+        std::thread::scope(|scope| {
+            let asked: Vec<_> = (0..8).map(|_| scope.spawn(|| (0..200).filter(|_| beside(&exe).is_none()).count())).collect();
+            assert_eq!(asked.into_iter().map(|a| a.join().unwrap()).sum::<usize>(), 0);
+        });
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

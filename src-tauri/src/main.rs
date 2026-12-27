@@ -415,7 +415,7 @@ async fn web_logo(app: AppHandle, id: String) -> Result<Option<String>, String> 
     tauri::async_runtime::spawn_blocking(move || logos::logo(&id, &data)).await.map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn data_info(app: AppHandle) -> Option<data::Contents> {
     data_dir(&app).map(|dir| data::contents(&dir))
 }
@@ -461,7 +461,7 @@ async fn update_sizes(rows: Vec<sizes::Row>) -> Result<Vec<Option<u64>>, String>
     tauri::async_runtime::spawn_blocking(move || sizes::of(&rows)).await.map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn system_info() -> system::Info {
     system::info()
 }
@@ -595,7 +595,7 @@ fn data_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     Ok(data_dir(app).ok_or("no folder for the file")?.join(name))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_collections(app: AppHandle) -> Result<Vec<collections::Collection>, String> {
     let file = data_file(&app, "collections.json")?;
     if !file.exists() {
@@ -645,7 +645,7 @@ struct Saved {
 }
 
 /// The backups kept beside the exe, newest first.
-#[tauri::command]
+#[tauri::command(async)]
 fn list_backups(app: AppHandle) -> Vec<Saved> {
     let Some(dir) = data_dir(&app) else { return Vec::new() };
     let installed = cache::load(&dir.join("installed.json"));
@@ -735,7 +735,7 @@ fn cache_file(app: &AppHandle, query: &Query) -> Option<PathBuf> {
     Some(data_dir(app)?.join(name))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
     let mut packages = cache::load(&cache_file(&app, &to_query(&kind, String::new()).ok()?)?)?;
     packages.retain(|p| p.available.is_none() || selfupdate::still_wanted(p));
@@ -796,7 +796,7 @@ fn open_github(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 /// What is known about a newer PkgMngr, and where this one is.
-#[tauri::command]
+#[tauri::command(async)]
 fn self_status() -> selfupdate::Status {
     selfupdate::status()
 }
@@ -841,7 +841,7 @@ async fn find_repo(app: AppHandle, window: WebviewWindow) -> Result<Option<githu
     .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn tracked_apps(app: AppHandle) -> Vec<github::Place> {
     data_dir(&app).map(|dir| github::places(&dir)).unwrap_or_default()
 }
@@ -870,7 +870,7 @@ async fn track_app(app: AppHandle, id: String, path: String) -> Result<Option<st
     tauri::async_runtime::spawn_blocking(move || github::adopt(&data, &id, std::path::Path::new(&path))).await.map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn prereleases(app: AppHandle) -> Vec<String> {
     data_dir(&app).map(|dir| github::prereleases(&dir)).unwrap_or_default()
 }
@@ -905,7 +905,7 @@ async fn usage() -> Result<meter::Usage, String> {
 }
 
 /// Which package managers were found.
-#[tauri::command]
+#[tauri::command(async)]
 fn sources() -> Vec<(&'static str, bool)> {
     Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).collect()
 }
@@ -914,7 +914,7 @@ fn settings_file(app: &AppHandle) -> Option<PathBuf> {
     Some(data_dir(app)?.join("settings.json"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_settings(app: AppHandle) -> Result<Option<settings::Settings>, String> {
     // Earlier builds kept the file in the local app folder; it moves on the next save.
     let old = || settings::load(&app.path().app_local_data_dir().ok()?.join("settings.json")).ok().flatten();
