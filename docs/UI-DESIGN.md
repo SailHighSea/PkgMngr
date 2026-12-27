@@ -2,7 +2,7 @@
 
 - The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
 - A status bar at the bottom, in monospace terminal segments divided by `--edge` lines: activity (filled `--new` when Ready), installed count, update count (`--fail-on-window`), then every found source with its version (name in `--accent`), Administrator or Standard user, and the app version on the accent gradient. A narrow window drops the sources and version; a middling one clips the sources first.
-- One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath.
+- One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath; there, an idle one (nothing ticked, running or previewed) shows only its bar.
 - Rail: tab icons (Search, Installed, Updates with a count badge, Collections, Cleanup, History, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden. Ticks kept over that restart are confirmed: the first Run becomes "Confirm run (n)", or "Confirm uninstall (n)".
 - One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
 - Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
@@ -39,7 +39,7 @@
 - Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; takes the chosen Material through a heavier tint of its own, so it stays close to its solid colours; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `~` `:` `?`, tooltips unchanged). The other icons stay.
 - The window uses the Windows material chosen in Settings, or none for Solid. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
 - Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
-- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.
+- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px. Text is 14px, second lines and notes 12.5px. Keyboard focus is a ring outside the control (inside for window controls and segments); a focused tick box rings its whole row.
 - Scroll bars show only while the pointer is over the area.
 - A narrow list hides the old version.
 - Design mockup: `docs/mockup-v2.html`, layout C.

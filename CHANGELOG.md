@@ -99,6 +99,9 @@
 - Uninstall asks for a second click.
 - Frosted glass window, light and dark themes, hover scroll bars and a resizable terminal.
 ### Changed
+- Easier to read: text is 14px as in Windows 11 (was 13px), second lines and notes 12.5px (was 11.5px), and the Updates count 10.5px (was 9px). Buttons and rows keep their compact heights.
+- In a narrow window, an idle terminal folds down to its bar, so the list gets the room; it opens again as soon as something is ticked, runs or is previewed.
+- Keyboard focus is easier to see: a ring outside the control, and the whole row when its tick box has the focus.
 - As administrator, pip, npm, cargo and Scoop now run without the administrator rights, and ticks kept over the restart are confirmed before they run (lists tried as administrator; no install or upgrade tried).
 - The terminal's Run, Clear and Copy buttons are rounded squares instead of pills.
 - The app icon has a transparent background instead of a black box.
