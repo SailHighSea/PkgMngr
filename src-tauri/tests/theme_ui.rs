@@ -280,7 +280,8 @@ fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
 #[test]
 fn an_open_app_is_asked_about_before_its_update() {
     let app = include_str!("../../ui/app.js");
-    assert!(app.contains("await askToClose(items, () => run(only))) return;"));
+    assert!(app.contains("asked = await askToClose(items, () => run(only));"));
+    assert!(app.contains("if (running || starting) return;"), "a second click while asking does not start it twice");
     assert!(app.contains("'Close, update and reopen'") && app.contains("'Update anyway'"));
     assert!(include_str!("../../ui/index.html").contains(r#"<div id="open-apps"></div>"#));
 }
@@ -383,4 +384,15 @@ fn a_backup_with_apps_missing_is_asked_about_first() {
     assert!(views.contains("if (busy || !rows) return"), "not from a list still being read");
     assert!(views.contains("This backup may leave apps out.") && views.contains("anyway…"));
     assert!(views.contains("!chosen.length || held)"));
+}
+
+#[test]
+fn a_partly_loaded_list_is_not_taken_for_the_whole_one() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("list.partial = !list.rows;"));
+    assert!(app.contains("if (list.partial) list.rows = null;"), "a failed load keeps no half list");
+    let collections = include_str!("../../ui/collections.js");
+    assert!(collections.contains("if (!installedKnown()) return 'all';"));
+    assert!(collections.contains("!chosen.length || !installedKnown()"));
+    assert!(collections.contains("if (!installedKnown() || !state.result)"));
 }

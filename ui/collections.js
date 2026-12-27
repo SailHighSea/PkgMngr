@@ -46,6 +46,8 @@ async function attempt(work) {
 }
 
 const installedRows = () => lists.installed.rows || [];
+// Sources answer one at a time: an app is only missing once all of them have.
+const installedKnown = () => Boolean(lists.installed.rows) && !lists.installed.partial;
 const sameId = (a, b) => a.toLowerCase() === b.toLowerCase();
 // A Store package shows as `MSIX\Name_version_…`; a pasted command names it `Name`.
 const onThisPc = (app) => installedRows().find((p) => (developer(p.source) || developer(app.source)
@@ -124,7 +126,7 @@ function addCollection(name, items) {
 const STATES = { missing: 'Not on this PC', drop: 'To remove', here: 'Installed', gone: 'Already removed', all: 'Apps' };
 
 function stateOf(item, found) {
-  if (!lists.installed.rows) return 'all';
+  if (!installedKnown()) return 'all';
   if (item.action === 'install') return found ? 'here' : 'missing';
   return found ? 'drop' : 'gone';
 }
@@ -235,7 +237,7 @@ function listsView() {
             }
           }
           tickAll(items, chosen.length - items.length);
-        }, 'go', !chosen.length || !lists.installed.rows),
+        }, 'go', !chosen.length || !installedKnown()),
         iconButton('export', 'Export to a file', () => attempt(async () => {
           const file = await invoke('export_collection', { list });
           if (file) state.note = `Saved to ${file}`;
@@ -364,7 +366,7 @@ function restoreView() {
       el('div', { className: 'checks saved' }, ...(rows.length ? rows : [empty(state.saved ? 'No backup in PkgMngrData yet. Make one under Back up, or choose a file.' : 'Looking for backups…')]), fromFileRow())];
   }
   const all = iconButton('backups', 'All backups', () => { state.data = state.result = null; state.saved = undefined; renderCollections(); });
-  if (!lists.installed.rows || !state.result) return [empty('Waiting for the list of installed apps…'), el('div', { className: 'bar' }, all, choose)];
+  if (!installedKnown() || !state.result) return [empty('Waiting for the list of installed apps…'), el('div', { className: 'bar' }, all, choose)];
   return restoreList(state, all);
 }
 
