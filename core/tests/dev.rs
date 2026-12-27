@@ -68,8 +68,14 @@ fn commands_and_unsafe_names() {
 #[test]
 fn developer_packages_are_kept_apart_from_apps() {
     assert!(developer("npm") && !developer("winget") && !developer(""));
-    let package =
-        |id: &str, name: &str, source: &str| Package { name: name.into(), id: id.into(), version: "1".into(), available: None, source: source.into() };
+    let package = |id: &str, name: &str, source: &str| Package {
+        name: name.into(),
+        id: id.into(),
+        version: "1".into(),
+        available: None,
+        source: source.into(),
+        about: String::new(),
+    };
     let wanted = [backup::App { id: "Git.Git".into(), source: "winget".into(), name: "git".into() }];
     let installed = [package("git", "git", "pip"), package("copilot", "copilot", "npm")];
     let result = backup::compare(&wanted, &installed);

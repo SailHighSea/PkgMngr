@@ -48,7 +48,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
 
 fn package(name: &str, version: &str, available: Option<String>) -> Option<Package> {
     crate::plain_name(name)?;
-    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "pip".into() })
+    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "pip".into(), about: String::new() })
 }
 
 pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {

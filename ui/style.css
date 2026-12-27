@@ -78,6 +78,8 @@ h1 { margin: 0; font-size: 20px; }
 .admin { flex: none; color: var(--fail-on-window); }
 .admin svg { display: block; width: 15px; height: 15px; }
 .name span { color: var(--muted); font-size: 12px; }
+/* What the app is for: in the text colour, so it reads before the id under it. */
+.name .purpose { color: var(--text); }
 .ver { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--edge); background: var(--pane); }
 .pill.new { color: var(--new); }

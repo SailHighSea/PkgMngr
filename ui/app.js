@@ -77,10 +77,10 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   if (command === 'track_app' || command === 'forget_app') return null;
   if (command === 'app_icons') return {};
   if (command === 'categories') return [
-    { id: 'browsers', title: 'Browsers', icon: 'globe', apps: [['Mozilla.Firefox', 'Firefox'], ['Brave.Brave', 'Brave'], ['Vivaldi.Vivaldi', 'Vivaldi']] },
-    { id: 'documents', title: 'PDF and ebooks', icon: 'file', apps: [['SumatraPDF.SumatraPDF', 'SumatraPDF']] },
-    { id: 'media', title: 'Audio and video', icon: 'play', apps: [['VideoLAN.VLC', 'VLC media player']] },
-    { id: 'development', title: 'Development', icon: 'commands', apps: [['Git.Git', 'Git']] },
+    { id: 'browsers', title: 'Browsers', icon: 'globe', apps: [['Mozilla.Firefox', 'Firefox', 'Open-source web browser from Mozilla'], ['Brave.Brave', 'Brave', 'Web browser that blocks ads and trackers'], ['Vivaldi.Vivaldi', 'Vivaldi', 'Web browser with many layout options']] },
+    { id: 'documents', title: 'PDF and ebooks', icon: 'file', apps: [['SumatraPDF.SumatraPDF', 'SumatraPDF', 'Small, fast reader for PDF and ebooks']] },
+    { id: 'media', title: 'Audio and video', icon: 'play', apps: [['VideoLAN.VLC', 'VLC media player', 'Plays almost any video or audio file']] },
+    { id: 'development', title: 'Development', icon: 'commands', apps: [['Git.Git', 'Git', 'Version control for code']] },
   ];
   if (command === 'browse') return [{ source: 'winget', name: 'Zen Browser', id: 'Zen-Team.Zen-Browser', version: '1.17', available: null }];
   if (command === 'update_sizes') return args.rows.map((row, i) => (row.source === 'npm' || row.source === 'cargo' ? null : (i + 1) * 17300000));
@@ -110,11 +110,11 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
 
 // Made-up versions of well-known packages, one or more from every source.
 function demoPackages(kind, query = '') {
-  const rows = (list) => list.map(([source, name, id, version, available]) => ({ source, name, id, version, available: available || null }));
+  const rows = (list) => list.map(([source, name, id, version, available, about]) => ({ source, name, id, version, available: available || null, ...(about ? { about } : {}) }));
   if (kind === 'search') {
     return rows(query.includes('/')
       ? [['github', 'rufus', 'pbatard/rufus', '4.9']]
-      : [['winget', 'Visual Studio Code', 'Microsoft.VisualStudioCode', '1.109.2'], ['scoop', 'neovim', 'main/neovim', '0.11.5'], ['choco', 'Notepad++', 'notepadplusplus', '8.8.8'], ['npm', 'code-server', 'code-server', '4.105.0'], ['cargo', 'helix-term', 'helix-term', '25.7.1']]);
+      : [['winget', 'Visual Studio Code', 'Microsoft.VisualStudioCode', '1.109.2'], ['scoop', 'neovim', 'main/neovim', '0.11.5', null, 'Vim-fork focused on extensibility and usability'], ['choco', 'Notepad++', 'notepadplusplus', '8.8.8'], ['npm', 'code-server', 'code-server', '4.105.0', null, 'Run VS Code on a remote server'], ['cargo', 'helix-term', 'helix-term', '25.7.1', null, 'A post-modern text editor']]);
   }
   const all = rows([
     ['github', 'bat', 'sharkdp/bat', 'v0.25.0', 'v0.26.0'],
@@ -348,7 +348,7 @@ function categoryTiles() {
 function openCategory(c) {
   genre = c;
   widened = false;
-  Object.assign(lists.search, { rows: c.apps.map(([id, name]) => ({ source: 'winget', id, name, version: '', available: null })), error: '', filter: '', checkedAt: Date.now() });
+  Object.assign(lists.search, { rows: c.apps.map(([id, name, about]) => ({ source: 'winget', id, name, about, version: '', available: null })), error: '', filter: '', checkedAt: Date.now() });
   $('.search').value = '';
   renderList();
   $('main').scrollTop = 0;
@@ -523,12 +523,14 @@ function renderList() {
     // A new app from GitHub is asked about first, so it has a button in place of the tick box.
     const fresh = action === 'install' && p.source === 'github' && !here.has(p.id.toLowerCase()) && !isSelf(p);
     const note = p.source === 'github' ? githubNote(p) : null;
-    const row = el(removable || fresh ? 'div' : 'label', { className: `row${removable || fresh ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : [p.name, p.id, p.version].filter(Boolean).join('\n') },
+    const row = el(removable || fresh ? 'div' : 'label', { className: `row${removable || fresh ? ' act' : ''}${picked.has(key) ? ' on' : ''}`, title: cut ? 'winget shortened this id, so it cannot be selected' : [p.name, p.about, p.id, p.version].filter(Boolean).join('\n') },
       ...(removable || fresh ? [] : [box]),
       picture
         ? el('span', { className: 'tile picture' }, el('img', { src: picture, alt: '' }))
         : el('span', { className: `tile tile${tile(p.id)}`, textContent: [...p.name.replace(/^@/, '')][0].toUpperCase() }),
-      el('span', { className: 'name' }, name, el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id }),
+      el('span', { className: 'name' }, name,
+        ...(p.about ? [el('span', { className: 'purpose', textContent: p.about })] : []),
+        el('span', { textContent: p.source ? `${p.id} · ${p.source}` : p.id }),
         ...(note ? [el('span', { className: note.failed ? 'where fail' : 'where', textContent: note.text, title: note.text })] : [])),
       versionCell(p, version));
     if (note?.failed && !fresh) row.querySelector('.ver').append(retryButton(note.failed));

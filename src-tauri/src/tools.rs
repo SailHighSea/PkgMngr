@@ -244,12 +244,23 @@ fn ask_version(launch: &Launch) -> Option<String> {
     })
 }
 
+/// Where Scoop keeps its buckets: its own `SCOOP` variable, or its default folder.
+fn scoop_root() -> Option<std::path::PathBuf> {
+    let set = std::env::var_os("SCOOP").filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    set.or_else(|| std::env::var_os("USERPROFILE").map(|home| std::path::PathBuf::from(home).join("scoop")))
+}
+
 fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Vec<Package>, String> {
     let name = tool.name();
     let output = launch.output(args).map_err(|e| format!("{name} is unavailable: {e}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let errors = String::from_utf8_lossy(&output.stderr);
-    let packages = tool.parse(query, &text);
+    let mut packages = tool.parse(query, &text);
+    if tool == Tool::Scoop && matches!(query, Query::Search(_)) {
+        if let Some(root) = scoop_root() {
+            scoop::describe(&root, &mut packages);
+        }
+    }
     let code = output.status.code().unwrap_or(-1);
     // Finding nothing is reported as a failure by some of them.
     let nothing = match tool {

@@ -1,5 +1,7 @@
 //! Scoop. `export` prints JSON; `status` and `search` print PowerShell tables.
 
+use std::path::Path;
+
 use serde::Deserialize;
 
 use crate::{Action, Package, Query};
@@ -71,7 +73,22 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
 fn package(name: &str, id: &str, version: &str, available: Option<String>) -> Option<Package> {
     crate::plain_name(name)?;
     valid_id(id)?;
-    Some(Package { name: name.into(), id: id.into(), version: version.into(), available, source: "scoop".into() })
+    Some(Package { name: name.into(), id: id.into(), version: version.into(), available, source: "scoop".into(), about: String::new() })
+}
+
+/// Fills in each found app's description from its manifest, which Scoop keeps on this PC
+/// (`<root>\buckets\<bucket>\bucket\<name>.json`). An app whose manifest cannot be read
+/// keeps an empty one. Ids were checked by `valid_id`, so they hold no path parts.
+pub fn describe(root: &Path, found: &mut [Package]) {
+    for app in found.iter_mut() {
+        let Some((bucket, name)) = app.id.split_once('/') else { continue };
+        let manifest = root.join("buckets").join(bucket).join("bucket").join(format!("{name}.json"));
+        let Ok(bytes) = std::fs::read(manifest) else { continue };
+        let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else { continue };
+        if let Some(text) = json.get("description").and_then(serde_json::Value::as_str) {
+            app.about = crate::one_line(text);
+        }
+    }
 }
 
 /// Rows under each line of dashes; the dash groups give the columns.

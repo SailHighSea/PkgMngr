@@ -14,6 +14,7 @@
 - Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.
 - A Terminal theme in Settings: monospace, square corners and an orange accent, with the same choice of Material. Material also offers Solid, under both themes. Theme (Default or Terminal) and Mode (Auto, Light or Dark) are chosen apart.
 - Browse by category on Search: picked apps first, then everything winget tags that way.
+- What an app is for, in one line under its name: from npm and cargo searches, from Scoop's manifests on this PC, and written for every picked app in the categories. winget and Chocolatey searches do not give one.
 - Ignore updates: skip one version or all of an app's, from the right-click menu. An Ignored chip on Updates brings them back.
 - Update sizes in the new-version pill for winget, pip and GitHub, with the total for the ticked apps.
 - PkgMngr is listed on Installed without being added.
