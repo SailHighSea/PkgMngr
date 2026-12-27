@@ -26,7 +26,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
                 if *query == Query::Updates && !from.is_empty() {
                     return None;
                 }
-                package(name, version)
+                package(name, version, "")
             })
             .collect(),
         Query::Search(_) => output.lines().filter_map(found).collect(),
@@ -37,13 +37,15 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
 /// `name = "1.0.0"    # description`
 fn found(line: &str) -> Option<Package> {
     let (name, rest) = line.split_once(" = \"")?;
-    package(name, rest.split_once('"')?.0)
+    let (version, rest) = rest.split_once('"')?;
+    let about = rest.trim_start().strip_prefix('#').unwrap_or("");
+    package(name, version, about)
 }
 
-fn package(name: &str, version: &str) -> Option<Package> {
+fn package(name: &str, version: &str, about: &str) -> Option<Package> {
     crate::plain_name(name)?;
     let version = Some(version).filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))?;
-    Some(Package { name: name.into(), id: name.into(), version: version.into(), available: None, source: "cargo".into() })
+    Some(Package { name: name.into(), id: name.into(), version: version.into(), available: None, source: "cargo".into(), about: crate::one_line(about) })
 }
 
 fn numbers(version: &str) -> Vec<u64> {

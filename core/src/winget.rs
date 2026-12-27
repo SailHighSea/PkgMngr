@@ -106,7 +106,7 @@ fn row(query: &Query, line: &str, columns: &[usize]) -> Option<Package> {
         _ if cells.len() >= 5 => Some(cells[3].clone()).filter(|v| !v.is_empty()),
         _ => None,
     };
-    Some(Package { name: name.clone(), id: id.clone(), version: version.clone(), available, source })
+    Some(Package { name: name.clone(), id: id.clone(), version: version.clone(), available, source, about: String::new() })
 }
 
 /// Arguments for an install, upgrade or uninstall. The id and source come from parsed output.

@@ -36,6 +36,17 @@ pub fn developer(source: &str) -> bool {
     matches!(source, "pip" | "npm" | "cargo" | "github")
 }
 
+/// A description from a source, made safe to show on one row: no control characters,
+/// single spaces, and at most 160 characters.
+pub fn one_line(text: &str) -> String {
+    let words: Vec<&str> = text.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect();
+    let joined = words.join(" ");
+    match joined.char_indices().nth(160) {
+        Some((cut, _)) => format!("{}…", joined[..cut].trim_end()),
+        None => joined,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Package {
     pub name: String,
@@ -44,6 +55,9 @@ pub struct Package {
     /// Newer version, when the source reports one.
     pub available: Option<String>,
     pub source: String,
+    /// What the app is for, in one line, when the source says; empty otherwise.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub about: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

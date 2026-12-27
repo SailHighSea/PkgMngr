@@ -264,7 +264,7 @@ fn change(data: &Path, edit: impl FnOnce(&mut Vec<Tracked>) -> Result<(), String
 
 fn package(id: &str, version: &str, available: Option<String>) -> Package {
     let name = id.rsplit('/').next().unwrap_or(id).into();
-    Package { name, id: id.into(), version: version.into(), available, source: "github".into() }
+    Package { name, id: id.into(), version: version.into(), available, source: "github".into(), about: String::new() }
 }
 
 /// Adds an error that is not already listed. GitHub's limit is the same for every app, so

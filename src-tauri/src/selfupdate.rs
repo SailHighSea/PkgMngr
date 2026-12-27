@@ -77,7 +77,7 @@ fn row(tag: String) -> Package {
 
 /// PkgMngr is on the Installed list without being tracked: it is what is running.
 pub fn installed() -> Package {
-    Package { name: "PkgMngr".into(), id: REPO.into(), version: version(), available: None, source: "github".into() }
+    Package { name: "PkgMngr".into(), id: REPO.into(), version: version(), available: None, source: "github".into(), about: String::new() }
 }
 
 /// A cached Installed list may be from another copy, or from before an update.
