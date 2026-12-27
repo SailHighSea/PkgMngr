@@ -101,12 +101,16 @@
 - Lists show each source as soon as it answers instead of waiting for the slowest, and GitHub apps are asked at the same time as the package managers. Collections and Restore wait for the whole installed list.
 - The package managers' versions are asked once, and again only after commands run or a tool's program changes.
 - In the tray, sizes, icons and logos are not looked up; they come when the window is shown.
+- PkgMngr's own `curl` calls (logos, sizes, GitHub) ignore `.curlrc` and take addresses literally. A proxy set in `.curlrc` no longer applies to them: set the `HTTPS_PROXY` environment variable instead.
+- Logos found close together are drawn in one go instead of redrawing the whole list for each.
+- Releases are built without the CI's cached crates, so they no longer depend on earlier runs.
 ### Fixed
 - Switching tabs could wait on disk work on the window's own thread, and settings or collections were sometimes looked for in the wrong folder when several were read at once.
 - Scoop answering with no readable list is reported as an error, not as "no apps installed".
 - A second click on Run while it asks about open apps no longer starts the commands twice.
 - Uninstalling a GitHub app whose folder is gone says so, instead of "Moved to the Recycle Bin".
 - An app's backup is replaced only once the new copy is complete, so a full disk no longer leaves a partial one.
+- An app whose winget entry names no website is not asked about again on every start: the miss is kept for a week.
 - A download from GitHub whose connection drops is tried again, up to three more times.
 - With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
 - A PkgMngr test build updated to a stable release goes on being offered pre-releases.
