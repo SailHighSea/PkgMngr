@@ -11,7 +11,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --window: rgba(249, 250, 255, .76); --pane: rgba(255, 255, 255, .65); --hover: rgba(255, 255, 255, .95); --picked: rgba(45, 85, 220, .11);
-  --solid: #edf0f8; --edge: rgba(25, 35, 80, .12); --text: #151a2a; --muted: #525c77; --accent: #2b55d4; --accent2: #7048c9; --ink: #ffffff; --new: #0b6b5a; --fail-on-window: #8a4b00; --thumb: rgba(25, 35, 80, .3);
+  --solid: #edf0f8; --edge: rgba(25, 35, 80, .12); --text: #151a2a; --muted: #7c849e; --accent: #2b55d4; --accent2: #7048c9; --ink: #ffffff; --new: #0b6b5a; --fail-on-window: #8a4b00; --thumb: rgba(25, 35, 80, .3);
   --term: rgba(255, 255, 255, .78); --term-text: #1b2030; --term-muted: #545c72; --term-pane: rgba(25, 35, 80, .06); --term-edge: rgba(25, 35, 80, .14);
   --term-accent: #2b55d4; --term-accent2: #7048c9; --term-ink: #ffffff; --flag: #6b3fc4; --ok: #0b6b5a; --fail: #8a4b00;
 }
@@ -26,7 +26,7 @@
 /* Terminal: SwiftDL's look. These follow the material rules and outrank them. */
 :root[data-look="terminal"][data-theme] {
   --window: rgba(16, 17, 20, .82); --pane: transparent; --hover: rgba(255, 255, 255, .04); --picked: rgba(255, 138, 31, .16);
-  --solid: #15171b; --edge: #2c3038; --text: #e8e9ed; --muted: #8b909b; --accent: #ff8a1f; --accent2: #ff8a1f; --ink: #101114; --new: #7fd88f; --fail-on-window: #e6c14a; --thumb: #3a3f47;
+  --solid: #15171b; --edge: #2c3038; --text: #e8e9ed; --muted: #a6abb5; --accent: #ff8a1f; --accent2: #ff8a1f; --ink: #101114; --new: #7fd88f; --fail-on-window: #e6c14a; --thumb: #3a3f47;
   --term: rgba(21, 23, 27, .6); --term-text: #e8e9ed; --term-muted: #8b909b; --term-pane: rgba(255, 255, 255, .07); --term-edge: #2c3038;
   --term-accent: #ff8a1f; --term-accent2: #ff8a1f; --term-ink: #101114; --flag: #c9ccd3; --ok: #7fd88f; --fail: #ff6b63;
   --on-tile: #ff8a1f;
@@ -34,7 +34,7 @@
 }
 :root[data-look="terminal"][data-theme="light"] {
   --window: rgba(244, 241, 234, .84); --hover: rgba(31, 29, 24, .05); --picked: rgba(168, 79, 0, .12);
-  --solid: #fdfcf8; --edge: #d9d3c5; --text: #1f1d18; --muted: #6b665a; --accent: #a84f00; --accent2: #a84f00; --ink: #ffffff; --new: #1c6b33; --fail-on-window: #7a6200; --thumb: #c6bfae;
+  --solid: #fdfcf8; --edge: #d9d3c5; --text: #1f1d18; --muted: #736e61; --accent: #a84f00; --accent2: #a84f00; --ink: #ffffff; --new: #1c6b33; --fail-on-window: #7a6200; --thumb: #c6bfae;
   --term: rgba(253, 252, 248, .75); --term-text: #1f1d18; --term-muted: #6b665a; --term-pane: rgba(31, 29, 24, .06); --term-edge: #d9d3c5;
   --term-accent: #a84f00; --term-accent2: #a84f00; --term-ink: #ffffff; --flag: #35322b; --ok: #1c6b33; --fail: #b3261e;
   --on-tile: #a84f00;

@@ -39,7 +39,7 @@ This is an early version: several actions are built but not yet tried on a real 
 **Settings → Sources** has an On/Off switch for each one that is found. Off hides it from Search, Installed, Updates, the badge and the notification, and it is no longer searched or checked for updates. Nothing is uninstalled, and Collections, Back up and Cleanup still see its apps. winget also provides the categories on Search.
 
 ### History
-What PkgMngr installed, updated or removed, by day, with why a run failed and a **Retry** that puts it back in the terminal. Filter by Installed, Updated, Removed or Failed. **Clear history** (the bin, then Confirm) empties it. The last 500 are kept in `PkgMngrData\history.json`. It starts empty, and changes made outside PkgMngr are not listed.
+What PkgMngr installed, updated or removed, by day, with why a run failed and a **Retry** that puts it back in the terminal. Filter by Installed, Updated, Removed or Failed. An app removed another way, through Windows Settings or Control Panel say, is listed as **Removed outside PkgMngr** the next time the Installed list is read; there is no pop-up. **Clear history** (the bin, then Confirm) empties it. The last 500 are kept in `PkgMngrData\history.json`. It starts empty, and changes made outside PkgMngr are not listed.
 
 ### Debug
 **Settings → Troubleshooting → Debug** (off by default) writes to the terminal where each package manager was found, every command it was given, how it ended and how long it took. The same lines are kept in `PkgMngrData\debug.log` (1 MB, then moved to `debug.old.log`). GitHub downloads are not included. The log holds folder paths, with your user name, and the search text, so read it before sharing.
@@ -56,6 +56,9 @@ The down-arrow button on a winget or GitHub row puts a download in the terminal.
 
 ### What's new and website
 Right-click a package: **What's new** opens its release notes and **Open website** its page. winget apps go to the maker's addresses (the website when no notes are listed); GitHub, PyPI, npm, crates.io and Chocolatey to the package's page there; Scoop to a search on scoop.sh. Microsoft Store apps have neither.
+
+### Row height
+**Settings → Appearance → Row height**: Compact, Normal or Comfortable rows in the package lists and History.
 
 ### Browse by category
 - Before you type, Search shows categories. Each opens a short picked list of well-known apps (winget), and **Show more from winget** adds what carries the category's tags, up to 200 per tag. winget does not rank them, so they are in name order.
@@ -122,7 +125,7 @@ Open a backup on the new install to see what is missing and what came extra. Usu
 ![Restoring a backup, with bloat ticked for removal](docs/screenshots/restore.png)
 
 ### Uninstall leftovers and Cleanup
-After an uninstall, leftover folders and registry keys are listed for you to pick. The Cleanup tab scans for what earlier removals left behind. Nothing starts ticked, folders go to the Recycle Bin and registry keys are saved to a `.reg` file first.
+After an uninstall, leftover folders and registry keys are listed for you to pick; **Find leftovers** on a Removed entry in History searches again. The Cleanup tab scans for what earlier removals left behind. Nothing starts ticked, folders go to the Recycle Bin and registry keys are saved to a `.reg` file first.
 
 ![Leftovers found by the Cleanup scan](docs/screenshots/cleanup.png)
 

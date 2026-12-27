@@ -30,7 +30,9 @@ const dayOf = (seconds) => {
 function said(entry) {
   const versions = entry.action === 'uninstall' ? '' : entry.from && entry.to ? `${entry.from} to ${entry.to}` : entry.to;
   const what = entry.ok ? [PAST_VERB[entry.action], versions].filter(Boolean).join(' ') : `${PAST_NOUN[entry.action]} failed: ${entry.note}`;
-  return `${what} · ${entry.source === 'setup' ? entry.id : entry.source}`;
+  // A successful entry has a note only when the removal was noticed, not run.
+  const how = entry.ok && entry.note ? ` ${entry.note}` : '';
+  return `${what}${how} · ${entry.source === 'setup' ? entry.id : entry.source}`;
 }
 
 // Only the last word on an app can be tried again, and not a new GitHub app: its folder
@@ -38,6 +40,13 @@ function said(entry) {
 function mayRetry(entry, all) {
   const latest = all.find((e) => e.source === entry.source && e.id === entry.id);
   return !entry.ok && latest === entry && sourceOn(entry.source) && !(entry.source === 'github' && entry.action === 'install');
+}
+
+// What a removed app left behind can be searched for again, until it is installed once
+// more. Not developer packages: their names match other things' folders.
+function mayScan(entry, all) {
+  const latest = all.find((e) => e.source === entry.source && e.id === entry.id);
+  return entry.ok && entry.action === 'uninstall' && !developer(entry.source) && latest === entry;
 }
 
 function historyRow(entry) {
@@ -61,13 +70,23 @@ function historyRow(entry) {
     open.onclick = () => invoke('open_installers').catch((error) => log('fail', String(error)));
     row.append(open);
   }
+  if (mayScan(entry, runLog.entries)) {
+    const scan = el('button', { textContent: 'Find leftovers', disabled: running, title: 'Lists folders and registry keys left behind. Nothing is removed until you tick it.' });
+    scan.onclick = async () => {
+      scan.disabled = true;
+      scan.textContent = 'Searching\u2026';
+      await findLeftovers([appOf(entry)]);
+      renderHistory();
+    };
+    row.append(scan);
+  }
   row.append(el('small', { textContent: time }));
   return row;
 }
 
 function renderHistory() {
   $('#status').className = runLog.error ? 'error' : '';
-  $('#status').textContent = runLog.error || 'What PkgMngr has run on this PC';
+  $('#status').textContent = runLog.error || 'What PkgMngr has run, and apps it saw removed';
   $('#sources').replaceChildren(...Object.entries(FILTERS).map(([key, title]) => {
     const chip = el('button', { textContent: title, ariaPressed: String(runLog.filter === key) });
     chip.onclick = () => { runLog.filter = key; runLog.clearing = false; renderHistory(); };
@@ -82,7 +101,7 @@ function renderHistory() {
     if (!days.has(day)) days.set(day, []);
     days.get(day).push(entry);
   }
-  const empty = runLog.entries.length ? 'Nothing of this kind.' : 'Nothing yet. What you install, update or remove with Run is listed here.';
+  const empty = runLog.entries.length ? 'Nothing of this kind.' : 'Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way.';
   $('main').replaceChildren(el('div', { className: 'settings history' },
     ...(days.size ? [...days].map(([day, entries]) => group(day, entries.map(historyRow))) : [el('p', { className: 'sources-note', textContent: empty })])));
 }
@@ -116,5 +135,6 @@ function demoHistory() {
     entry(at(0, 14, 31), 'upgrade', 'Git', 'Git.Git', 'winget', '2.55.0', '2.56.1', 'The installer needs administrator rights.'),
     entry(at(1, 19, 5), 'install', 'ripgrep', 'ripgrep', 'cargo', '', '14.1.1'),
     entry(at(1, 18, 40), 'uninstall', 'VLC media player', 'VideoLAN.VLC', 'winget', '3.0.21', ''),
+    { ...entry(at(1, 17, 2), 'uninstall', 'Sample Editor', 'Sample.Editor', 'winget', '2.1', ''), note: 'outside PkgMngr' },
   ];
 }

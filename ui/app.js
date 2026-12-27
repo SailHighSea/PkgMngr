@@ -11,6 +11,7 @@ const ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   restore: '<path d="M4 7h16v3H4zM6 10v9h12v-9M10 14h4"/>',
   material: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5"/>',
+  rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   logos: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 3-3 3 3"/>',
   cleanup: '<path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7zM22 21H12M8 9l7 7"/>',
   database: '<path d="M20 6c0 1.7-3.6 3-8 3S4 7.7 4 6s3.6-3 8-3 8 1.3 8 3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
@@ -1184,6 +1185,8 @@ function log(kind, text, note = true) {
   line.dataset.kind = kind;
   if (kind === 'screen' && last && last.dataset.kind === 'screen') last.replaceWith(line);
   else box.append(line);
+  // A folded terminal (narrow window) opens for anything meant to be read.
+  if (note) $('#idle').classList.add('picking');
   while (box.childElementCount > 2000) box.firstElementChild.remove();
   if (follow && (note || setting('output') === 'full')) output.scrollTop = output.scrollHeight;
 }
@@ -1292,6 +1295,8 @@ async function findLeftovers(apps) {
   try {
     const found = await invoke('find_leftovers', { apps });
     showLeftovers({ ...found, apps: apps.map((a) => a.name), ticked: new Set(), results: new Map(), busy: false }); // nothing starts ticked
+    $('#idle').classList.add('picking'); // a folded terminal opens for the list
+    $('#leftovers').scrollIntoView({ block: 'nearest' });
   } catch (error) {
     log('fail', `Leftovers could not be searched: ${error}`);
   }
@@ -1417,6 +1422,8 @@ async function load(kind) {
   }
   list.busy = false;
   redraw();
+  // It may have noticed an app removed another way.
+  if (kind === 'installed' && tab === 'history') openHistory();
   if (kind === 'search' && tab === 'search') enter($('main'));
   if (kind === 'installed' && tab === 'collections') renderCollections();
   // A backup opened before the list was in is compared again.
@@ -1519,6 +1526,7 @@ const SETTINGS = {
   look: { title: 'Theme', note: 'Shapes, type and accent', options: { default: 'Default', terminal: 'Terminal' } },
   theme: { title: 'Mode', note: 'Auto follows Windows', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
   material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt', solid: 'Solid' } },
+  rows: { title: 'Row height', note: 'How tall each package is in a list', options: { compact: 'Compact', normal: 'Normal', comfortable: 'Comfortable' }, initial: 'normal' },
   logos: { title: 'Logos', note: "From app makers' websites, which see the request", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
   commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' }, initial: 'short' },
@@ -1528,13 +1536,14 @@ const SETTINGS = {
   links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
   debug: { title: 'Debug', note: 'Show each command; kept in debug.log', options: { off: 'Off', on: 'On' } },
 };
-const GROUPS = { Appearance: ['look', 'theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'], Troubleshooting: ['debug'] };
+const GROUPS = { Appearance: ['look', 'theme', 'material', 'rows', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'], Troubleshooting: ['debug'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
   const { options, initial } = SETTINGS[key];
   return stored in options ? stored : initial || Object.keys(options)[0];
 };
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
+const applyRows = () => { document.documentElement.dataset.rows = setting('rows'); };
 
 async function applyMaterial() {
   const material = setting('material');
@@ -1742,6 +1751,7 @@ function choose(key, value) {
   else if (key === 'material') applyMaterial();
   else if (key === 'links') applyLinks();
   else if (key === 'debug') applyDebug();
+  else if (key === 'rows') applyRows();
   else if (key === 'startup' || key === 'tray') applyWindows();
   else if (key === 'notify') { /* read when updates arrive */ }
   else renderCommand(); // also redraws the idle screen
@@ -1866,7 +1876,7 @@ if (tauri) {
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['debug', 'off', 'output', 'commands', 'look', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
+const SHARED = ['rows', 'debug', 'off', 'output', 'commands', 'look', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1923,6 +1933,7 @@ async function start() {
   if (setting('debug') === 'on') await invoke('set_debug', { on: true }).catch((error) => log('fail', `Debug not set: ${error}`));
   prefersLight.onchange = applyTheme;
   await applyTheme();
+  applyRows();
   applyMaterial();
   applyLinks();
   applyWindows();

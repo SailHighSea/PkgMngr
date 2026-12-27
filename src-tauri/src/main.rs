@@ -881,12 +881,19 @@ async fn query(app: AppHandle, kind: String, text: String, off: Vec<String>, ans
     let data = data_dir(&app);
     let dir = data.clone().filter(|_| matches!(query, Query::Installed));
     tauri::async_runtime::spawn_blocking(move || {
+        // The last list, and when it was saved, to notice what has gone since.
+        let last = file.as_ref().filter(|_| dir.is_some()).and_then(|file| {
+            let saved = std::fs::metadata(file).and_then(|m| m.modified()).ok()?;
+            Some((cache::load(file)?, saved.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs()))
+        });
+        let mut managers = Vec::new();
         // GitHub is asked beside the package managers, not after them.
         let github = data.clone().map(|data| {
             let query = query.clone();
             std::thread::spawn(move || github::list(&data, &query))
         });
         let mut listing = tools::list(&query, &off, |source| {
+            managers.push(source.source);
             // A page that has gone only misses the early rows.
             let _ = answered.send(source);
         });
@@ -910,11 +917,26 @@ async fn query(app: AppHandle, kind: String, text: String, off: Vec<String>, ans
         }
         if let Some(dir) = dir.filter(|_| listing.errors.is_empty()) {
             remember(&dir, &listing.packages);
+            if let Some((before, since)) = &last {
+                note_removed(&dir.join("history.json"), before, &listing.packages, &managers, *since);
+            }
         }
         listing
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+/// Puts apps removed by other means on the History page.
+fn note_removed(file: &std::path::Path, before: &[Package], now: &[Package], managers: &[&str], since: u64) {
+    let Ok(done) = history::load(file) else { return };
+    let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs());
+    for entry in pkgmngr_core::history::removed_outside(before, now, managers, &done, since, time) {
+        debug::note(|| format!("gone since the last list: {}", entry.id));
+        if let Err(error) = history::record(file, entry) {
+            debug::note(|| error);
+        }
+    }
 }
 
 /// Shows the folder of an app installed from GitHub, where it is started from.

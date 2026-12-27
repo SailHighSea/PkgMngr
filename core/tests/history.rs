@@ -37,3 +37,37 @@ fn bad_input_never_panics() {
     let read = parse(mixed).unwrap();
     assert_eq!((read.len(), read[0].action), (1, Action::Uninstall));
 }
+
+#[test]
+fn an_app_removed_another_way_is_noticed_once() {
+    use pkgmngr_core::{history::removed_outside, Action, Package};
+    let app = |id: &str, name: &str, source: &str| Package {
+        id: id.into(),
+        name: name.into(),
+        version: "1".into(),
+        available: None,
+        source: source.into(),
+        about: String::new(),
+    };
+    let stays = app("A.Stays", "Stays", "winget");
+    let before = [
+        stays.clone(),
+        app("B.Gone", "Gone", "winget"),
+        app("ARP\\Old", "Renamed", ""),
+        app("requests", "requests", "pip"),
+        app("main/neovim", "neovim", "scoop"),
+    ];
+    let now = [stays, app("ARP\\New", "Renamed", "")];
+    let found = removed_outside(&before, &now, &["winget"], &[], 100, 200);
+    // Not the renamed one, not the developer package, and not Scoop's, which did not answer.
+    assert_eq!(found.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["B.Gone"]);
+    assert_eq!((found[0].action, found[0].ok, found[0].time), (Action::Uninstall, true, 200));
+    // What PkgMngr removed itself since the last list is already there.
+    let mut ours = found[0].clone();
+    ours.time = 150;
+    assert!(removed_outside(&before, &now, &["winget"], &[ours.clone()], 100, 200).is_empty());
+    // An older removal does not hide a new one.
+    ours.time = 50;
+    assert_eq!(removed_outside(&before, &now, &["winget"], &[ours], 100, 200).len(), 1);
+    assert!(removed_outside(&before, &[], &["winget"], &[], 100, 200).is_empty());
+}

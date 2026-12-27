@@ -92,7 +92,7 @@ h1 { margin: 0; font-size: 20px; }
 .list .more { display: block; margin: 8px auto; min-height: 44px; }
 .about { display: flex; flex-direction: column; gap: 12px; padding: 0 0 12px 8px; }
 @container (max-width: 520px) {
-  .ver .old, .ver svg { display: none; }
+  .ver .old, .ver > svg { display: none; }
   .pill { max-width: 110px; }
 }
 
@@ -232,7 +232,7 @@ h1 { font-size: 17px; }
 @media (max-width: 860px) {
   .titlebar .brand { min-width: 0; }
   /* Underneath, an idle terminal keeps only its bar, so the list has the room; it opens again once something is ticked, runs or is previewed. */
-  .term:has(#idle:not(.picking)):not(:has(.output.busy, .output.previewing)) { height: auto; min-height: 0; }
+  .term:has(#idle:not(.picking)):not(:has(.output.busy, .output.previewing)) { height: auto !important; min-height: 0; }
   .term:has(#idle:not(.picking)):not(:has(.output.busy, .output.previewing)) .output { display: none; }
 }
 
@@ -489,7 +489,7 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 .looks .of-terminal { background: var(--look-terminal); color: var(--look-terminal-ink); }
 
 /* Under the sources in Settings, and an empty History. */
-.sources-note { margin: -8px 0 0; font-size: 11.5px; color: var(--muted); }
+.sources-note { margin: -8px 0 0; font-size: 12.5px; color: var(--muted); }
 .history > .sources-note { margin: 0; }
 
 /* History: a card for each day, on the Settings layout. */
@@ -499,10 +499,23 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 .past .state.fail { color: var(--fail-on-window); }
 .past .grow { flex: 1; min-width: 0; }
 .past .grow > * { display: block; overflow-wrap: anywhere; }
-.past small { font-size: 11.5px; color: var(--muted); }
+.past small { font-size: 12.5px; color: var(--muted); }
 .past button { flex: none; min-height: 32px; }
 
 /* Download the installer only: a small icon at the end of a package row. */
 .row button.download { flex: none; width: 32px; min-height: 32px; padding: 0; margin-left: 6px; border-color: transparent; background: none; color: var(--muted); }
 .row button.download[aria-pressed="true"] { color: var(--accent); background: var(--picked); }
 .row button.download svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Settings, Row height. Normal is the 44px above. */
+:root[data-rows="compact"] .row { min-height: 34px; padding-block: 1px; }
+:root[data-rows="compact"] .tile { width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
+:root[data-rows="compact"] .tile img { width: 20px; height: 20px; }
+:root[data-rows="compact"] .row.act { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
+:root[data-rows="compact"] .row:not(.act) { grid-template-columns: 16px 22px minmax(0, 1fr) auto; }
+:root[data-rows="compact"] .name span { line-height: 1.15; }
+:root[data-rows="compact"] .name b { line-height: 1.2; }
+:root[data-rows="compact"] .row button { min-height: 26px; height: 26px; }
+:root[data-rows="compact"] .past { padding-block: 2px; }
+:root[data-rows="comfortable"] .row { min-height: 56px; padding-block: 9px; }
+:root[data-rows="comfortable"] .past { padding-block: 13px; }

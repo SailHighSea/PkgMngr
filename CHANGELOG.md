@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 ### Added
+- Settings has "Row height": Compact, Normal or Comfortable rows.
+- History notes an app removed outside PkgMngr when the Installed list is next read (not yet tried in the window).
+- Find leftovers on a Removed entry in History (not yet tried in the window).
 - "What's new" and "Open website" in a package's right-click menu (not yet tried in the window), and Clear history on the History page.
 - A button on winget and GitHub rows downloads the installer without installing it (not yet run for real).
 - Keyboard shortcuts: Ctrl+F to find, F5 or Ctrl+R to refresh, Ctrl+Enter for Run.
@@ -99,6 +102,7 @@
 - Uninstall asks for a second click.
 - Frosted glass window, light and dark themes, hover scroll bars and a resizable terminal.
 ### Changed
+- Second lines, notes and small labels are a paler grey in the light theme. In the Terminal theme they are paler in light mode and brighter in dark mode.
 - Easier to read: text is 14px as in Windows 11 (was 13px), second lines and notes 12.5px (was 11.5px), and the Updates count 10.5px (was 9px). Buttons and rows keep their compact heights.
 - In a narrow window, an idle terminal folds down to its bar, so the list gets the room; it opens again as soon as something is ticked, runs or is previewed.
 - Keyboard focus is easier to see: a ring outside the control, and the whole row when its tick box has the focus.
