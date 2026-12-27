@@ -48,7 +48,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
 
 fn package(name: &str, version: &str, available: Option<String>) -> Option<Package> {
     crate::plain_name(name)?;
-    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "pip".into() })
+    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "pip".into(), about: String::new() })
 }
 
 pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
@@ -59,6 +59,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         // Without pip none of this works any more.
         Action::Uninstall if id.eq_ignore_ascii_case("pip") => return Err("pip cannot remove itself here.".into()),
         Action::Uninstall => &["uninstall", "--yes"],
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok(parts.iter().copied().chain([id]).map(String::from).collect())
 }

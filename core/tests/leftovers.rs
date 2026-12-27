@@ -52,7 +52,14 @@ fn an_app_seen_before_and_not_installed_now_is_gone() {
         leftovers::{gone, remember},
         Package,
     };
-    let row = |id: &str, name: &str| Package { id: id.into(), name: name.into(), version: "1".into(), available: None, source: "winget".into() };
+    let row = |id: &str, name: &str| Package {
+        id: id.into(),
+        name: name.into(),
+        version: "1".into(),
+        available: None,
+        source: "winget".into(),
+        about: String::new(),
+    };
     let seen = remember(Vec::new(), &[row("A.One", "Sample One"), row("B.Two", "Sample Two"), row("C.Cut…", "Cut")]);
     assert_eq!(seen.len(), 2);
     assert_eq!(remember(seen.clone(), &[row("a.one", "Sample One")]).len(), 2);

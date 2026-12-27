@@ -21,6 +21,11 @@ fn scoop_lists() {
     let export = "WARN  old\r\n{\"buckets\":[],\"apps\":[{\"Name\":\"ripgrep\",\"Version\":\"15.1.0\",\"Source\":\"main\"}]}";
     let installed = Tool::Scoop.parse(&Query::Installed, export);
     assert_eq!((installed[0].id.as_str(), installed[0].version.as_str()), ("ripgrep", "15.1.0"));
+    assert!(pkgmngr_core::scoop::export_readable(export));
+    assert!(pkgmngr_core::scoop::export_readable("{\"buckets\":[],\"apps\":[]}"), "no apps is still a list");
+    for broken in ["", "ERROR 'git' isn't installed.", "{\"apps\":[{\"Name\":", "WARN only\r\n"] {
+        assert!(!pkgmngr_core::scoop::export_readable(broken), "{broken:?}");
+    }
 
     let status = "WARN  Scoop out of date.\n\nName    Installed Version Latest Version Missing Dependencies Info\n----    ----------------- -------------- -------------------- ----\nripgrep 15.0.0            15.1.0\nheld    1.0                                                   Held\n\n";
     let updates = Tool::Scoop.parse(&Query::Updates, status);
@@ -74,4 +79,14 @@ fn chrome_answering_19_has_been_uninstalled() {
     let output = "Found Google Chrome [Google.Chrome.EXE]\nUninstall failed with exit code: 19";
     assert!(Tool::Winget.succeeded(-1978335184, output));
     assert!(!Tool::Winget.succeeded(-1978335184, "Found Sample [A.Sample]\nUninstall failed with exit code: 19"));
+}
+
+#[test]
+fn a_switched_off_source_is_not_searched_or_checked() {
+    let off = ["pip".to_string()];
+    assert!(Tool::Pip.skipped(&Query::Search("x".into()), &off));
+    assert!(Tool::Pip.skipped(&Query::Updates, &off));
+    assert!(!Tool::Npm.skipped(&Query::Updates, &off));
+    assert!(!Tool::Pip.skipped(&Query::Installed, &off), "installed lists stay whole");
+    assert!(!Tool::Pip.skipped(&Query::Machine, &off));
 }

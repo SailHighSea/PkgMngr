@@ -46,6 +46,11 @@ pub fn highest(releases: Vec<Release>) -> Option<Release> {
     releases.into_iter().reduce(|best, next| if newer(&best.tag, &next.tag) { next } else { best })
 }
 
+/// The same choice among bare tags, newest first.
+pub fn highest_tag(tags: &[String]) -> Option<&String> {
+    tags.iter().reduce(|best, next| if newer(best, next) { next } else { best })
+}
+
 /// The release's `PkgMngr_<tag>.zip`, as the release workflow names it.
 pub fn asset(release: &Release) -> Option<&Asset> {
     let name = format!("PkgMngr_{}.zip", release.tag);

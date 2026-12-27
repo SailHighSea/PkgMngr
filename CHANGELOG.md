@@ -1,40 +1,23 @@
 # Changelog
 
 ## [Unreleased]
-### Changed
-- The terminal's Run, Clear and Copy buttons are rounded squares instead of pills.
-- The app icon has a transparent background instead of a black box.
-- Far less memory while in the tray: the window and its page are closed, and built again when opened. Ticks and the terminal output are kept.
-- "Close to tray" starts Off, and the first close asks whether to keep PkgMngr in the tray.
-- Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
-- Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
-- The terminal's "While running" starts as Tidy log, and "Commands" as Short.
-### Fixed
-- Tracking a folder while an install or update finishes no longer loses one of the two from the GitHub list.
-- A user signed in twice, or two accounts with the same name, no longer share the pipe that `pkgmngr://` links are handed over on (not yet tried with two sessions). A copy from before this change does not see this one as the same, so exit it first.
-- Stop also ends what the tool started, such as an installer. Installs handed to Windows (MSI or Store) and ones running as administrator still carry on (not yet tried on a real install).
-- The code is formatted with rustfmt (`rustfmt.toml`). CI runs that check, clippy and a dependency audit before a release, and pins its actions by commit (not yet run on GitHub).
-- Checking GitHub apps and cargo crates for updates runs several at once, so the Updates list arrives sooner.
-- PkgMngr no longer updates itself from a release GitHub gives no SHA-256 for.
-- Logo downloads follow redirects only to ordinary public websites, and skip local network names such as `.lan`. The Logos setting says that makers' websites see the request.
-- On a PC without the WebView2 runtime, PkgMngr says what is missing instead of closing silently (not yet tried on such a PC).
-- The update check reads the pre-release list once, not twice for every GitHub app.
-- Leftovers found after an uninstall start unticked, as the README says.
-- winget is only run from its own full path, so a `winget.exe` beside PkgMngr is never picked up; a missing winget is now said.
-- Removing leftovers does nothing if the list changed after the rows were ticked.
-- Updating a GitHub app removes files the new release no longer has. Your own files and programs stay (takes effect from the second update of an app already installed).
-- A release file with an unusable name is refused, and work folders left by a crash are cleared.
-- "Retry for everyone" starts the install, for that package only. It used to change the command without running it (not yet tried in the window).
-- Checking for updates no longer uses up GitHub's hourly limit when nothing is new, and the limit message appears once, with when to try again.
-- After uninstalling several apps, the leftovers list names each one with what was found for it, or says nothing was.
-- Uninstalling an app installed for just you now works while PkgMngr runs as administrator (not yet tried elevated).
-- The network totals under the usage graphs are no longer cut off: download and upload each have their own line.
-- The usage graphs no longer drop below the logo when a newer PkgMngr is offered or ready.
-- Only one PkgMngr runs at a time, from whichever folder it is started: a second launch shows the open window.
-- The divider under the user name on the terminal's idle screen is gone.
-- The usage graphs line up row for row with the facts beside them.
 ### Added
+- Settings has "Row height": Compact, Normal or Comfortable rows.
+- History notes an app removed outside PkgMngr when the Installed list is next read (not yet tried in the window).
+- Find leftovers on a Removed entry in History (not yet tried in the window).
+- "What's new" and "Open website" in a package's right-click menu (not yet tried in the window), and Clear history on the History page.
+- A button on winget and GitHub rows downloads the installer without installing it (not yet run for real).
+- Keyboard shortcuts: Ctrl+F to find, F5 or Ctrl+R to refresh, Ctrl+Enter for Run.
+- Debug switch in Settings: shows each package manager command and its result in the terminal and keeps them in `debug.log` (not yet tried in the window).
+- Install button for npm in Settings, which installs Node.js (LTS) with winget (not yet run).
+- On/Off switch for each source in Settings. Off leaves it out of Search, Installed, Updates, the badge and the notification.
+- History page: what was installed, updated or removed, by day, with why a run failed and Retry (no real run recorded yet).
+- Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
+- Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
+- Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.
+- A Terminal theme in Settings: monospace, square corners and an orange accent, with the same choice of Material. Material also offers Solid, under both themes. Theme (Default or Terminal) and Mode (Auto, Light or Dark) are chosen apart.
 - Browse by category on Search: picked apps first, then everything winget tags that way.
+- What an app is for, in one line under its name: from npm and cargo searches, from Scoop's manifests on this PC, and written for every picked app in the categories. winget and Chocolatey searches do not give one.
 - Ignore updates: skip one version or all of an app's, from the right-click menu. An Ignored chip on Updates brings them back.
 - Update sizes in the new-version pill for winget, pip and GitHub, with the total for the ticked apps.
 - PkgMngr is listed on Installed without being added.
@@ -57,10 +40,6 @@
 - Track a portable app folder you already have: search its `owner/repo`, choose the folder, and update it in place, with a backup first (not yet tried on a real app).
 - Portable apps from GitHub releases: search `owner/repo`, install, update (a renamed or versioned `.exe` keeps its name, so shortcuts still work), uninstall, and "Open folder" from the right-click menu (install and uninstall tried once from a test, not from the window).
 - pip, npm and cargo global packages as sources, used when found on PATH (cargo also in `.cargo`): search, installed, updates, install, upgrade and uninstall (not yet tried with a real change). pip search finds an exact name only. No leftover search, pictures or restart button for their packages.
-### Removed
-- The Hyper Glass material. Acrylic, Mica and Mica Alt remain.
-- The Dashboard and Login message styles of the empty terminal, and their setting.
-### Added
 - Collections are picked from a row above the apps, not a side list, so the list gets the full width.
 - One layout across pages: a line under every title, filters and select all above each list, list cards as tall as their rows, the same app rows in Back up as in Collections, and "Scan again" beside the title.
 - The backup list is plain cards, with "Choose a backup file…" as its last card.
@@ -117,8 +96,70 @@
 - Short commands setting hides the unattended options in the terminal.
 - A shield marks apps installed for all users.
 - The terminal shows how long commands have been running.
-
+- winget search, installed list and updates list, with filtering.
+- Installed and updates lists are cached and shown at start.
+- Tick packages to build the winget commands, then run or stop them, with live output.
+- Uninstall asks for a second click.
+- Frosted glass window, light and dark themes, hover scroll bars and a resizable terminal.
+### Changed
+- Second lines, notes and small labels are a paler grey in the light theme. In the Terminal theme they are paler in light mode and brighter in dark mode.
+- Easier to read: text is 14px as in Windows 11 (was 13px), second lines and notes 12.5px (was 11.5px), and the Updates count 10.5px (was 9px). Buttons and rows keep their compact heights.
+- In a narrow window, an idle terminal folds down to its bar, so the list gets the room; it opens again as soon as something is ticked, runs or is previewed.
+- Keyboard focus is easier to see: a ring outside the control, and the whole row when its tick box has the focus.
+- As administrator, pip, npm, cargo and Scoop now run without the administrator rights, and ticks kept over the restart are confirmed before they run (lists tried as administrator; no install or upgrade tried).
+- The terminal's Run, Clear and Copy buttons are rounded squares instead of pills.
+- The app icon has a transparent background instead of a black box.
+- Far less memory while in the tray: the window and its page are closed, and built again when opened. Ticks and the terminal output are kept.
+- "Close to tray" starts Off, and the first close asks whether to keep PkgMngr in the tray.
+- Before updating an app that is open, the terminal offers to close, update and reopen it. An app that only hides in the tray is ended (not yet tried on a real app).
+- Lighter work: versions are asked for after the lists load, only the running command is redrawn, and hidden usage graphs are not read.
+- The terminal's "While running" starts as Tidy log, and "Commands" as Short.
+- Lists show each source as soon as it answers instead of waiting for the slowest, and GitHub apps are asked at the same time as the package managers. Collections and Restore wait for the whole installed list.
+- The package managers' versions are asked once, and again only after commands run or a tool's program changes.
+- In the tray, sizes, icons and logos are not looked up; they come when the window is shown.
+- PkgMngr's own `curl` calls (logos, sizes, GitHub) ignore `.curlrc` and take addresses literally. A proxy set in `.curlrc` no longer applies to them: set the `HTTPS_PROXY` environment variable instead.
+- Logos found close together are drawn in one go instead of redrawing the whole list for each.
+- Releases are built without the CI's cached crates, so they no longer depend on earlier runs.
 ### Fixed
+- The administrator copy no longer takes winget, Windows' programs or Chocolatey from places a program without admin rights can change, and drops the variables that let one load code into it (tried as administrator with lists only).
+- The window no longer freezes with Logos set to Off, or while in the tray, when a page listed apps with no picture.
+- Switching tabs could wait on disk work on the window's own thread, and settings or collections were sometimes looked for in the wrong folder when several were read at once.
+- Scoop answering with no readable list is reported as an error, not as "no apps installed".
+- A second click on Run while it asks about open apps no longer starts the commands twice.
+- Uninstalling a GitHub app whose folder is gone says so, instead of "Moved to the Recycle Bin".
+- An app's backup is replaced only once the new copy is complete, so a full disk no longer leaves a partial one.
+- An app whose winget entry names no website is not asked about again on every start: the miss is kept for a week.
+- A download from GitHub whose connection drops is tried again, up to three more times.
+- With Pre-release on, the highest version of stable and pre-releases is offered, not the latest dated one.
+- A PkgMngr test build updated to a stable release goes on being offered pre-releases.
+- A backup is no longer made from a list that is still loading. When the list has an error, it says apps may be left out and asks first.
+- If an update and putting the old version back both fail, the old version is kept and its folder is named.
+- A settings file or pre-release list that cannot be read is reported and left as it is, not written over.
+- A folder you already have can be chosen for an app PkgMngr has installed its own copy of. It used to say the app was already tracked.
+- A download that fails says why.
+- Tracking a folder while an install or update finishes no longer loses one of the two from the GitHub list.
+- A user signed in twice, or two accounts with the same name, no longer share the pipe that `pkgmngr://` links are handed over on (not yet tried with two sessions). A copy from before this change does not see this one as the same, so exit it first.
+- Stop also ends what the tool started, such as an installer. Installs handed to Windows (MSI or Store) and ones running as administrator still carry on (not yet tried on a real install).
+- The code is formatted with rustfmt (`rustfmt.toml`). CI runs that check, clippy and a dependency audit before a release, and pins its actions by commit (not yet run on GitHub).
+- Checking GitHub apps and cargo crates for updates runs several at once, so the Updates list arrives sooner.
+- PkgMngr no longer updates itself from a release GitHub gives no SHA-256 for.
+- Logo downloads follow redirects only to ordinary public websites, and skip local network names such as `.lan`. The Logos setting says that makers' websites see the request.
+- On a PC without the WebView2 runtime, PkgMngr says what is missing instead of closing silently (not yet tried on such a PC).
+- The update check reads the pre-release list once, not twice for every GitHub app.
+- Leftovers found after an uninstall start unticked, as the README says.
+- winget is only run from its own full path, so a `winget.exe` beside PkgMngr is never picked up; a missing winget is now said.
+- Removing leftovers does nothing if the list changed after the rows were ticked.
+- Updating a GitHub app removes files the new release no longer has. Your own files and programs stay (takes effect from the second update of an app already installed).
+- A release file with an unusable name is refused, and work folders left by a crash are cleared.
+- "Retry for everyone" starts the install, for that package only. It used to change the command without running it (not yet tried in the window).
+- Checking for updates no longer uses up GitHub's hourly limit when nothing is new, and the limit message appears once, with when to try again.
+- After uninstalling several apps, the leftovers list names each one with what was found for it, or says nothing was.
+- Uninstalling an app installed for just you now works while PkgMngr runs as administrator (not yet tried elevated).
+- The network totals under the usage graphs are no longer cut off: download and upload each have their own line.
+- The usage graphs no longer drop below the logo when a newer PkgMngr is offered or ready.
+- Only one PkgMngr runs at a time, from whichever folder it is started: a second launch shows the open window.
+- The divider under the user name on the terminal's idle screen is gone.
+- The usage graphs line up row for row with the facts beside them.
 - The status bar lists every found source with its version, not only winget.
 - The Install buttons on the Restore page are no longer stretched by the GitHub install popup's styles.
 - Every tab leaves the same space before the terminal.
@@ -131,10 +172,6 @@
 - Restarting a Store app now also applies the update Windows held back while it was open, including when the app has already been closed.
 - Settings rows no longer pick up the package list's corners, hand cursor and highlight; the button groups line up and Material's note fits one line.
 - winget's progress bar now shows while a package downloads and installs.
-
-### Added
-- winget search, installed list and updates list, with filtering.
-- Installed and updates lists are cached and shown at start.
-- Tick packages to build the winget commands, then run or stop them, with live output.
-- Uninstall asks for a second click.
-- Frosted glass window, light and dark themes, hover scroll bars and a resizable terminal.
+### Removed
+- The Hyper Glass material. Acrylic, Mica and Mica Alt remain.
+- The Dashboard and Login message styles of the empty terminal, and their setting.

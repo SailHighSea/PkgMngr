@@ -95,3 +95,14 @@ fn action_commands_are_exact_and_safe_to_paste() {
         assert!(winget::action_args(Action::Install, bad, "winget").is_err(), "{bad:?}");
     }
 }
+
+#[test]
+fn only_winget_downloads_an_installer() {
+    use pkgmngr_core::{tools::Tool, Action};
+    let args = Tool::Winget.action_args(Action::Download, "Git.Git", "winget").unwrap();
+    assert_eq!(args[..4], ["download", "--exact", "--id", "Git.Git"]);
+    assert!(args.iter().any(|a| a == "--accept-package-agreements"));
+    for tool in [Tool::Scoop, Tool::Choco, Tool::Pip, Tool::Npm, Tool::Cargo] {
+        assert!(tool.action_args(Action::Download, "x", tool.name()).is_err(), "{}", tool.name());
+    }
+}

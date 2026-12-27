@@ -2,15 +2,23 @@
 
 - The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
 - A status bar at the bottom, in monospace terminal segments divided by `--edge` lines: activity (filled `--new` when Ready), installed count, update count (`--fail-on-window`), then every found source with its version (name in `--accent`), Administrator or Standard user, and the app version on the accent gradient. A narrow window drops the sources and version; a middling one clips the sources first.
-- One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath.
-- Rail: tab icons (Search, Installed, Updates with a count badge, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden.
+- One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath; there, an idle one (nothing ticked, running or previewed) shows only its bar.
+- Rail: tab icons (Search, Installed, Updates with a count badge, Collections, Cleanup, History, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden. Ticks kept over that restart are confirmed: the first Run becomes "Confirm run (n)", or "Confirm uninstall (n)".
 - One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
 - Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
 - A progress bar under the terminal follows winget's percentage.
 - Settings are grouped rows (icon, title, note, control): a segmented control for two or three short choices, a drop-down for longer lists. Settings rows use `.setrow`, never the package list's `.row`, and have no hover. In a wide list every segment is 96px, so the groups start in columns. Notes are short enough for one line.
 - Choosing an output or command style in Settings shows a labelled sample in the terminal.
-- A source that is missing has an Install button in Settings (Scoop and Chocolatey only; pip, npm and cargo come with their language). It only puts the command in the terminal.
-- pip, npm and cargo packages show a letter tile (a leading "@" is skipped) and offer no leftover search or restart button. GitHub apps show their program's icon but are otherwise the same; their rows add "Open folder" to the right-click menu, and the terminal shows `github <verb> owner/repo`, which only PkgMngr runs. A GitHub search result has a button beside the source chips to choose an existing folder for it; a second press, showing the folder, confirms. A Stable / Pre-release segmented control appears there for a GitHub repository; installed GitHub rows offer the same in the right-click menu. "Find the repo for a folder…" sits there too; its suggestions are settings-style rows above the results, each with "Use this".
+- A source that is found has an On/Off segmented control in Settings, and one line under the group says what Off does.
+- Settings has a Troubleshooting group: Debug, Off by default. Its lines show in the terminal in every output style.
+- Keys: Ctrl+F focuses the search or filter box, F5 or Ctrl+R refreshes, Ctrl+Enter is Run (never Stop). They are ignored while a popup is open, and a held key counts once. Tooltips and About name them.
+- winget and GitHub rows have a download icon button (accent when chosen), beside the uninstall button on Installed and after the version elsewhere. It only fills the terminal.
+- A package's right-click menu has "What's new" and "Open website". History has Clear (a bin at the right of the chips), which asks in words before it clears.
+- An app found gone from the Installed list is a Removed entry saying "outside PkgMngr"; no pop-up.
+- A successful removal in History has "Find leftovers" (not for developer packages, nor once the app is installed again); the list appears in the terminal.
+- History: filter chips (All, Installed, Updated, Removed, Failed), then a card for each day, on the Settings layout. A row is a ✓ or ! mark, the name over one line of what happened, Retry on the latest failed run of an app, and the time. Retry only fills the terminal.
+- A source that is missing has an Install button in Settings (Scoop, Chocolatey and npm, which installs Node.js; not pip or cargo). It only puts the command in the terminal.
+- pip, npm and cargo packages show a letter tile (a leading "@" is skipped) and offer no leftover search or restart button. GitHub apps show their program's icon but are otherwise the same; their rows add "Open folder" to the right-click menu, and the terminal shows `github <verb> owner/repo`, which only PkgMngr runs. A new app in a GitHub search has a "Get" button in place of the tick box. It asks "Do you already have it?": your folder (choose it, check what is in it, "Add this app", then "Later" or "Update now") or a new copy (the install popup). Installed GitHub rows say "Your folder" or "Installed by PkgMngr" with the path, and ⋯ holds Open folder, Change folder and Stop tracking. Updates rows say which folder is replaced; a failed one says why on the row, with Retry. A Stable / Pre-release segmented control appears there for a GitHub repository; installed GitHub rows offer the same in the right-click menu. "Find the repo for a folder…" sits there too; its suggestions are settings-style rows above the results, each with "Use this", which opens the folder check.
 - Run output has four styles, chosen in Settings: Cards, Checklist, Tidy log (default) and Full log. In the first three, clicking a package shows its full output, and the command preview is hidden while running. Messages from the app itself show in every style.
 - The app icon is a parcel drawn from terminal block characters: with no box, here and on the exe; the exe one uses the darker accent gradient so it reads on a white folder (title bar, About, fetch screen).
 - The terminal starts with an idle screen (it stays while packages are ticked and while commands run, with the command and output below it; only installed sources are listed) showing the fetch screen.
@@ -20,7 +28,7 @@
 - After an uninstall, leftovers are a checklist in the terminal: every row starts `[ ]` and is ticked `[x]` by the user; Remove, Keep all; a path opens the folder; after several uninstalls each app is a heading, with "Nothing found." when it left nothing.
 - The terminal follows the theme (`--term` over the same acrylic): a 40% dark tint, or a 78% white one with darker accent, ok, fail and flag colours. Buttons inside it hover in `--term-pane`.
 - Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a rounded square (10px corners, 8px inside); Run is a solid button with the same 10px corners, outlined when it has nothing to do.
-- Material (Appearance): Acrylic (default), Mica, Mica Alt. With Mica the window tint is lighter so the wallpaper colour shows.
+- Material (Appearance): Acrylic (default), Mica, Mica Alt, Solid (no backdrop, opaque window and terminal). With Mica the window tint is lighter so the wallpaper colour shows. It applies to both themes.
 - Copy and Clear are confirmed in the status bar for 2.5 seconds (`--new`).
 - Settings rows fill the width of the list.
 - Collections tab: a Collections / Back up / Restore switch; lists beside their apps; every action only fills the terminal. Removal suggestions start unticked and what Windows needs cannot be ticked.
@@ -29,10 +37,12 @@
 - When winget asks for an app restart, the finished job shows a Restart button that takes a second press. A Windows restart is only said, never offered as a button.
 - A running command's progress is a text bar, `[####----] 64%`, filling the line.
 - Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
-- Settings holds Full or Short (default) commands and the theme (Follow Windows, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
-- The window uses Windows acrylic. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
+- Settings holds Full or Short (default) commands and the theme (two picture cards, Default and Terminal) and, in a row below, the mode (Auto, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
+- Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; takes the chosen Material through a heavier tint of its own, so it stays close to its solid colours; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `~` `:` `?`, tooltips unchanged). The other icons stay.
+- The window uses the Windows material chosen in Settings, or none for Solid. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
 - Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
-- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.
+- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px. Text is 14px, second lines and notes 12.5px in `--muted`, pale by choice in the light theme (about 3.5:1, under the usual 4.5:1). Keyboard focus is a ring outside the control (inside for window controls and segments); a focused tick box rings its whole row.
+- Settings, Row height: rows are 34px (Compact), 44px (Normal, the default) or 56px (Comfortable) at least; History follows.
 - Scroll bars show only while the pointer is over the area.
 - A narrow list hides the old version.
 - Design mockup: `docs/mockup-v2.html`, layout C.
@@ -60,6 +70,7 @@
 - Collections: a row of chips across the top holds each collection with its app count, then New and Import. Apps are grouped under folding headings (Not on this PC, To remove, Installed, Already removed); each row has its icon and a remove button. Removing needs no confirm because Undo follows.
 - A popup is a `<dialog class="install">` on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
 - Search before anything is typed: a grid of category tiles (icon and name, 52px high). A category shows its picked apps as ordinary rows, "‹ Categories" and its name as chips, and a "Show more from winget" button under the list. A picked app already here has an "installed" pill.
+- A row whose source says what the app is for shows it in one line under the name, in the text colour, above the muted id and source line. Every picked app in a category has one.
 - Updates: the download size is inside the new-version pill ("26.52.0 · 136.7 MB"), left out when the source does not say; the terminal header adds "about" or "at least" the ticked total. An "Ignored N" chip after the source chips, only when something is hidden, swaps the list for the ignored apps, each with why and a "Stop ignoring" button. The right-click menu has "Skip version …" and "Ignore all updates".
 - A muted channel pill sits before the version: "stable" or "pre" on GitHub rows, or the word in the version.
 - A usage widget, 16 characters wide like its graphs (CPU, RAM, down, up as block graphs, then the down and up totals on one line each, so nothing is wider than the graphs) sits beside the facts and hides when the terminal is narrower than 465px.
@@ -67,3 +78,4 @@
 - Every page: title, one line under it, its refresh or scan button on the right.
 - Above a list: filter chips on the left, select all and unselect all on the right. Tabs are only for switching views.
 - A list sits in a card as tall as its rows, scrolling only when it must; the main action follows it.
+- Back up waits for the installed list to finish loading. If the list has an error, a warning says apps may be left out and the button reads "Back up n anyway…" before it saves.

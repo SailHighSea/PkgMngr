@@ -4,13 +4,26 @@
 
 <h1 align="center">PkgMngr</h1>
 
+<h3 align="center">Every package manager, one window.</h3>
+
 <p align="center">
-  A small, fast Windows app that searches, installs, updates and removes packages from one place.<br>
-  winget · Scoop · Chocolatey · pip · npm · cargo · GitHub releases
+  The free, open-source app for Windows that searches, installs, updates and removes packages from winget, Scoop, Chocolatey, pip, npm, cargo and GitHub releases.
 </p>
 
 <p align="center">
-  <a href="../../releases">Download</a> · <a href="#features">Features</a> · <a href="#build">Build</a> · <a href="PLAN.md">Plan</a> · <a href="LICENSE">MIT license</a>
+  <a href="https://github.com/SailHighSea/PkgMngr/releases"><img src="https://img.shields.io/github/v/release/SailHighSea/PkgMngr?include_prereleases&label=release" alt="Latest release"></a>
+  <a href="https://github.com/SailHighSea/PkgMngr/actions/workflows/build-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/SailHighSea/PkgMngr/build-release.yml?label=CI" alt="CI status"></a>
+  <a href="#download"><img src="https://img.shields.io/badge/platform-Windows-555" alt="Platform: Windows"></a>
+  <a href="#build"><img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-dea584?logo=rust" alt="Built with Rust and Tauri"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/updates.png" width="760" alt="Updates from several sources, with the commands for the ticked ones">
+</p>
+
+<p align="center">
+  <a href="https://github.com/SailHighSea/PkgMngr/releases"><b>Download</b></a> · <a href="#features">Features</a> · <a href="#build">Build</a> · <a href="PLAN.md">Plan</a>
 </p>
 
 ## Features
@@ -22,7 +35,30 @@ This is an early version: several actions are built but not yet tried on a real 
 - **Commands you can read:** ticking packages writes the exact commands in the terminal. Nothing runs until you press Run, and uninstalling asks a second time. Commands can be shown in full or without the unattended options.
 - **Live progress:** as cards, a checklist, a tidy log or the full log, with a total bar and a Stop button, which also ends the installers the tool started.
 
-![Updates from several sources, with the commands for the ticked ones](docs/screenshots/updates.png)
+### Turn sources off
+**Settings → Sources** has an On/Off switch for each one that is found. Off hides it from Search, Installed, Updates, the badge and the notification, and it is no longer searched or checked for updates. Nothing is uninstalled, and Collections, Back up and Cleanup still see its apps. winget also provides the categories on Search.
+
+### History
+What PkgMngr installed, updated or removed, by day, with why a run failed and a **Retry** that puts it back in the terminal. Filter by Installed, Updated, Removed or Failed. An app removed another way, through Windows Settings or Control Panel say, is listed as **Removed outside PkgMngr** the next time the Installed list is read; there is no pop-up. **Clear history** (the bin, then Confirm) empties it. The last 500 are kept in `PkgMngrData\history.json`. It starts empty, and changes made outside PkgMngr are not listed.
+
+### Debug
+**Settings → Troubleshooting → Debug** (off by default) writes to the terminal where each package manager was found, every command it was given, how it ended and how long it took. The same lines are kept in `PkgMngrData\debug.log` (1 MB, then moved to `debug.old.log`). GitHub downloads are not included. The log holds folder paths, with your user name, and the search text, so read it before sharing.
+
+### Keyboard
+| Keys | Does |
+|---|---|
+| Ctrl+F | Puts the cursor in the search or filter box; from a page without one, opens Search |
+| F5 or Ctrl+R | Refreshes the list, History, or scans again on Cleanup |
+| Ctrl+Enter | Presses Run. An uninstall still needs a second press. It never stops a run |
+
+### Download an installer without installing
+The down-arrow button on a winget or GitHub row puts a download in the terminal. Run saves the installer under `PkgMngrData\installers` and installs nothing; History then has **Open folder**. Microsoft Store, Scoop, Chocolatey, pip, npm and cargo packages have no such button.
+
+### What's new and website
+Right-click a package: **What's new** opens its release notes and **Open website** its page. winget apps go to the maker's addresses (the website when no notes are listed); GitHub, PyPI, npm, crates.io and Chocolatey to the package's page there; Scoop to a search on scoop.sh. Microsoft Store apps have neither.
+
+### Row height
+**Settings → Appearance → Row height**: Compact, Normal or Comfortable rows in the package lists and History.
 
 ### Browse by category
 - Before you type, Search shows categories. Each opens a short picked list of well-known apps (winget), and **Show more from winget** adds what carries the category's tags, up to 200 per tag. winget does not rank them, so they are in name order.
@@ -37,7 +73,7 @@ This is an early version: several actions are built but not yet tried on a real 
 - The Windows 64-bit portable file is picked, and its size and SHA-256 (when GitHub gives one) are checked.
 - Updates keep your settings and file names, so shortcuts still work. Files an earlier release shipped and the new one dropped are removed; programs are not.
 - Follow stable releases or pre-releases, app by app.
-- Track a portable app folder you already have. It is backed up before every update.
+- Getting an app from GitHub asks whether you already have it. Your folder is updated where it is, after a backup, and can be changed or no longer tracked from Installed.
 - "Find the repo for a folder" suggests repositories from the program's name.
 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
@@ -70,8 +106,8 @@ The first time you close the window, PkgMngr asks whether to stay beside the clo
 
 Only one PkgMngr runs at a time for each signed-in user. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
 
-### Scoop and Chocolatey
-Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run.
+### Scoop, Chocolatey and npm
+Used when installed. If they are missing, Settings has an Install button that puts the command in the terminal for you to run; for npm it installs Node.js (LTS).
 
 ### Collections
 Named lists of apps to install or remove. Make one from ticked packages, pasted commands or the right-click menu, and import or export it. Each list shows what is missing from this PC and what is already there.
@@ -89,7 +125,7 @@ Open a backup on the new install to see what is missing and what came extra. Usu
 ![Restoring a backup, with bloat ticked for removal](docs/screenshots/restore.png)
 
 ### Uninstall leftovers and Cleanup
-After an uninstall, leftover folders and registry keys are listed for you to pick. The Cleanup tab scans for what earlier removals left behind. Nothing starts ticked, folders go to the Recycle Bin and registry keys are saved to a `.reg` file first.
+After an uninstall, leftover folders and registry keys are listed for you to pick; **Find leftovers** on a Removed entry in History searches again. The Cleanup tab scans for what earlier removals left behind. Nothing starts ticked, folders go to the Recycle Bin and registry keys are saved to a `.reg` file first.
 
 ![Leftovers found by the Cleanup scan](docs/screenshots/cleanup.png)
 
@@ -97,10 +133,18 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 - A failed install or upgrade is explained in plain words and, where it can help, offers a retry for all users or as administrator.
 - Running as administrator, an app installed for just you is still uninstalled: that one command runs without the admin rights.
 - An updated app that needs it can be restarted with one button.
-- A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
+- A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings; Run then asks you to confirm them.
+
+### Running as administrator
+The elevated copy does not trust what any program of yours can change:
+- winget is started from its App Installer package under `Program Files`, and Windows' own programs from the folder Windows reports.
+- pip, npm, cargo and Scoop are yours alone, so they run without the administrator rights (when UAC is on). A package that needs them, such as one in an all-users Python, fails there; change it from an administrator terminal. If you elevate with a different account's password, these four may not run at all.
+- Chocolatey's folder comes from the computer-wide setting only, and variables that load code into WebView2 or .NET are removed.
+
+This narrows the risk and does not remove it: a portable `PkgMngr.exe` in a folder you can write to can itself be replaced before you elevate, releases are checked by checksum but not signed, and the list of GitHub apps (`github.json`) is still taken as it is.
 
 ### Look and settings
-- Light, dark or automatic theme, with Acrylic, Mica or Mica Alt.
+- Default or Terminal theme, each with Acrylic, Mica, Mica Alt or a solid window, in light, dark or automatic.
 - An idle terminal screen with system facts and, when the terminal is wide enough, live CPU, memory and network graphs.
 - App icons, and logos from makers' websites for apps you do not have (can be turned off).
 - Right-click menu, built-in title bar and status bar.
@@ -125,9 +169,14 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | Cleanup tab: scan for leftovers of removed apps | Working |
 | Right-click menu with Add to collection | Working |
 | Browse by category | Working |
+| What's new and website | Built; no page opened from the app yet |
+| Download an installer only | Built; no real download run yet |
+| Debug log | Built; the file is tested, not yet switched on in the window |
+| Turn sources on or off | Built; tried in the browser with demo data |
+| History of installs, updates and removals | Built; saving is tested, no real run recorded yet |
 | Ignore updates (one version or all) | Built; tried in the browser with demo data |
 | Update sizes and the total for ticked apps | Working |
-| Acrylic, Mica or Mica Alt window material | Working |
+| Acrylic, Mica, Mica Alt or Solid window | Working |
 | Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
@@ -138,8 +187,9 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | App icons for installed packages | Working where Windows has one; letters otherwise |
 | Portable: data in `PkgMngrData` beside the exe (local app folder if that is not writable) | Working |
 | Restart as administrator | Working |
+| Elevated copy takes safe tool paths and drops rights for pip, npm, cargo and Scoop | Built; lists tried as administrator, no install or upgrade tried |
 | Run output: cards, checklist, tidy log or full log | Working |
-| Install buttons for Scoop and Chocolatey | Built; neither install has been run |
+| Install buttons for Scoop, Chocolatey and npm | Built; none of the installs has been run |
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |
 | Settings and ticks carried over to the admin restart | Working |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
@@ -180,7 +230,7 @@ GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-re
 
 Pull requests and manual runs only check, test and build. Every run also fails on unformatted code, on a clippy warning or on a dependency with a known advisory (`cargo audit`), and the workflow pins its actions by commit. A push that changes only docs releases nothing. The version comes from [scripts/next-version.sh](scripts/next-version.sh) (change `MAJOR_MINOR` there, and in `build-test.ps1`, for a new line); each release gets `PkgMngr_<tag>.zip` (a `PkgMngr` folder holding `PkgMngr.exe`) and its SHA-256. Its title ends in (Dev build) or (Stable), and its notes say which, followed by the pushed commit's summary and description.
 
-A stable copy is offered stable releases. A dev or test build is offered the newest of both.
+A stable copy is offered stable releases. A dev or test build is offered the newest of both, also after it updates to a stable one. For any app set to Pre-release, the highest version of both is offered.
 
 ## Test by hand
 1. Tick two packages on Updates: the terminal shows two commands joined by `;`.
@@ -216,6 +266,12 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 17. On Updates, right-click a package and choose Skip version: it leaves the list and the badge, and an Ignored chip appears. Open the chip and press Stop ignoring: it returns. Sizes appear in the new-version pills a few seconds after the list; tick two and check the total above Run.
 
 18. On Search, before typing, press Browsers: a short list appears. Tick one and check the command. Press Show more from winget, then Categories to return.
+
+19. In Settings turn pip off: its rows leave Installed and Updates and the badge drops. Search `requests`: no pip row. Turn it on: they return.
+
+20. Run one small update, then open History: it is listed with the time. A failed one says why and offers Retry, which only fills the terminal.
+
+21. Press Ctrl+F on Settings: Search opens with the cursor in the box. Press F5 on Updates: it refreshes without reloading the window. Tick an uninstall and press Ctrl+Enter: it asks to confirm.
 
 GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 

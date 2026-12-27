@@ -1,21 +1,75 @@
 //! Finds each package manager and runs its list commands.
 
 use std::{
+    fs,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Output},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc, Mutex, PoisonError,
+    },
     thread,
-    time::Duration,
+    time::{Duration, Instant, SystemTime},
 };
 
 use pkgmngr_core::{cargo, genres, scoop, tools::Tool, winget, Package, Query};
 use serde::Serialize;
 
+use crate::{admin, debug, runner, unelevated};
+
 pub struct Launch {
     pub program: PathBuf,
     /// Arguments that come before the tool's own.
     pub prefix: Vec<String>,
+    /// Run without the administrator rights PkgMngr has: the tool is the user's own, and what
+    /// it loads from their folders must not get them.
+    pub limited: bool,
+}
+
+impl Launch {
+    fn new(program: PathBuf, prefix: Vec<String>) -> Launch {
+        Launch { program, prefix, limited: false }
+    }
+
+    /// Runs the tool without a window; `args` follow the prefix.
+    fn output(&self, args: &[String]) -> std::io::Result<Output> {
+        let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
+        let started = Instant::now();
+        let output = if self.limited {
+            unelevated::output(&self.program, &args)
+        } else {
+            Command::new(&self.program).args(&args).creation_flags(CREATE_NO_WINDOW).output()
+        };
+        debug::note(|| {
+            let outcome = match &output {
+                Ok(output) if output.status.success() => "exit 0".to_string(),
+                Ok(output) => {
+                    let said = String::from_utf8_lossy(&output.stderr);
+                    format!("exit {:?} {}", output.status.code(), said.trim().chars().take(500).collect::<String>())
+                }
+                Err(error) => format!("not started: {error}"),
+            };
+            format!("{} {} -> {outcome} ({} ms)", self.program.display(), args.join(" "), started.elapsed().as_millis())
+        });
+        output
+    }
+
+    /// Runs the tool as a terminal shows it; `args` follow the prefix.
+    pub fn stream(&self, args: &[String], stop: &AtomicBool, out: impl FnMut(String)) -> std::io::Result<i32> {
+        let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
+        let run = if self.limited { unelevated::stream } else { runner::stream };
+        debug::note(|| format!("run {} {}{}", self.program.display(), args.join(" "), if self.limited { " (without admin rights)" } else { "" }));
+        let started = Instant::now();
+        let code = run(&self.program, &args, stop, out);
+        debug::note(|| format!("run ended {code:?} ({} ms)", started.elapsed().as_millis()));
+        code
+    }
+}
+
+/// Installed wherever the user likes and set up by files of theirs.
+fn per_user(tool: Tool) -> bool {
+    matches!(tool, Tool::Pip | Tool::Npm | Tool::Cargo | Tool::Scoop)
 }
 
 #[derive(Serialize)]
@@ -33,7 +87,7 @@ fn dir(variable: &str) -> Option<PathBuf> {
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 fn windows_dir() -> Result<PathBuf, String> {
-    dir("SystemRoot").ok_or_else(|| "Windows folder unknown".to_string())
+    admin::windows_dir().ok_or_else(|| "Windows folder unknown".to_string())
 }
 
 /// A program of Windows' own, by its full path and without a window.
@@ -50,7 +104,17 @@ pub fn explorer() -> Result<Command, String> {
 
 /// Only ever the full path: given a bare name, Windows looks beside this portable app first,
 /// and would run a `winget.exe` dropped there. `None` when the user has no winget.
+/// Elevated, it comes from its package, not from the user's folder.
 pub fn winget_path() -> Option<PathBuf> {
+    if admin::is_elevated() {
+        admin::winget_package()
+    } else {
+        winget_alias()
+    }
+}
+
+/// The entry in the user's own folder, for running winget with their rights only.
+pub fn winget_alias() -> Option<PathBuf> {
     winget_in(&dir("LOCALAPPDATA")?)
 }
 
@@ -61,13 +125,13 @@ fn winget_in(local: &Path) -> Option<PathBuf> {
 }
 
 fn powershell() -> Option<PathBuf> {
-    Some(dir("SystemRoot")?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+    Some(admin::windows_dir()?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
 }
 
 /// Runs exactly the line shown in the terminal. The policy applies to this process only.
 pub fn scoop_setup() -> Option<Launch> {
     let prefix = ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-Command", scoop::SETUP].map(String::from).to_vec();
-    Some(Launch { program: powershell()?, prefix })
+    Some(Launch::new(powershell()?, prefix))
 }
 
 /// The first of these folders that holds `file`. Relative folders, the app's own folder
@@ -86,25 +150,36 @@ fn on_path(file: &str) -> Option<PathBuf> {
     find_in(std::env::split_paths(&std::env::var_os("PATH")?), file, own.as_deref())
 }
 
+/// Node's usual folder is looked in too: one installed while PkgMngr runs is not on the PATH
+/// it started with.
+fn node(on_path: Option<PathBuf>, program_files: Option<PathBuf>) -> Option<PathBuf> {
+    on_path.or_else(|| find_in(program_files.map(|folder| folder.join("nodejs")).into_iter(), "node.exe", None))
+}
+
 /// `None` when the tool is not installed. winget, Scoop and Chocolatey are used only from
 /// their standard locations.
 pub fn launch(tool: Tool) -> Option<Launch> {
+    let launch = find(tool)?;
+    Some(Launch { limited: per_user(tool) && admin::can_drop_rights(), ..launch })
+}
+
+fn find(tool: Tool) -> Option<Launch> {
     match tool {
-        Tool::Winget => Some(Launch { program: winget_path()?, prefix: Vec::new() }),
+        Tool::Winget => Some(Launch::new(winget_path()?, Vec::new())),
         Tool::Choco => {
             let root = dir("ChocolateyInstall").or_else(|| Some(dir("ProgramData")?.join("chocolatey")))?;
             let program = root.join(r"bin\choco.exe");
-            program.exists().then_some(Launch { program, prefix: Vec::new() })
+            program.exists().then(|| Launch::new(program, Vec::new()))
         }
         Tool::Pip => {
             let prefix = ["-m", "pip", "--disable-pip-version-check", "--no-input"].map(String::from).to_vec();
-            Some(Launch { program: on_path("python.exe")?, prefix })
+            Some(Launch::new(on_path("python.exe")?, prefix))
         }
         // npm.cmd would pass the package name through cmd.exe, so node runs npm's script.
         Tool::Npm => {
-            let node = on_path("node.exe")?;
+            let node = node(on_path("node.exe"), dir("ProgramFiles"))?;
             let script = node.parent()?.join(r"node_modules\npm\bin\npm-cli.js");
-            script.is_file().then(|| Launch { program: node, prefix: vec![script.to_string_lossy().into_owned()] })
+            script.is_file().then(|| Launch::new(node, vec![script.to_string_lossy().into_owned()]))
         }
         Tool::Cargo => {
             let program = dir("CARGO_HOME")
@@ -112,7 +187,7 @@ pub fn launch(tool: Tool) -> Option<Launch> {
                 .map(|home| home.join(r"bin\cargo.exe"))
                 .filter(|path| path.is_file())
                 .or_else(|| on_path("cargo.exe"))?;
-            Some(Launch { program, prefix: Vec::new() })
+            Some(Launch::new(program, Vec::new()))
         }
         Tool::Scoop => {
             let root = dir("SCOOP").or_else(|| Some(dir("USERPROFILE")?.join("scoop")))?;
@@ -127,15 +202,39 @@ pub fn launch(tool: Tool) -> Option<Launch> {
                 .into_iter()
                 .chain([script.to_string_lossy().into_owned()])
                 .collect();
-            Some(Launch { program, prefix })
+            Some(Launch::new(program, prefix))
         }
     }
 }
 
+/// Versions already asked for, with the program and its date when asked: asking starts
+/// every tool again (Chocolatey takes seconds), so it is done once until something changes.
+type Known = (&'static str, PathBuf, Option<SystemTime>, String);
+static VERSIONS: Mutex<Vec<Known>> = Mutex::new(Vec::new());
+
+/// Forgets the versions, after commands that may have updated a tool.
+pub fn forget_versions() {
+    VERSIONS.lock().unwrap_or_else(PoisonError::into_inner).clear();
+}
+
 pub fn version(tool: Tool) -> Option<String> {
     let launch = launch(tool)?;
+    let date = fs::metadata(&launch.program).and_then(|m| m.modified()).ok();
+    let known = VERSIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((.., version)) = known.iter().find(|(name, program, at, _)| *name == tool.name() && *program == launch.program && *at == date) {
+        return Some(version.clone());
+    }
+    drop(known);
+    let found = ask_version(&launch)?;
+    let mut known = VERSIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    known.retain(|(name, ..)| *name != tool.name());
+    known.push((tool.name(), launch.program, date, found.clone()));
+    Some(found)
+}
+
+fn ask_version(launch: &Launch) -> Option<String> {
     let ask = || {
-        let output = Command::new(&launch.program).args(&launch.prefix).arg("--version").creation_flags(CREATE_NO_WINDOW).output().ok()?;
+        let output = launch.output(&["--version".into()]).ok()?;
         Tool::version_in(&String::from_utf8_lossy(&output.stdout)).filter(|_| output.status.success())
     };
     // winget now and then fails a call made while others are starting, so try twice.
@@ -145,16 +244,23 @@ pub fn version(tool: Tool) -> Option<String> {
     })
 }
 
-fn output(launch: &Launch, args: &[String]) -> std::io::Result<Output> {
-    Command::new(&launch.program).args(&launch.prefix).args(args).creation_flags(CREATE_NO_WINDOW).output()
+/// Where Scoop keeps its buckets: its own `SCOOP` variable, or its default folder.
+fn scoop_root() -> Option<std::path::PathBuf> {
+    let set = std::env::var_os("SCOOP").filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    set.or_else(|| std::env::var_os("USERPROFILE").map(|home| std::path::PathBuf::from(home).join("scoop")))
 }
 
 fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Vec<Package>, String> {
     let name = tool.name();
-    let output = output(launch, args).map_err(|e| format!("{name} is unavailable: {e}"))?;
+    let output = launch.output(args).map_err(|e| format!("{name} is unavailable: {e}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let errors = String::from_utf8_lossy(&output.stderr);
-    let packages = tool.parse(query, &text);
+    let mut packages = tool.parse(query, &text);
+    if tool == Tool::Scoop && matches!(query, Query::Search(_)) {
+        if let Some(root) = scoop_root() {
+            scoop::describe(&root, &mut packages);
+        }
+    }
     let code = output.status.code().unwrap_or(-1);
     // Finding nothing is reported as a failure by some of them.
     let nothing = match tool {
@@ -170,6 +276,11 @@ fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Ve
         let said = if text.trim().is_empty() || tool == Tool::Npm { &errors } else { &text };
         let last = said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
         return Err(format!("{name} failed (exit {code:#010x}): {}", last.trim()));
+    }
+    // Scoop can exit 0 and still print no list: that is not "nothing installed".
+    if tool == Tool::Scoop && *query == Query::Installed && packages.is_empty() && !scoop::export_readable(&text) {
+        let last = text.lines().chain(errors.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
+        return Err(format!("{name} gave no list it could read: {}", last.trim()));
     }
     if tool == Tool::Cargo && *query == Query::Updates {
         return cargo_updates(launch, packages);
@@ -203,7 +314,7 @@ pub fn in_parallel<T: Sync, R: Send>(items: &[T], workers: usize, work: impl Fn(
 fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package>, String> {
     let found = in_parallel(&installed, AT_ONCE, |package| {
         let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { return Ok(None) };
-        let output = output(launch, &args).map_err(|e| format!("cargo is unavailable: {e}"))?;
+        let output = launch.output(&args).map_err(|e| format!("cargo is unavailable: {e}"))?;
         if !output.status.success() {
             return Err(format!("cargo could not look up {}", package.name));
         }
@@ -226,27 +337,46 @@ pub fn browse(genre: &genres::Genre) -> Result<Vec<Package>, String> {
     Ok(genres::found(&answers.into_iter().collect::<Result<Vec<_>, _>>()?))
 }
 
-/// Asks every installed tool at the same time.
-pub fn list(query: &Query) -> Listing {
-    let workers: Vec<_> = Tool::ALL
-        .into_iter()
-        .filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?)))
-        .map(|(tool, launch, args)| {
-            let query = query.clone();
-            thread::spawn(move || run(tool, &launch, &query, &args))
-        })
-        .collect();
+/// One source's packages, sent as soon as it answers so the page need not wait for the slowest.
+#[derive(Serialize)]
+pub struct Answered {
+    pub source: &'static str,
+    pub packages: Vec<Package>,
+}
+
+/// Asks every installed tool at the same time. `answered` hears each source that
+/// succeeds as it finishes; the listing returned holds them all.
+pub fn list(query: &Query, off: &[String], mut answered: impl FnMut(Answered)) -> Listing {
+    let (sent, received) = mpsc::channel();
+    let mut asked = 0;
+    let wanted = Tool::ALL.into_iter().filter(|tool| !tool.skipped(query, off));
+    for (tool, launch, args) in wanted.filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?))) {
+        let (query, sent) = (query.clone(), sent.clone());
+        thread::spawn(move || {
+            let _ = sent.send((tool, run(tool, &launch, &query, &args)));
+        });
+        asked += 1;
+    }
+    drop(sent);
     let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
     // Said, so that a list without it is not taken for the whole of this computer.
-    if winget_path().is_none() {
+    if !Tool::Winget.skipped(query, off) && winget_path().is_none() {
         listing.errors.push("winget was not found. It comes with App Installer from the Microsoft Store.".into());
     }
-    for worker in workers {
-        match worker.join() {
-            Ok(Ok(packages)) => listing.packages.extend(packages),
-            Ok(Err(error)) => listing.errors.push(error),
-            Err(_) => listing.errors.push("A source stopped unexpectedly.".into()),
+    let mut heard = 0;
+    // Ends when every worker has answered or stopped.
+    for (tool, result) in received {
+        heard += 1;
+        match result {
+            Ok(packages) => {
+                answered(Answered { source: tool.name(), packages: packages.clone() });
+                listing.packages.extend(packages);
+            }
+            Err(error) => listing.errors.push(error),
         }
+    }
+    for _ in heard..asked {
+        listing.errors.push("A source stopped unexpectedly.".into());
     }
     listing
 }
@@ -292,6 +422,26 @@ mod tests {
     }
 
     #[test]
+    fn only_the_users_own_tools_drop_the_administrator_rights() {
+        let dropped: Vec<Tool> = Tool::ALL.into_iter().filter(|&tool| per_user(tool)).collect();
+        assert!(dropped.iter().all(|t| !matches!(t, Tool::Winget | Tool::Choco)));
+        assert_eq!(dropped.len(), 4);
+    }
+
+    #[test]
+    fn node_is_found_after_an_install_that_path_does_not_show_yet() {
+        let root = std::env::temp_dir().join(format!("pkgmngr-node-{}", std::process::id()));
+        let usual = root.join("nodejs").join("node.exe");
+        assert_eq!(node(None, Some(root.clone())), None);
+        fs::create_dir_all(root.join("nodejs")).unwrap();
+        fs::write(&usual, b"").unwrap();
+        assert_eq!(node(None, Some(root.clone())), Some(usual));
+        let chosen = PathBuf::from(r"D:\node\node.exe");
+        assert_eq!(node(Some(chosen.clone()), Some(root.clone())), Some(chosen), "PATH comes first");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn winget_is_never_looked_up_by_its_bare_name() {
         let local = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\test\no-winget");
         assert_eq!(winget_in(&local), None);
@@ -307,7 +457,7 @@ mod tests {
     #[ignore]
     fn probe_sources() {
         for query in [Query::Installed, Query::Updates, Query::Search("requests".into())] {
-            let listing = list(&query);
+            let listing = list(&query, &[], |_| {});
             for source in ["pip", "npm", "cargo"] {
                 let found: Vec<_> = listing.packages.iter().filter(|p| p.source == source).map(|p| p.id.as_str()).collect();
                 println!("{query:?} {source}: {} {:?}", found.len(), found.iter().take(5).collect::<Vec<_>>());

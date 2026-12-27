@@ -26,7 +26,16 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
     let Some(Ok(json)) = start.map(|s| serde_json::from_str::<Value>(&output[s..])) else { return Vec::new() };
     let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_string);
     match query {
-        Query::Search(_) => json.as_array().into_iter().flatten().filter_map(|e| package(&text(e, "name")?, &text(e, "version")?, None)).collect(),
+        Query::Search(_) => json
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|e| {
+                let mut found = package(&text(e, "name")?, &text(e, "version")?, None)?;
+                found.about = crate::one_line(&text(e, "description").unwrap_or_default());
+                Some(found)
+            })
+            .collect(),
         Query::Installed => json
             .get("dependencies")
             .and_then(Value::as_object)
@@ -62,7 +71,7 @@ pub(crate) fn valid_id(id: &str) -> Option<&str> {
 
 fn package(name: &str, version: &str, available: Option<String>) -> Option<Package> {
     valid_id(name)?;
-    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "npm".into() })
+    Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "npm".into(), about: String::new() })
 }
 
 pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
@@ -73,6 +82,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         Action::Upgrade => ("install", format!("{id}@latest")),
         Action::Uninstall if id == "npm" => return Err("npm cannot remove itself here.".into()),
         Action::Uninstall => ("uninstall", id.to_string()),
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok(vec![verb.into(), "--global".into(), target])
 }

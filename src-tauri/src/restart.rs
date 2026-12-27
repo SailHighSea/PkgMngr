@@ -103,11 +103,15 @@ fn end(process: u32) {
     }
 }
 
+/// Put before a script: PowerShell adds the user's module folder to the path it was given,
+/// and elevated it must not load a module from there.
+const OWN_MODULES: &str = r#"$env:PSModulePath = "$PSHOME\Modules"; "#;
+
 /// The version now registered, or `None` when the id is no Store package.
 fn register(id: &str) -> Result<Option<String>, String> {
     let Some(name) = package_name(id) else { return Ok(None) };
     let out = system32(r"WindowsPowerShell\v1.0\powershell.exe")?
-        .args(["-NoProfile", "-NonInteractive", "-Command", &register_script(name)])
+        .args(["-NoProfile", "-NonInteractive", "-Command", &format!("{OWN_MODULES}{}", register_script(name))])
         .output()
         .map_err(|e| e.to_string())?;
     match out.status.code() {

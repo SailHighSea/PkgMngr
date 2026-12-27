@@ -29,7 +29,7 @@ pub fn parse(query: &Query, output: &str) -> Vec<Package> {
             if version.is_empty() || version.contains(' ') || (*query == Query::Updates && available.is_none()) {
                 return None;
             }
-            Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "choco".into() })
+            Some(Package { name: name.into(), id: name.into(), version: version.into(), available, source: "choco".into(), about: String::new() })
         })
         .collect()
 }
@@ -40,6 +40,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         Action::Install => "install",
         Action::Upgrade => "upgrade",
         Action::Uninstall => "uninstall",
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok([verb, id, "--yes"].map(String::from).to_vec())
 }

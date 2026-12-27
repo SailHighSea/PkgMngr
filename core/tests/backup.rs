@@ -8,7 +8,7 @@ fn app(id: &str, source: &str, name: &str) -> App {
 }
 
 fn package(id: &str, name: &str) -> Package {
-    Package { name: name.into(), id: id.into(), version: "1".into(), available: None, source: String::new() }
+    Package { name: name.into(), id: id.into(), version: "1".into(), available: None, source: String::new(), about: String::new() }
 }
 
 #[test]

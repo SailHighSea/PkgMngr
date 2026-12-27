@@ -181,6 +181,7 @@ fn no_two_scripts_declare_the_same_name() {
         include_str!("../../ui/collections.js"),
         include_str!("../../ui/cleanup.js"),
         include_str!("../../ui/menu.js"),
+        include_str!("../../ui/adding.js"),
         include_str!("../../ui/tip.js"),
         include_str!("../../ui/scroll.js"),
         include_str!("../../ui/app.js"),
@@ -270,7 +271,7 @@ fn a_hidden_window_asks_webview_for_less_memory() {
 fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
     let app = include_str!("../../ui/app.js");
     assert!(app.contains("if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;"));
-    assert!(app.contains("session, tab, picked: [...picked], jobs, lines, search: lists.search.filter"));
+    assert!(app.contains("session, tab, picked: [...picked], restored, jobs, lines, search: lists.search.filter"));
     let main = include_str!("../src/main.rs");
     assert!(main.contains("RunEvent::ExitRequested { code: None, api, .. }"), "the app stays in the tray");
     assert!(main.contains("ensure_window(&checking);"), "updates are still checked");
@@ -279,7 +280,8 @@ fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
 #[test]
 fn an_open_app_is_asked_about_before_its_update() {
     let app = include_str!("../../ui/app.js");
-    assert!(app.contains("await askToClose(items, () => run(only))) return;"));
+    assert!(app.contains("asked = await askToClose(items, () => run(only));"));
+    assert!(app.contains("if (running || starting) return;"), "a second click while asking does not start it twice");
     assert!(app.contains("'Close, update and reopen'") && app.contains("'Update anyway'"));
     assert!(include_str!("../../ui/index.html").contains(r#"<div id="open-apps"></div>"#));
 }
@@ -342,4 +344,87 @@ fn search_offers_categories_before_anything_is_typed() {
     }
     let main = include_str!("../src/main.rs");
     assert!(main.contains("categories,") && main.contains("tools::browse(genre)"));
+}
+
+#[test]
+fn the_theme_and_light_or_dark_are_chosen_apart() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("options: { default: 'Default', terminal: 'Terminal' }"));
+    assert!(app.contains("options: { system: 'Auto', light: 'Light', dark: 'Dark' }"));
+    assert!(app.contains("root.dataset.look = setting('look') === 'terminal' ? 'terminal' : '';"));
+    assert!(app.contains("'look', 'theme', 'material'"), "both are shared with the elevated copy");
+    assert!(app.contains("localStorage.setItem('look', 'terminal');"), "a saved Terminal choice is kept");
+    assert!(app.contains("key === 'look' ? lookCards()"), "the theme is picked from pictures");
+    // Both palettes, after the material rules they have to outrank.
+    let material = THEME.find(r#"[data-material^="mica"]"#).unwrap();
+    for rule in [r#":root[data-look="terminal"][data-theme] {"#, r#":root[data-look="terminal"][data-theme="light"] {"#] {
+        assert!(THEME.find(rule).expect(rule) > material, "{rule}");
+    }
+    // One character for each tab on the rail.
+    let tabs = app.lines().find(|l| l.starts_with("const TABS")).unwrap().matches(": '").count();
+    assert_eq!(STYLE.matches(".tabs button:nth-child(").count(), tabs);
+}
+
+#[test]
+fn a_new_github_app_is_asked_about_before_it_is_installed() {
+    let app = include_str!("../../ui/app.js");
+    let adding = include_str!("../../ui/adding.js");
+    assert!(include_str!("../../ui/index.html").contains(r#"<script src="adding.js"></script>"#));
+    assert!(adding.contains("Do you already have ${app.name}?") && adding.contains("'Is this the right folder?'"));
+    assert!(app.contains("...(removable || fresh ? [] : [box]),"), "no tick box to install a second copy with");
+    assert!(adding.contains("`Your folder · ${place.dir}`") && adding.contains("`Replaces files in ${place.dir} · backup first`"));
+    for command in ["tracked_apps,", "forget_app,", "check_folder,"] {
+        assert!(include_str!("../src/main.rs").contains(command), "{command}");
+    }
+}
+
+#[test]
+fn a_backup_with_apps_missing_is_asked_about_first() {
+    let views = include_str!("../../ui/collections.js");
+    assert!(views.contains("if (busy || !rows) return"), "not from a list still being read");
+    assert!(views.contains("This backup may leave apps out.") && views.contains("anyway…"));
+    assert!(views.contains("!chosen.length || held)"));
+}
+
+#[test]
+fn a_partly_loaded_list_is_not_taken_for_the_whole_one() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("list.partial = !list.rows;"));
+    assert!(app.contains("if (list.partial) list.rows = null;"), "a failed load keeps no half list");
+    let collections = include_str!("../../ui/collections.js");
+    assert!(collections.contains("if (!installedKnown()) return 'all';"));
+    assert!(collections.contains("!chosen.length || !installedKnown()"));
+    assert!(collections.contains("if (!installedKnown() || !state.result)"));
+}
+
+/// With Logos off, or in the tray, workers took nothing from the queue and were started
+/// again and again, which froze the window.
+#[test]
+fn no_logo_worker_is_started_when_logos_are_not_wanted() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("while (logosWanted() && logoWorkers < 3 && logoWorkers < logoQueue.length) logoWorker();"));
+    assert!(app.contains("while (logoQueue.length && logosWanted()) {"), "both loops ask the same question");
+}
+
+#[test]
+fn the_terminal_theme_takes_a_material_too() {
+    let app = include_str!("../../ui/app.js");
+    assert!(!app.contains("key !== 'material'"), "the Material row shows under both themes");
+    for light in ["", r#"="light""#] {
+        let rule = format!(r#":root[data-look="terminal"][data-theme{light}][data-material^="mica"] {{ --window: rgba("#);
+        assert!(THEME.contains(&rule), "{rule}");
+    }
+    // A solid colour would cover the backdrop.
+    let terminal = &THEME[THEME.find(r#":root[data-look="terminal"][data-theme] {"#).unwrap()..THEME.find("/* Mica again").unwrap()];
+    assert!(!terminal.contains("--window: #") && !terminal.contains("--term: #"));
+}
+
+#[test]
+fn solid_is_a_material_under_both_themes() {
+    assert!(include_str!("../../ui/app.js").contains("solid: 'Solid'"));
+    assert!(include_str!("../src/main.rs").contains(r#""solid" => None,"#), "the backdrop is taken away");
+    for start in ["", r#"[data-theme="light"]"#, r#"[data-look="terminal"][data-theme]"#, r#"[data-look="terminal"][data-theme="light"]"#] {
+        let rule = format!(r#":root{start}[data-material="solid"] {{ --window: #"#);
+        assert!(THEME.contains(&rule), "{rule}");
+    }
 }

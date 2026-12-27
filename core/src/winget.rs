@@ -106,7 +106,7 @@ fn row(query: &Query, line: &str, columns: &[usize]) -> Option<Package> {
         _ if cells.len() >= 5 => Some(cells[3].clone()).filter(|v| !v.is_empty()),
         _ => None,
     };
-    Some(Package { name: name.clone(), id: id.clone(), version: version.clone(), available, source })
+    Some(Package { name: name.clone(), id: id.clone(), version: version.clone(), available, source, about: String::new() })
 }
 
 /// Arguments for an install, upgrade or uninstall. The id and source come from parsed output.
@@ -119,6 +119,7 @@ pub fn action_args(action: Action, id: &str, source: &str) -> Result<Vec<String>
         Action::Install => "install",
         Action::Upgrade => "upgrade",
         Action::Uninstall => "uninstall",
+        Action::Download => "download",
     };
     let mut args: Vec<String> = [verb, "--exact", "--id", id].map(String::from).to_vec();
     if !source.is_empty() && source.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) {

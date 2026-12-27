@@ -38,6 +38,12 @@ impl Tool {
         }
     }
 
+    /// Whether a source the user switched off is left out of a query. Installed lists stay
+    /// whole: a backup or Cleanup would take a missing app for a removed one.
+    pub fn skipped(self, query: &Query, off: &[String]) -> bool {
+        matches!(query, Query::Search(_) | Query::Updates) && off.iter().any(|name| name == self.name())
+    }
+
     /// The version number in what `--version` prints; scoop adds history around it.
     pub fn version_in(output: &str) -> Option<String> {
         output.split_whitespace().find_map(|word| {

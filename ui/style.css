@@ -78,11 +78,13 @@ h1 { margin: 0; font-size: 20px; }
 .admin { flex: none; color: var(--fail-on-window); }
 .admin svg { display: block; width: 15px; height: 15px; }
 .name span { color: var(--muted); font-size: 12px; }
+/* What the app is for: in the text colour, so it reads before the id under it. */
+.name .purpose { color: var(--text); }
 .ver { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--edge); background: var(--pane); }
 .pill.new { color: var(--new); }
 .ver svg { width: 14px; height: 14px; }
-.why { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.why { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .row.ignored { cursor: default; }
 .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px; }
 .categories button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 52px; padding: 8px 12px; border-radius: 10px; text-align: left; }
@@ -90,7 +92,7 @@ h1 { margin: 0; font-size: 20px; }
 .list .more { display: block; margin: 8px auto; min-height: 44px; }
 .about { display: flex; flex-direction: column; gap: 12px; padding: 0 0 12px 8px; }
 @container (max-width: 520px) {
-  .ver .old, .ver svg { display: none; }
+  .ver .old, .ver > svg { display: none; }
   .pill { max-width: 110px; }
 }
 
@@ -173,7 +175,7 @@ h1 { margin: 0; font-size: 20px; }
 
 
 .settings { display: flex; flex-direction: column; gap: 14px; padding: 0 0 12px 8px; }
-.settings h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.settings h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .group { border: 1px solid var(--edge); border-radius: 10px; background: var(--pane); }
 /* Settings rows have their own class: the package list's .row styles must not reach them. */
 .setrow { display: flex; align-items: center; gap: 11px; padding: 8px 12px; }
@@ -182,7 +184,7 @@ h1 { margin: 0; font-size: 20px; }
 .setrow .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .setrow .grow { flex: 1; min-width: 0; }
 .setrow .grow > * { display: block; }
-.setrow small { font-size: 11.5px; color: var(--muted); }
+.setrow small { font-size: 12.5px; color: var(--muted); }
 .setrow small.found { color: var(--new); }
 .seg { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; border-radius: 9px; border: 1px solid var(--edge); }
 .seg button { min-height: 26px; padding: 0 11px; border: 0; border-radius: 7px; background: none; white-space: nowrap; }
@@ -201,7 +203,7 @@ select { min-height: 30px; min-width: 150px; padding: 0 8px; font: inherit; colo
 }
 
 /* Compact sizes. Rows stay 44px tall; buttons are smaller by choice (docs/UI-DESIGN.md). */
-body { font-size: 13px; }
+body { font-size: 14px; }
 button { min-height: 32px; padding: 0 12px; border-radius: 8px; gap: 6px; }
 button.icon { width: 32px; }
 svg { width: 16px; height: 16px; }
@@ -221,18 +223,27 @@ h1 { font-size: 17px; }
 .row input { width: 15px; height: 15px; }
 .tile { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; }
 .tile img { width: 24px; height: 24px; object-fit: contain; }
-.name span { font-size: 11.5px; line-height: 1.3; }
-.name b > span:first-child { font-size: 13px; }
-.pill { padding: 1px 6px; border-radius: 6px; font-size: 11.5px; }
+.name span { font-size: 12.5px; line-height: 1.3; }
+.name b > span:first-child { font-size: 14px; }
+.pill { padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
 .admin svg { width: 13px; height: 13px; }
 .termbar { padding: 6px 6px 2px 12px; gap: 6px; }
 .output { font-size: 12px; line-height: 1.6; }
 @media (max-width: 860px) {
   .titlebar .brand { min-width: 0; }
+  /* Underneath, an idle terminal keeps only its bar, so the list has the room; it opens again once something is ticked, runs or is previewed. */
+  .term:has(#idle:not(.picking)):not(:has(.output.busy, .output.previewing)) { height: auto !important; min-height: 0; }
+  .term:has(#idle:not(.picking)):not(:has(.output.busy, .output.previewing)) .output { display: none; }
 }
 
+/* Keyboard focus: a ring outside the control, and the whole row when its tick box has it. */
+:focus-visible { outline-offset: 2px; }
+.window-controls button:focus-visible, .seg button:focus-visible { outline-offset: -2px; }
+.row:has(> input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
+.row > input:focus-visible { outline: 0; }
+
 /* The count sits clear of the icon in the slim rail. */
-.tabs .badge { top: -4px; right: -5px; min-width: 14px; padding: 0 3px; border-radius: 7px; font-size: 9px; line-height: 14px; }
+.tabs .badge { top: -4px; right: -5px; min-width: 16px; padding: 0 4px; border-radius: 8px; font-size: 10.5px; line-height: 16px; }
 
 /* Installed rows carry a button instead of a checkbox. */
 .row.act { grid-template-columns: 28px minmax(0, 1fr) auto auto; cursor: default; }
@@ -288,7 +299,7 @@ h1 { font-size: 17px; }
 .collections .check input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .collections .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .collections .checks .hint { padding: 8px 10px; }
-.collections .tag { flex: none; padding: 0 7px; border: 1px solid var(--edge); border-radius: 6px; font-size: 11px; color: var(--muted); }
+.collections .tag { flex: none; padding: 0 7px; border: 1px solid var(--edge); border-radius: 6px; font-size: 12px; color: var(--muted); }
 .collections .tag.have { color: var(--new); }
 .collections .tag.gone { color: var(--fail-on-window); }
 .collections .bar { display: flex; flex-wrap: wrap; gap: 8px; flex: none; padding-bottom: 4px; }
@@ -309,7 +320,7 @@ button:active:enabled { transform: scale(.96); }
 .collections .card-line { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--pane); }
 .collections .card-line > span:first-child { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px; color: var(--accent); background: var(--picked); }
 .collections .what b, .collections .what small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.collections .what small { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.collections .what small { font-weight: 400; font-size: 12.5px; color: var(--muted); }
 .collections button.chip { min-height: 28px; border-radius: 14px; }
 .collections button.chip[aria-pressed="true"] { border-color: transparent; font-weight: 600; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 .collections .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
@@ -327,7 +338,7 @@ button:active:enabled { transform: scale(.96); }
 .about .hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 12px; text-align: center; }
 .about .hero .logo { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 6px; }
 .about .app-name { font-size: 20px; }
-.about small { color: var(--muted); font-size: 11.5px; }
+.about small { color: var(--muted); font-size: 12.5px; }
 .about .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 .about .pills .pill { max-width: none; }
 .about .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -339,13 +350,13 @@ button:active:enabled { transform: scale(.96); }
 .about .what { flex: 1; min-width: 0; }
 .about .what b, .about .what small { display: block; overflow-wrap: anywhere; user-select: text; }
 .about .held { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 38px; border-top: 1px solid var(--edge); }
-.about .notes p { margin: 0 0 6px; color: var(--muted); font-size: 11.5px; }
+.about .notes p { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
 .about .group.new { border-color: var(--accent); }
 .linked { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 8px; padding: 8px 12px; border: 1px solid var(--fail-on-window); border-radius: 10px; background: var(--pane); }
 .linked svg { flex: none; color: var(--fail-on-window); }
 .linked > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .linked b, .linked small { display: block; }
-.linked small { color: var(--muted); font-size: 11.5px; }
+.linked small { color: var(--muted); font-size: 12.5px; }
 .about button.go { flex: none; border: 0; font-weight: 700; color: var(--ink); background: linear-gradient(135deg, var(--accent), var(--accent2)); }
 
 /* Cleanup: each app as a heading over what was found under its name. */
@@ -353,7 +364,7 @@ button:active:enabled { transform: scale(.96); }
 .collections .check.found { padding-left: 30px; cursor: default; }
 .collections button.what.path { min-height: 28px; padding: 0; justify-content: flex-start; text-align: left; font: inherit; color: var(--text); background: none; border: 0; }
 .collections button.what.path:hover { text-decoration: underline; }
-.collections .check .hint { flex: none; font-size: 11.5px; }
+.collections .check .hint { flex: none; font-size: 12.5px; }
 .collections .check.gone .what { opacity: .55; text-decoration: line-through; }
 .collections .checks > .hint.error { padding: 2px 10px 6px 30px; }
 
@@ -404,11 +415,17 @@ button.icon-only svg { width: 18px; height: 18px; fill: none; stroke: currentCol
 .collections button.chip.add { color: var(--muted); border-style: dashed; background: none; }
 
 /* Install popup for an app from GitHub. */
+.name span.where.fail { color: var(--fail-on-window); }
+.acts { display: flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.row button.get, .row button.retry { min-height: 30px; padding: 0 12px; }
+dialog.install button.answer { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; text-align: left; }
+dialog.install button.answer[aria-pressed="true"] { background: var(--picked); border-color: var(--accent); }
+dialog.install .path { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--edge); overflow-wrap: anywhere; }
 dialog.install { width: min(460px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 18px 20px; color: var(--text); background: var(--solid); border: 1px solid var(--edge); border-radius: 12px; }
 dialog.install::backdrop { background: var(--window); }
 dialog.install form { display: flex; flex-direction: column; gap: 6px; }
 dialog.install h2 { margin: 0; font-size: 16px; }
-dialog.install small { font-size: 11.5px; color: var(--muted); }
+dialog.install small { font-size: 12.5px; color: var(--muted); }
 dialog.install input[type="text"] { width: 100%; min-width: 0; min-height: 32px; padding: 0 10px; font: inherit; color: var(--text); background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; }
 dialog.install .pair { display: flex; gap: 8px; }
 dialog.install .choice { display: flex; align-items: center; gap: 10px; min-height: 32px; }
@@ -426,3 +443,79 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 .meter .graph.up { color: var(--ok); }
 /* The facts are capped so a long value wraps instead of pushing the graphs under the logo. */
 @container (min-width: 465px) { .meter { display: block; } .fetch { column-gap: 14px; justify-content: space-between; } .fetch-facts { max-width: 24ch; } }
+
+/* Terminal: monospace, square corners, shell marks. Colours are in theme.css. */
+:root[data-look="terminal"] body, :root[data-look="terminal"] body * { font-family: "Cascadia Mono", Consolas, monospace !important; }
+:root[data-look="terminal"], :root[data-look="terminal"] *, :root[data-look="terminal"] *::before, :root[data-look="terminal"] *::after { border-radius: 0 !important; }
+:root[data-look="terminal"] body { font-size: 13px; }
+:root[data-look="terminal"] .titlebar .brand .label::after { content: "_"; color: var(--accent); }
+:root[data-look="terminal"] h1 { font-size: 17px; text-transform: lowercase; }
+:root[data-look="terminal"] h1::before { content: "~/"; color: var(--muted); }
+:root[data-look="terminal"] .row { border-bottom: 1px dashed var(--edge); }
+:root[data-look="terminal"] .row:not(.act) { grid-template-columns: 3ch 28px minmax(0, 1fr) auto; }
+:root[data-look="terminal"] .tile:not(.picture) { border: 1px solid var(--edge); }
+:root[data-look="terminal"] input[type="checkbox"] { appearance: none; flex: none; width: 3ch; height: 1.4em; margin: 0; font-size: 13px; line-height: 1.4; cursor: pointer; }
+:root[data-look="terminal"] input[type="checkbox"]::before { content: "[ ]"; color: var(--muted); white-space: pre; }
+:root[data-look="terminal"] input[type="checkbox"]:checked::before { content: "[x]"; color: var(--accent); }
+:root[data-look="terminal"] input[type="checkbox"]:indeterminate::before { content: "[-]"; color: var(--accent); }
+:root[data-look="terminal"] input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
+:root[data-look="terminal"] .ver .pill { padding: 0 2px; border: 0; background: none; }
+:root[data-look="terminal"] #sources button { text-transform: lowercase; }
+:root[data-look="terminal"] #sources button[aria-pressed="true"], :root[data-look="terminal"] .tabs button[aria-selected="true"] { color: var(--ink); background: var(--accent); }
+:root[data-look="terminal"] .field::before { content: "/"; color: var(--accent); }
+:root[data-look="terminal"] .field > svg { display: none; }
+/* Characters for the rail, in the order of the tabs. */
+:root[data-look="terminal"] .tabs button > svg { display: none; }
+:root[data-look="terminal"] .tabs button:nth-child(1)::before { content: "/"; }
+:root[data-look="terminal"] .tabs button:nth-child(2)::before { content: "[x]"; }
+:root[data-look="terminal"] .tabs button:nth-child(3)::before { content: "↑"; }
+:root[data-look="terminal"] .tabs button:nth-child(4)::before { content: "{}"; }
+:root[data-look="terminal"] .tabs button:nth-child(5)::before { content: "rm"; }
+:root[data-look="terminal"] .tabs button:nth-child(6)::before { content: "~"; }
+:root[data-look="terminal"] .tabs button:nth-child(7)::before { content: ":"; }
+:root[data-look="terminal"] .tabs button:nth-child(8)::before { content: "?"; }
+
+/* Settings: a card with a picture for each theme. */
+.looks { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+.looks + .setrow { border-top: 1px solid var(--edge); }
+.looks button { flex-direction: column; align-items: stretch; gap: 6px; width: 180px; padding: 8px; text-align: left; }
+.looks button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.looks .picture { display: flex; flex-direction: column; gap: 6px; height: 70px; padding: 8px; border: 1px solid var(--edge); }
+.looks .picture span { height: 14px; font: 11px/14px "Cascadia Mono", Consolas, monospace; }
+.looks .picture i { display: block; width: 80%; height: 7px; background: currentColor; }
+.looks .picture i + i { width: 55%; }
+.looks .of-default { border-radius: 10px; background: var(--look-default); color: var(--look-default-ink); }
+.looks .of-default i { border-radius: 4px; }
+.looks .of-terminal { background: var(--look-terminal); color: var(--look-terminal-ink); }
+
+/* Under the sources in Settings, and an empty History. */
+.sources-note { margin: -8px 0 0; font-size: 12.5px; color: var(--muted); }
+.history > .sources-note { margin: 0; }
+
+/* History: a card for each day, on the Settings layout. */
+.past { display: flex; align-items: center; gap: 11px; padding: 8px 12px; }
+.past + .past { border-top: 1px solid var(--edge); }
+.past .state { flex: none; width: 18px; text-align: center; font-weight: 700; color: var(--new); }
+.past .state.fail { color: var(--fail-on-window); }
+.past .grow { flex: 1; min-width: 0; }
+.past .grow > * { display: block; overflow-wrap: anywhere; }
+.past small { font-size: 12.5px; color: var(--muted); }
+.past button { flex: none; min-height: 32px; }
+
+/* Download the installer only: a small icon at the end of a package row. */
+.row button.download { flex: none; width: 32px; min-height: 32px; padding: 0; margin-left: 6px; border-color: transparent; background: none; color: var(--muted); }
+.row button.download[aria-pressed="true"] { color: var(--accent); background: var(--picked); }
+.row button.download svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Settings, Row height. Normal is the 44px above. */
+:root[data-rows="compact"] .row { min-height: 34px; padding-block: 1px; }
+:root[data-rows="compact"] .tile { width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
+:root[data-rows="compact"] .tile img { width: 20px; height: 20px; }
+:root[data-rows="compact"] .row.act { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
+:root[data-rows="compact"] .row:not(.act) { grid-template-columns: 16px 22px minmax(0, 1fr) auto; }
+:root[data-rows="compact"] .name span { line-height: 1.15; }
+:root[data-rows="compact"] .name b { line-height: 1.2; }
+:root[data-rows="compact"] .row button { min-height: 26px; height: 26px; }
+:root[data-rows="compact"] .past { padding-block: 2px; }
+:root[data-rows="comfortable"] .row { min-height: 56px; padding-block: 9px; }
+:root[data-rows="comfortable"] .past { padding-block: 13px; }

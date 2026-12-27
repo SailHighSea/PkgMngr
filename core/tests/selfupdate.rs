@@ -1,6 +1,6 @@
 use pkgmngr_core::{
     github::{Asset, Release},
-    selfupdate::{asset, highest, is_self, newer},
+    selfupdate::{asset, highest, highest_tag, is_self, newer},
 };
 
 #[test]
@@ -37,4 +37,13 @@ fn the_highest_version_wins_whatever_the_order() {
 fn the_repository_is_recognised_in_any_case() {
     assert!(is_self("sailhighsea/pkgmngr"));
     assert!(!is_self("owner/PkgMngr"));
+}
+
+// A later-dated fix of an older line must not win over a higher pre-release.
+#[test]
+fn the_highest_tag_is_stable_or_pre() {
+    let best = |tags: &[&str]| highest_tag(&tags.iter().map(|t| t.to_string()).collect::<Vec<_>>()).cloned();
+    assert_eq!(best(&["v1.0.1", "v2.0.0-dev1"]), Some("v2.0.0-dev1".into()));
+    assert_eq!(best(&["v2.0.0-dev1", "v2.0.0"]), Some("v2.0.0".into()));
+    assert_eq!(best(&["nightly", "older"]), Some("nightly".into()), "not versions: GitHub's order");
 }

@@ -15,8 +15,8 @@ fn every_category_has_tags_and_apps_that_can_be_installed() {
         for tag in genre.tags {
             assert!(!tag.starts_with('-') && !tag.contains(' '), "{tag}");
         }
-        for (id, name) in genre.apps {
-            assert!(!name.is_empty() && action_args(Action::Install, id, "winget").is_ok(), "{id}");
+        for (id, name, about) in genre.apps {
+            assert!(!name.is_empty() && !about.is_empty() && action_args(Action::Install, id, "winget").is_ok(), "{id}");
         }
     }
 }

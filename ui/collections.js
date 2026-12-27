@@ -46,6 +46,8 @@ async function attempt(work) {
 }
 
 const installedRows = () => lists.installed.rows || [];
+// Sources answer one at a time: an app is only missing once all of them have.
+const installedKnown = () => Boolean(lists.installed.rows) && !lists.installed.partial;
 const sameId = (a, b) => a.toLowerCase() === b.toLowerCase();
 // A Store package shows as `MSIX\Name_version_…`; a pasted command names it `Name`.
 const onThisPc = (app) => installedRows().find((p) => (developer(p.source) || developer(app.source)
@@ -124,7 +126,7 @@ function addCollection(name, items) {
 const STATES = { missing: 'Not on this PC', drop: 'To remove', here: 'Installed', gone: 'Already removed', all: 'Apps' };
 
 function stateOf(item, found) {
-  if (!lists.installed.rows) return 'all';
+  if (!installedKnown()) return 'all';
   if (item.action === 'install') return found ? 'here' : 'missing';
   return found ? 'drop' : 'gone';
 }
@@ -235,7 +237,7 @@ function listsView() {
             }
           }
           tickAll(items, chosen.length - items.length);
-        }, 'go', !chosen.length || !lists.installed.rows),
+        }, 'go', !chosen.length || !installedKnown()),
         iconButton('export', 'Export to a file', () => attempt(async () => {
           const file = await invoke('export_collection', { list });
           if (file) state.note = `Saved to ${file}`;
@@ -289,7 +291,13 @@ function backupLine(state, app) {
 
 function backupView() {
   const state = collections.backup;
-  if (!lists.installed.rows) return [empty('Waiting for the list of installed apps…')];
+  const { rows, busy, stale, error } = lists.installed;
+  // A list still being read may lack apps.
+  if (busy || !rows) return [empty(error && !busy ? error : 'Waiting for the list of installed apps…')];
+  if (state.from !== rows) Object.assign(state, { from: rows, rows: null, anyway: false });
+  // A source that failed has its apps missing, which a backup must not do quietly.
+  const missing = error || (stale ? 'The list could not be refreshed.' : '');
+  const held = Boolean(missing) && !state.anyway;
   if (!state.rows) {
     readBackupRows().catch((error) => { collections.error = String(error); });
     return [empty('Sorting your apps…')];
@@ -306,10 +314,13 @@ function backupView() {
     toolRow(Object.entries({ mine: `My apps ${count('mine')}`, system: `Windows and maker apps ${count('system')}` }).map(([group, text]) => chip(text, state.group === group, () => { state.group = group; renderCollections(); })),
       allOrNone(state.off, shown.map((a) => a.id))),
     el('div', { className: 'checks' }, ...shown.map((a) => backupLine(state, a))),
+    ...(missing ? [el('p', { className: 'hint error', role: 'alert', textContent: `This backup may leave apps out. ${missing}` })] : []),
     empty('Apps marked “install by hand” are remembered, but no package manager can install them. Keep a copy of the file off the Windows drive, or it goes with the reinstall.'),
     el('div', { className: 'bar' },
-      button(`Back up ${chosen.length}`, () => save(false), 'go', !chosen.length),
-      iconButton('saveAs', 'Save to another folder…', () => save(true), !chosen.length)),
+      held
+        ? button(`Back up ${chosen.length} anyway…`, () => { state.anyway = true; renderCollections(); }, '', !chosen.length)
+        : button(`Back up ${chosen.length}`, () => save(false), 'go', !chosen.length),
+      iconButton('saveAs', 'Save to another folder…', () => save(true), !chosen.length || held)),
   ];
 }
 
@@ -355,7 +366,7 @@ function restoreView() {
       el('div', { className: 'checks saved' }, ...(rows.length ? rows : [empty(state.saved ? 'No backup in PkgMngrData yet. Make one under Back up, or choose a file.' : 'Looking for backups…')]), fromFileRow())];
   }
   const all = iconButton('backups', 'All backups', () => { state.data = state.result = null; state.saved = undefined; renderCollections(); });
-  if (!lists.installed.rows || !state.result) return [empty('Waiting for the list of installed apps…'), el('div', { className: 'bar' }, all, choose)];
+  if (!installedKnown() || !state.result) return [empty('Waiting for the list of installed apps…'), el('div', { className: 'bar' }, all, choose)];
   return restoreList(state, all);
 }
 
