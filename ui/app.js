@@ -677,17 +677,20 @@ const redraw = () => { if (tab === 'collections') renderCollections(); else if (
 let logoRedraw = null;
 const redrawSoon = () => { logoRedraw ??= setTimeout(() => { logoRedraw = null; redraw(); }, 200); };
 
+// Not when turned off, and not in the tray, where nobody sees them.
+const logosWanted = () => setting('logos') === 'on' && !away;
+
 // Apps with no picture on this computer get their maker's logo, a few at a time.
 function loadLogos(rows) {
   const ids = rows.filter((p) => p.source === 'winget' && !p.id.endsWith('…') && !logos.has(p.id)).map((p) => p.id);
   logoQueue = [...new Set([...ids, ...logoQueue])]; // the newest page is served first
-  while (logoWorkers < 3 && logoWorkers < logoQueue.length) logoWorker();
+  // A worker that may not work leaves the queue as it is, so starting one would never end.
+  while (logosWanted() && logoWorkers < 3 && logoWorkers < logoQueue.length) logoWorker();
 }
 
 async function logoWorker() {
   logoWorkers += 1;
-  // In the tray nobody sees them: the rest waits until the window is shown again.
-  while (logoQueue.length && setting('logos') === 'on' && !away) {
+  while (logoQueue.length && logosWanted()) {
     const id = logoQueue.shift();
     if (logos.has(id)) continue;
     logos.set(id, null);
@@ -1453,7 +1456,7 @@ function search() {
 const SETTINGS = {
   look: { title: 'Theme', note: 'Shapes, type and accent', options: { default: 'Default', terminal: 'Terminal' } },
   theme: { title: 'Mode', note: 'Auto follows Windows', options: { system: 'Auto', light: 'Light', dark: 'Dark' } },
-  material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt' } },
+  material: { title: 'Material', note: 'Mica needs Windows 11', options: { acrylic: 'Acrylic', mica: 'Mica', micaalt: 'Mica Alt', solid: 'Solid' } },
   logos: { title: 'Logos', note: "From app makers' websites, which see the request", options: { on: 'Download', off: 'Off' } },
   output: { title: 'While running', note: 'How progress looks', options: { cards: 'Cards', list: 'Checklist', tidy: 'Tidy log', full: 'Full log' }, initial: 'tidy' },
   commands: { title: 'Commands', note: 'Full, or without the options', options: { full: 'Full', short: 'Short' }, initial: 'short' },
@@ -1700,7 +1703,7 @@ function renderSettings() {
   const focused = document.activeElement && document.activeElement.id;
   $('#status').textContent = 'Changes are saved at once.';
   $('main').replaceChildren(el('div', { className: 'settings' },
-    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.filter((key) => key !== 'material' || setting('look') !== 'terminal').map((key) => (key === 'look' ? lookCards()
+    ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.map((key) => (key === 'look' ? lookCards()
       : settingRow(key, SETTINGS[key].title, el('small', { textContent: SETTINGS[key].note }), control(key)))))),
     sourceList()));
   if (focused && $(`#${focused}`)) $(`#${focused}`).focus(); // arrow keys keep working on a drop-down

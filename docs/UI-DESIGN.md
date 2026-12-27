@@ -20,7 +20,7 @@
 - After an uninstall, leftovers are a checklist in the terminal: every row starts `[ ]` and is ticked `[x]` by the user; Remove, Keep all; a path opens the folder; after several uninstalls each app is a heading, with "Nothing found." when it left nothing.
 - The terminal follows the theme (`--term` over the same acrylic): a 40% dark tint, or a 78% white one with darker accent, ok, fail and flag colours. Buttons inside it hover in `--term-pane`.
 - Terminal toolbar: Clear (eraser; the bin means uninstall) and Copy share a rounded square (10px corners, 8px inside); Run is a solid button with the same 10px corners, outlined when it has nothing to do.
-- Material (Appearance): Acrylic (default), Mica, Mica Alt. With Mica the window tint is lighter so the wallpaper colour shows.
+- Material (Appearance): Acrylic (default), Mica, Mica Alt, Solid (no backdrop, opaque window and terminal). With Mica the window tint is lighter so the wallpaper colour shows. It applies to both themes.
 - Copy and Clear are confirmed in the status bar for 2.5 seconds (`--new`).
 - Settings rows fill the width of the list.
 - Collections tab: a Collections / Back up / Restore switch; lists beside their apps; every action only fills the terminal. Removal suggestions start unticked and what Windows needs cannot be ticked.
@@ -30,8 +30,8 @@
 - A running command's progress is a text bar, `[####----] 64%`, filling the line.
 - Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
 - Settings holds Full or Short (default) commands and the theme (two picture cards, Default and Terminal) and, in a row below, the mode (Auto, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
-- Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; solid, so the Material row is hidden; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `:` `?`, tooltips unchanged). The other icons stay.
-- Except under Terminal, the window uses Windows acrylic. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
+- Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; takes the chosen Material through a heavier tint of its own, so it stays close to its solid colours; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `:` `?`, tooltips unchanged). The other icons stay.
+- The window uses the Windows material chosen in Settings, or none for Solid. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
 - Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
 - Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px.
 - Scroll bars show only while the pointer is over the area.

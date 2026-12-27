@@ -501,14 +501,18 @@ fn set_theme(window: WebviewWindow, dark: Option<bool>) -> Result<(), String> {
 #[tauri::command]
 fn set_material(window: WebviewWindow, material: &str) -> Result<(), String> {
     let effect = match material {
-        "acrylic" => Effect::Acrylic,
-        "mica" => Effect::Mica,
-        "micaalt" => Effect::Tabbed,
+        "solid" => None,
+        "acrylic" => Some(Effect::Acrylic),
+        "mica" => Some(Effect::Mica),
+        "micaalt" => Some(Effect::Tabbed),
         _ => return Err(format!("unknown material: {material}")),
     };
     // One backdrop at a time: the old one would otherwise stay on top.
     window.set_effects(None).map_err(|e| e.to_string())?;
-    window.set_effects(EffectsBuilder::new().effect(effect).build()).map_err(|e| e.to_string())
+    match effect {
+        Some(effect) => window.set_effects(EffectsBuilder::new().effect(effect).build()).map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
 }
 
 #[tauri::command]

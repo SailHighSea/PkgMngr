@@ -100,7 +100,7 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 - A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
 
 ### Look and settings
-- Default theme with Acrylic, Mica or Mica Alt, or a solid Terminal theme, each light, dark or automatic.
+- Default or Terminal theme, each with Acrylic, Mica, Mica Alt or a solid window, in light, dark or automatic.
 - An idle terminal screen with system facts and, when the terminal is wide enough, live CPU, memory and network graphs.
 - App icons, and logos from makers' websites for apps you do not have (can be turned off).
 - Right-click menu, built-in title bar and status bar.
@@ -127,7 +127,7 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | Browse by category | Working |
 | Ignore updates (one version or all) | Built; tried in the browser with demo data |
 | Update sizes and the total for ticked apps | Working |
-| Acrylic, Mica or Mica Alt window material | Working |
+| Acrylic, Mica, Mica Alt or Solid window | Working |
 | Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |

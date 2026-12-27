@@ -396,3 +396,35 @@ fn a_partly_loaded_list_is_not_taken_for_the_whole_one() {
     assert!(collections.contains("!chosen.length || !installedKnown()"));
     assert!(collections.contains("if (!installedKnown() || !state.result)"));
 }
+
+/// With Logos off, or in the tray, workers took nothing from the queue and were started
+/// again and again, which froze the window.
+#[test]
+fn no_logo_worker_is_started_when_logos_are_not_wanted() {
+    let app = include_str!("../../ui/app.js");
+    assert!(app.contains("while (logosWanted() && logoWorkers < 3 && logoWorkers < logoQueue.length) logoWorker();"));
+    assert!(app.contains("while (logoQueue.length && logosWanted()) {"), "both loops ask the same question");
+}
+
+#[test]
+fn the_terminal_theme_takes_a_material_too() {
+    let app = include_str!("../../ui/app.js");
+    assert!(!app.contains("key !== 'material'"), "the Material row shows under both themes");
+    for light in ["", r#"="light""#] {
+        let rule = format!(r#":root[data-look="terminal"][data-theme{light}][data-material^="mica"] {{ --window: rgba("#);
+        assert!(THEME.contains(&rule), "{rule}");
+    }
+    // A solid colour would cover the backdrop.
+    let terminal = &THEME[THEME.find(r#":root[data-look="terminal"][data-theme] {"#).unwrap()..THEME.find("/* Mica again").unwrap()];
+    assert!(!terminal.contains("--window: #") && !terminal.contains("--term: #"));
+}
+
+#[test]
+fn solid_is_a_material_under_both_themes() {
+    assert!(include_str!("../../ui/app.js").contains("solid: 'Solid'"));
+    assert!(include_str!("../src/main.rs").contains(r#""solid" => None,"#), "the backdrop is taken away");
+    for start in ["", r#"[data-theme="light"]"#, r#"[data-look="terminal"][data-theme]"#, r#"[data-look="terminal"][data-theme="light"]"#] {
+        let rule = format!(r#":root{start}[data-material="solid"] {{ --window: #"#);
+        assert!(THEME.contains(&rule), "{rule}");
+    }
+}

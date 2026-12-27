@@ -5,7 +5,7 @@
 - Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
 - Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
 - Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.
-- A Terminal theme in Settings: monospace, square corners and an orange accent. Theme (Default or Terminal) and Mode (Auto, Light or Dark) are chosen apart.
+- A Terminal theme in Settings: monospace, square corners and an orange accent, with the same choice of Material. Material also offers Solid, under both themes. Theme (Default or Terminal) and Mode (Auto, Light or Dark) are chosen apart.
 - Browse by category on Search: picked apps first, then everything winget tags that way.
 - Ignore updates: skip one version or all of an app's, from the right-click menu. An Ignored chip on Updates brings them back.
 - Update sizes in the new-version pill for winget, pip and GitHub, with the total for the ticked apps.
@@ -105,6 +105,7 @@
 - Logos found close together are drawn in one go instead of redrawing the whole list for each.
 - Releases are built without the CI's cached crates, so they no longer depend on earlier runs.
 ### Fixed
+- The window no longer freezes with Logos set to Off, or while in the tray, when a page listed apps with no picture.
 - Switching tabs could wait on disk work on the window's own thread, and settings or collections were sometimes looked for in the wrong folder when several were read at once.
 - Scoop answering with no readable list is reported as an error, not as "no apps installed".
 - A second click on Run while it asks about open apps no longer starts the commands twice.
