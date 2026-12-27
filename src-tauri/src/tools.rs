@@ -10,13 +10,13 @@ use std::{
         mpsc, Mutex, PoisonError,
     },
     thread,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 use pkgmngr_core::{cargo, genres, scoop, tools::Tool, winget, Package, Query};
 use serde::Serialize;
 
-use crate::{admin, runner, unelevated};
+use crate::{admin, debug, runner, unelevated};
 
 pub struct Launch {
     pub program: PathBuf,
@@ -35,17 +35,35 @@ impl Launch {
     /// Runs the tool without a window; `args` follow the prefix.
     fn output(&self, args: &[String]) -> std::io::Result<Output> {
         let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
-        if self.limited {
-            return unelevated::output(&self.program, &args);
-        }
-        Command::new(&self.program).args(args).creation_flags(CREATE_NO_WINDOW).output()
+        let started = Instant::now();
+        let output = if self.limited {
+            unelevated::output(&self.program, &args)
+        } else {
+            Command::new(&self.program).args(&args).creation_flags(CREATE_NO_WINDOW).output()
+        };
+        debug::note(|| {
+            let outcome = match &output {
+                Ok(output) if output.status.success() => "exit 0".to_string(),
+                Ok(output) => {
+                    let said = String::from_utf8_lossy(&output.stderr);
+                    format!("exit {:?} {}", output.status.code(), said.trim().chars().take(500).collect::<String>())
+                }
+                Err(error) => format!("not started: {error}"),
+            };
+            format!("{} {} -> {outcome} ({} ms)", self.program.display(), args.join(" "), started.elapsed().as_millis())
+        });
+        output
     }
 
     /// Runs the tool as a terminal shows it; `args` follow the prefix.
     pub fn stream(&self, args: &[String], stop: &AtomicBool, out: impl FnMut(String)) -> std::io::Result<i32> {
         let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
         let run = if self.limited { unelevated::stream } else { runner::stream };
-        run(&self.program, &args, stop, out)
+        debug::note(|| format!("run {} {}{}", self.program.display(), args.join(" "), if self.limited { " (without admin rights)" } else { "" }));
+        let started = Instant::now();
+        let code = run(&self.program, &args, stop, out);
+        debug::note(|| format!("run ended {code:?} ({} ms)", started.elapsed().as_millis()));
+        code
     }
 }
 
@@ -132,6 +150,12 @@ fn on_path(file: &str) -> Option<PathBuf> {
     find_in(std::env::split_paths(&std::env::var_os("PATH")?), file, own.as_deref())
 }
 
+/// Node's usual folder is looked in too: one installed while PkgMngr runs is not on the PATH
+/// it started with.
+fn node(on_path: Option<PathBuf>, program_files: Option<PathBuf>) -> Option<PathBuf> {
+    on_path.or_else(|| find_in(program_files.map(|folder| folder.join("nodejs")).into_iter(), "node.exe", None))
+}
+
 /// `None` when the tool is not installed. winget, Scoop and Chocolatey are used only from
 /// their standard locations.
 pub fn launch(tool: Tool) -> Option<Launch> {
@@ -153,7 +177,7 @@ fn find(tool: Tool) -> Option<Launch> {
         }
         // npm.cmd would pass the package name through cmd.exe, so node runs npm's script.
         Tool::Npm => {
-            let node = on_path("node.exe")?;
+            let node = node(on_path("node.exe"), dir("ProgramFiles"))?;
             let script = node.parent()?.join(r"node_modules\npm\bin\npm-cli.js");
             script.is_file().then(|| Launch::new(node, vec![script.to_string_lossy().into_owned()]))
         }
@@ -311,10 +335,11 @@ pub struct Answered {
 
 /// Asks every installed tool at the same time. `answered` hears each source that
 /// succeeds as it finishes; the listing returned holds them all.
-pub fn list(query: &Query, mut answered: impl FnMut(Answered)) -> Listing {
+pub fn list(query: &Query, off: &[String], mut answered: impl FnMut(Answered)) -> Listing {
     let (sent, received) = mpsc::channel();
     let mut asked = 0;
-    for (tool, launch, args) in Tool::ALL.into_iter().filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?))) {
+    let wanted = Tool::ALL.into_iter().filter(|tool| !tool.skipped(query, off));
+    for (tool, launch, args) in wanted.filter_map(|tool| Some((tool, launch(tool)?, tool.query_args(query)?))) {
         let (query, sent) = (query.clone(), sent.clone());
         thread::spawn(move || {
             let _ = sent.send((tool, run(tool, &launch, &query, &args)));
@@ -324,7 +349,7 @@ pub fn list(query: &Query, mut answered: impl FnMut(Answered)) -> Listing {
     drop(sent);
     let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
     // Said, so that a list without it is not taken for the whole of this computer.
-    if winget_path().is_none() {
+    if !Tool::Winget.skipped(query, off) && winget_path().is_none() {
         listing.errors.push("winget was not found. It comes with App Installer from the Microsoft Store.".into());
     }
     let mut heard = 0;
@@ -393,6 +418,19 @@ mod tests {
     }
 
     #[test]
+    fn node_is_found_after_an_install_that_path_does_not_show_yet() {
+        let root = std::env::temp_dir().join(format!("pkgmngr-node-{}", std::process::id()));
+        let usual = root.join("nodejs").join("node.exe");
+        assert_eq!(node(None, Some(root.clone())), None);
+        fs::create_dir_all(root.join("nodejs")).unwrap();
+        fs::write(&usual, b"").unwrap();
+        assert_eq!(node(None, Some(root.clone())), Some(usual));
+        let chosen = PathBuf::from(r"D:\node\node.exe");
+        assert_eq!(node(Some(chosen.clone()), Some(root.clone())), Some(chosen), "PATH comes first");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn winget_is_never_looked_up_by_its_bare_name() {
         let local = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\test\no-winget");
         assert_eq!(winget_in(&local), None);
@@ -408,7 +446,7 @@ mod tests {
     #[ignore]
     fn probe_sources() {
         for query in [Query::Installed, Query::Updates, Query::Search("requests".into())] {
-            let listing = list(&query, |_| {});
+            let listing = list(&query, &[], |_| {});
             for source in ["pip", "npm", "cargo"] {
                 let found: Vec<_> = listing.packages.iter().filter(|p| p.source == source).map(|p| p.id.as_str()).collect();
                 println!("{query:?} {source}: {} {:?}", found.len(), found.iter().take(5).collect::<Vec<_>>());

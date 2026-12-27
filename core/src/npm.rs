@@ -73,6 +73,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         Action::Upgrade => ("install", format!("{id}@latest")),
         Action::Uninstall if id == "npm" => return Err("npm cannot remove itself here.".into()),
         Action::Uninstall => ("uninstall", id.to_string()),
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok(vec![verb.into(), "--global".into(), target])
 }

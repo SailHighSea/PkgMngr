@@ -1,8 +1,11 @@
 'use strict';
 
-const TABS = { search: 'Search', installed: 'Installed', updates: 'Updates', collections: 'Collections', cleanup: 'Cleanup', settings: 'Settings', about: 'About' };
+const TABS = { search: 'Search', installed: 'Installed', updates: 'Updates', collections: 'Collections', cleanup: 'Cleanup', history: 'History', settings: 'Settings', about: 'About' };
 // Fixed drawings, never built from package data.
 const ICONS = {
+  history: '<path d="M4 12a8 8 0 1 0 2.5-5.800L4 8.500M4 4v4.500h4.500M12 8v4l3 2"/>',
+  debug: '<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 11v8M4 13h4M16 13h4M5 7l3 3M19 7l-3 3M5 20l3.500-3M19 20l-3.500-3"/>',
+  download: '<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   collections: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 6h10M9 3h6"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -90,6 +93,8 @@ const invoke = tauri ? tauri.core.invoke : async (command, args) => {
   ];
   if (command === 'clean_leftovers') return args.picks.map(({ index }) => [index, index === 0 ? 'Demo: not removed, it needs admin.' : null]);
   if (command === 'open_cleanup') return null;
+  if (command === 'open_installers' || command === 'open_page' || command === 'clear_history') return null;
+  if (command === 'run_history') return demoHistory();
   if (command === 'data_info') return { path: 'D:\\Apps\\PkgMngr\\PkgMngrData', settings_bytes: 800, backups: 2, registry_files: 1, logos: 14, logo_bytes: 2400000 };
   if (command === 'open_data_folder') return null;
   if (command === 'load_settings' || command === 'save_settings' || command === 'web_logo') return null;
@@ -131,6 +136,7 @@ function demoPackages(kind, query = '') {
 
 // The command each source would run. GitHub apps are handled by PkgMngr itself.
 function demoLine({ action, id, source }) {
+  if (action === 'download' && source === 'winget') return `winget download --exact --id ${id} --download-directory 'D:\\Apps\\PkgMngr\\PkgMngrData\\installers'`;
   if (source === 'choco') return `choco ${action} ${id} --yes`;
   if (source === 'scoop') return `scoop ${action === 'upgrade' ? 'update' : action} ${id}`;
   if (source === 'winget') return `winget ${action} --exact --id ${id}`;
@@ -228,12 +234,12 @@ function isIgnored(row, all = ignoredApps()) {
 // What Updates offers: the badge, the totals, the list and the notification all use this.
 function offered() {
   const all = ignoredApps();
-  return (lists.updates.rows || []).filter((p) => !isIgnored(p, all));
+  return (lists.updates.rows || []).filter((p) => sourceOn(p.source) && !isIgnored(p, all));
 }
 // The entries still hiding something: a skipped version that has been replaced no longer does.
 function ignoredEntries() {
   const rows = lists.updates.rows || [];
-  return Object.values(ignoredApps()).filter((e) => !e.skip || rows.some((p) => ignoreKey(p) === ignoreKey(e) && p.available === e.skip));
+  return Object.values(ignoredApps()).filter((e) => sourceOn(e.source)).filter((e) => !e.skip || rows.some((p) => ignoreKey(p) === ignoreKey(e) && p.available === e.skip));
 }
 let showIgnored = false;
 
@@ -263,6 +269,32 @@ function ignoredRow(entry) {
     el('span', { className: 'name' }, el('b', {}, el('span', { textContent: entry.name })), el('span', { textContent: `${entry.id} · ${entry.source}` })),
     el('span', { className: 'why', textContent: entry.skip ? `skips ${entry.skip}` : 'all updates' }),
     stop);
+}
+
+// Sources switched off in Settings are left out of Search, Installed, Updates and the badge.
+// The lists themselves stay whole for Collections, Back up and Cleanup.
+function offSources() {
+  try {
+    const off = JSON.parse(localStorage.getItem('off'));
+    return Array.isArray(off) ? off : [];
+  } catch { return []; }
+}
+// winget also reports "msstore" and nothing at all.
+const toolOf = (source) => (['scoop', 'choco', 'pip', 'npm', 'cargo', 'github'].includes(source) ? source : 'winget');
+const sourceOn = (source) => !offSources().includes(toolOf(source));
+
+function setSource(name, on) {
+  localStorage.setItem('off', JSON.stringify([...offSources().filter((n) => n !== name), ...(on ? [] : [name])]));
+  saveSettings();
+  if (!on) {
+    for (const [key, item] of picked) if (toolOf(item.source) === name) picked.delete(key);
+  }
+  closeResults(); // they were for the sources there were
+  if (on) load('updates');
+  renderHeader();
+  renderCommand();
+  renderStatusBar();
+  renderSettings();
 }
 
 // Download sizes, asked for after the list is shown. `null` means the source does not say.
@@ -350,6 +382,20 @@ async function widen() {
   renderList();
 }
 
+// Puts "download the installer" in the terminal; Run fetches it and installs nothing.
+function downloadButton(p) {
+  const key = keyOf('download', p);
+  const label = picked.has(key) ? 'Cancel the download' : 'Download the installer only';
+  const made = el('button', { className: 'download', title: label, ariaLabel: `${label}: ${p.name}`, ariaPressed: String(picked.has(key)), disabled: running }, icon('download'));
+  made.onclick = (event) => {
+    event.preventDefault();
+    if (!picked.delete(key)) picked.set(key, { action: 'download', id: p.id, source: p.source, name: p.name });
+    renderList();
+    renderCommand();
+  };
+  return made;
+}
+
 // Shared header: every page title comes from here.
 function renderHeader() {
   $('.tabs').replaceChildren(...Object.entries(TABS).map(([key, title]) => {
@@ -367,7 +413,7 @@ function renderHeader() {
   action.hidden = false;
   action.onclick = search;
   $('.search').placeholder = tab === 'search' ? 'Package name or GitHub owner/repo, then Enter' : 'Filter packages';
-  iconize(action, tab === 'search' ? 'search' : 'updates', tab === 'search' ? 'Search' : 'Refresh');
+  iconize(action, tab === 'search' ? 'search' : 'updates', tab === 'search' ? 'Search (Enter)' : 'Refresh (F5)');
   action.disabled = lists[tab].busy;
 }
 
@@ -377,10 +423,11 @@ function renderList() {
   const list = lists[tab];
   if (!list) return; // those pages fill the line under the title and their own filters
 
-  const all = (tab === 'updates' ? offered() : list.rows) || [];
+  const all = (tab === 'updates' ? offered() : (list.rows || []).filter((p) => sourceOn(p.source))) || [];
   const sources = [...new Set(all.map((p) => p.source).filter(Boolean))];
   if (!sources.includes(source)) source = '';
-  const browsing = tab === 'search' && !list.rows && !list.busy && !list.error;
+  // Categories are winget's.
+  const browsing = tab === 'search' && !list.rows && !list.busy && !list.error && sourceOn('winget');
   $('#sources').replaceChildren(...(genre && tab === 'search' || browsing ? [] : ['', ...sources]).map((name) => {
     const chip = el('button', { textContent: name || 'All sources', ariaPressed: String(name === source && !(tab === 'updates' && showIgnored)) });
     chip.onclick = () => { source = name; showIgnored = false; renderList(); };
@@ -397,7 +444,7 @@ function renderList() {
 
   const needle = tab === 'search' ? '' : list.filter.trim().toLowerCase();
   // Nothing installed matches what was typed: offer to look for what it left behind.
-  if (tab === 'installed' && list.rows && needle.length >= 3 && !all.some((p) => `${p.name} ${p.id}`.toLowerCase().includes(needle))) {
+  if (tab === 'installed' && list.rows && needle.length >= 3 && !list.rows.some((p) => `${p.name} ${p.id}`.toLowerCase().includes(needle))) {
     const scan = el('button', { textContent: `Find leftovers of “${list.filter.trim()}”`, disabled: running });
     scan.onclick = () => searchLeftovers(list.filter.trim());
     $('#sources').append(scan);
@@ -447,7 +494,7 @@ function renderList() {
   if (list.error) status.textContent = list.error;
   else if (list.busy) status.textContent = list.stale ? 'Showing the last list while it refreshes…' : 'Asking your package managers…';
   else if (list.rows) status.textContent = `${rows.length} package${rows.length === 1 ? '' : 's'}`;
-  else status.textContent = tab === 'search' ? 'Type a name and press Enter, or pick a category.' : '';
+  else status.textContent = tab === 'search' ? `Type a name and press Enter${browsing ? ', or pick a category' : ''}.` : '';
 
   if (tab === 'updates' && showIgnored) {
     status.textContent = `${hidden.length} ignored`;
@@ -504,6 +551,12 @@ function renderList() {
       };
       const acts = el('span', { className: 'acts' }, ...(placeOf(p.id) && p.source === 'github' ? [moreButton(p)] : []), button);
       row.append(acts);
+    }
+    // Store apps need a sign-in to download, and the other managers have no such command.
+    if ((p.source === 'winget' || p.source === 'github') && !cut) {
+      const get = downloadButton(p);
+      if (removable) row.querySelector('.acts').prepend(get);
+      else row.querySelector('.ver').append(get);
     }
     row.pkg = p; // for the right-click menu
     box.onchange = () => {
@@ -750,7 +803,7 @@ function renderStatusBar() {
   $('#activity').textContent = activity;
   $('#activity').classList.toggle('ready', activity === 'Ready');
   const { installed, updates } = lists;
-  $('#installed-total').textContent = installed.rows ? `${installed.rows.length} installed` : '';
+  $('#installed-total').textContent = installed.rows ? `${installed.rows.filter((p) => sourceOn(p.source)).length} installed` : '';
   const waiting = offered().length;
   $('#updates-total').textContent = updates.rows ? `↑ ${waiting} update${waiting === 1 ? '' : 's'}` : '';
   // Every source that was found, once winget has been asked for its version.
@@ -831,7 +884,7 @@ function counts() {
   const { installed, updates } = lists;
   const minutes = updates.checkedAt ? Math.floor((Date.now() - updates.checkedAt) / 60000) : null;
   return {
-    installed: installed.rows ? installed.rows.length : '–',
+    installed: installed.rows ? installed.rows.filter((p) => sourceOn(p.source)).length : '–',
     updates: updates.rows ? offered().length : '–',
     free: facts.system && facts.system.free_gb !== null ? facts.system.free_gb : '–',
     drive: facts.system ? facts.system.drive : 'Disk',
@@ -911,6 +964,7 @@ function updateButtons() {
   $('#count').textContent = running ? `Running ${elapsed} · ${jobs.filter((j) => j.ended).length} done` : [`${picked.size} selected`, pickedSize()].filter(Boolean).join(' · ');
   run.replaceChildren(icon(running ? 'stop' : 'play'), running ? 'Stop' : confirming ? (uninstalls ? `Confirm uninstall (${uninstalls})` : `Confirm run (${picked.size})`) : 'Run');
   run.disabled = !running && (!picked.size || !commandText);
+  run.title = running ? '' : 'Run (Ctrl+Enter)';
   $('#admin').disabled = running;
   renderStatusBar();
   $('#copy').disabled = !commandText || !picked.size;
@@ -1106,7 +1160,7 @@ function newJob(item, index) {
   const row = rows.find((p) => p.id === item.id && p.source === item.source);
   return {
     number: index + 1, id: item.id, source: item.source, action: item.action, name: row ? row.name : item.id,
-    from: row ? row.version : '', to: !row || item.action === 'uninstall' ? '' : row.available || (item.action === 'install' ? row.version : ''),
+    from: row && item.action !== 'download' ? row.version : '', to: !row || item.action === 'uninstall' ? '' : row.available || (['install', 'download'].includes(item.action) ? row.version : ''),
     state: 'wait', screen: '', line: '', result: '', summary: null, started: 0, ended: 0, open: false,
   };
 }
@@ -1202,7 +1256,7 @@ async function run(only) {
   try {
     // Windows forgets where a program was once it is uninstalled.
     if (removing.length) await invoke('note_places', { apps: removing.map(appOf) }).catch(() => {});
-    await invoke('execute', { items, events });
+    await invoke('execute', { items: items.map((item, i) => ({ ...item, name: batch[i].name, from: batch[i].from, to: batch[i].to })), events });
   } catch (error) {
     log('fail', String(error));
   }
@@ -1218,6 +1272,7 @@ async function run(only) {
   renderList();
   await renderCommand();
   refresh(['installed', 'updates', 'machine'].map(load));
+  if (tab === 'history') openHistory();
   loadSources(); // one of them may just have been installed
   const gone = items.filter((item, i) => item.action === 'uninstall' && done.has(keys[i]));
   // A pip or npm name would match folders that belong to something else.
@@ -1346,7 +1401,7 @@ async function load(kind) {
       list.rows = [...(list.rows || []).filter((p) => p.source !== source), ...packages];
       redraw();
     };
-    const { packages, errors } = await invoke('query', { kind, text: list.filter, answered });
+    const { packages, errors } = await invoke('query', { kind, text: list.filter, off: offSources(), answered });
     list.rows = packages;
     list.partial = false;
     list.error = errors.join(' ');
@@ -1426,6 +1481,8 @@ async function renderAbout() {
       feature('restore', 'Back up', 'Restore after reinstalling Windows')),
     folder,
     el('section', { className: 'notes' },
+      note('History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder.'),
+      note('Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run.'),
       note('A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows.'),
       note('With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app.'))));
 }
@@ -1445,6 +1502,7 @@ function show(next) {
   else if (tab === 'settings') renderSettings();
   else if (tab === 'collections') openCollections();
   else if (tab === 'cleanup') renderCleanup();
+  else if (tab === 'history') openHistory();
   else if (tab === 'search') $('.search').focus();
   enter($('main'));
 }
@@ -1466,8 +1524,9 @@ const SETTINGS = {
   tray: { title: 'Close to tray', note: 'Closing keeps it running', options: { on: 'On', off: 'Off' }, initial: 'off' },
   notify: { title: 'Notifications', note: 'When updates appear', options: { on: 'On', off: 'Off' } },
   links: { title: 'Add to PkgMngr', note: 'Open such links from web pages', options: { on: 'On', off: 'Off' } },
+  debug: { title: 'Debug', note: 'Show each command; kept in debug.log', options: { off: 'Off', on: 'On' } },
 };
-const GROUPS = { Appearance: ['look', 'theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'] };
+const GROUPS = { Appearance: ['look', 'theme', 'material', 'logos'], Terminal: ['output', 'commands'], Windows: ['startup', 'tray', 'notify'], Links: ['links'], Troubleshooting: ['debug'] };
 const setting = (key) => {
   const stored = localStorage.getItem(key);
   const { options, initial } = SETTINGS[key];
@@ -1494,6 +1553,10 @@ async function applyMaterial() {
   } catch (error) {
     failed(error);
   }
+}
+
+function applyDebug() {
+  invoke('set_debug', { on: setting('debug') === 'on' }).catch((error) => log('fail', `Debug not set: ${error}`));
 }
 
 // Windows is told at every start, so a moved exe is found again.
@@ -1617,7 +1680,15 @@ function sourceList() {
     const note = el('small', { className: found ? 'found' : '', textContent: found ? (facts.versions[name] || 'Installed') : 'Not installed' });
     const setup = SETUP[name];
     let button = null;
-    if (!found && setup) {
+    if (found) {
+      const on = !offSources().includes(name);
+      const option = (label, value) => {
+        const made = el('button', { textContent: label, ariaPressed: String(on === value) });
+        made.onclick = () => { if (on !== value) setSource(name, value); };
+        return made;
+      };
+      button = el('div', { className: 'seg', role: 'group', ariaLabel: SOURCE_TITLES[name] || name }, option('On', true), option('Off', false));
+    } else if (setup) {
       const item = { action: 'install', id: setup.id, source: setup.source };
       const key = keyOf(item.action, item);
       button = el('button', { textContent: picked.has(key) ? 'Press Run' : 'Install', disabled: running || picked.has(key), title: setup.note });
@@ -1638,6 +1709,7 @@ const SOURCE_TITLES = { winget: 'winget', scoop: 'Scoop', choco: 'Chocolatey', p
 // How to get a missing source. The command appears in the terminal and waits for Run.
 const SETUP = {
   scoop: { id: 'scoop', source: 'setup', note: 'Runs the installer script from get.scoop.sh, for your user only' },
+  npm: { id: 'OpenJS.NodeJS.LTS', source: 'winget', note: 'Installs Node.js with winget' },
   choco: { id: 'Chocolatey.Chocolatey', source: 'winget', note: 'Installed with winget; asks for admin rights' },
 };
 
@@ -1667,6 +1739,7 @@ function choose(key, value) {
   if (key === 'theme' || key === 'look') applyTheme();
   else if (key === 'material') applyMaterial();
   else if (key === 'links') applyLinks();
+  else if (key === 'debug') applyDebug();
   else if (key === 'startup' || key === 'tray') applyWindows();
   else if (key === 'notify') { /* read when updates arrive */ }
   else renderCommand(); // also redraws the idle screen
@@ -1707,7 +1780,8 @@ function renderSettings() {
   $('main').replaceChildren(el('div', { className: 'settings' },
     ...Object.entries(GROUPS).map(([title, keys]) => group(title, keys.map((key) => (key === 'look' ? lookCards()
       : settingRow(key, SETTINGS[key].title, el('small', { textContent: SETTINGS[key].note }), control(key)))))),
-    sourceList()));
+    sourceList(),
+    el('p', { className: 'sources-note', textContent: 'Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled.' })));
   if (focused && $(`#${focused}`)) $(`#${focused}`).focus(); // arrow keys keep working on a drop-down
 }
 
@@ -1716,7 +1790,28 @@ $('.search').oninput = () => {
   lists[tab].filter = $('.search').value;
   if (tab !== 'search') renderList();
 };
-$('.search').onkeydown = (event) => { if (event.key === 'Enter' && tab === 'search') search(); };
+$('.search').onkeydown = (event) => { if (event.key === 'Enter' && !event.ctrlKey && tab === 'search') search(); };
+
+// F5 and Ctrl+F would otherwise reload the page and open the web view's find bar.
+document.addEventListener('keydown', (event) => {
+  const ctrl = event.ctrlKey && !event.altKey && !event.shiftKey; // AltGr is Ctrl+Alt
+  const key = event.key.toLowerCase();
+  const find = ctrl && key === 'f';
+  const refresh = key === 'f5' || (ctrl && key === 'r');
+  const go = ctrl && key === 'enter';
+  if (!find && !refresh && !go) return;
+  event.preventDefault();
+  if (event.repeat || $('dialog[open]')) return; // a held key must not confirm an uninstall
+  if (find) {
+    if (!lists[tab]) show('search');
+    $('.search').focus();
+    $('.search').select();
+  } else if (refresh) {
+    if (tab === 'history') openHistory();
+    else if (tab === 'cleanup') scanCleanup();
+    else if (lists[tab]) search();
+  } else if (!running) $('#run').click(); // never Stop
+});
 $('#action').onclick = search;
 $('#admin').onclick = async () => {
   try {
@@ -1769,7 +1864,7 @@ if (tauri) {
 }
 
 // Kept in a file as well, because the elevated copy has its own browser storage.
-const SHARED = ['output', 'commands', 'look', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
+const SHARED = ['debug', 'off', 'output', 'commands', 'look', 'theme', 'material', 'logos', 'links', 'startup', 'tray', 'notify', 'ignored'];
 
 function saveSettings(extra = {}) {
   const settings = { ...extra };
@@ -1821,6 +1916,9 @@ async function start() {
     if (await invoke('take_updates')) tab = 'updates';
   }
   renderJobs();
+  // Listening first, and on before anything is asked, so that nothing is missed.
+  if (tauri) await tauri.event.listen('debug', ({ payload }) => log('info', payload));
+  if (setting('debug') === 'on') await invoke('set_debug', { on: true }).catch((error) => log('fail', `Debug not set: ${error}`));
   prefersLight.onchange = applyTheme;
   await applyTheme();
   applyMaterial();

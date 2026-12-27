@@ -460,8 +460,9 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 :root[data-look="terminal"] .tabs button:nth-child(3)::before { content: "↑"; }
 :root[data-look="terminal"] .tabs button:nth-child(4)::before { content: "{}"; }
 :root[data-look="terminal"] .tabs button:nth-child(5)::before { content: "rm"; }
-:root[data-look="terminal"] .tabs button:nth-child(6)::before { content: ":"; }
-:root[data-look="terminal"] .tabs button:nth-child(7)::before { content: "?"; }
+:root[data-look="terminal"] .tabs button:nth-child(6)::before { content: "~"; }
+:root[data-look="terminal"] .tabs button:nth-child(7)::before { content: ":"; }
+:root[data-look="terminal"] .tabs button:nth-child(8)::before { content: "?"; }
 
 /* Settings: a card with a picture for each theme. */
 .looks { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
@@ -475,3 +476,22 @@ dialog.install button.main-action { border: 0; font-weight: 600; color: var(--in
 .looks .of-default { border-radius: 10px; background: var(--look-default); color: var(--look-default-ink); }
 .looks .of-default i { border-radius: 4px; }
 .looks .of-terminal { background: var(--look-terminal); color: var(--look-terminal-ink); }
+
+/* Under the sources in Settings, and an empty History. */
+.sources-note { margin: -8px 0 0; font-size: 11.5px; color: var(--muted); }
+.history > .sources-note { margin: 0; }
+
+/* History: a card for each day, on the Settings layout. */
+.past { display: flex; align-items: center; gap: 11px; padding: 8px 12px; }
+.past + .past { border-top: 1px solid var(--edge); }
+.past .state { flex: none; width: 18px; text-align: center; font-weight: 700; color: var(--new); }
+.past .state.fail { color: var(--fail-on-window); }
+.past .grow { flex: 1; min-width: 0; }
+.past .grow > * { display: block; overflow-wrap: anywhere; }
+.past small { font-size: 11.5px; color: var(--muted); }
+.past button { flex: none; min-height: 32px; }
+
+/* Download the installer only: a small icon at the end of a package row. */
+.row button.download { flex: none; width: 32px; min-height: 32px; padding: 0; margin-left: 6px; border-color: transparent; background: none; color: var(--muted); }
+.row button.download[aria-pressed="true"] { color: var(--accent); background: var(--picked); }
+.row button.download svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

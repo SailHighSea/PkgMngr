@@ -80,3 +80,13 @@ fn chrome_answering_19_has_been_uninstalled() {
     assert!(Tool::Winget.succeeded(-1978335184, output));
     assert!(!Tool::Winget.succeeded(-1978335184, "Found Sample [A.Sample]\nUninstall failed with exit code: 19"));
 }
+
+#[test]
+fn a_switched_off_source_is_not_searched_or_checked() {
+    let off = ["pip".to_string()];
+    assert!(Tool::Pip.skipped(&Query::Search("x".into()), &off));
+    assert!(Tool::Pip.skipped(&Query::Updates, &off));
+    assert!(!Tool::Npm.skipped(&Query::Updates, &off));
+    assert!(!Tool::Pip.skipped(&Query::Installed, &off), "installed lists stay whole");
+    assert!(!Tool::Pip.skipped(&Query::Machine, &off));
+}

@@ -816,7 +816,29 @@ fn clear_old_work(beside: &Path) {
 }
 
 /// Installs, updates or removes one app; the text says what was done.
+/// The release's file, checked, in `installers\owner_repo`. Nothing is installed.
+fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<String, String> {
+    let folder = pkgmngr_core::github::folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    let found = latest(id, wants_pre(&pre_list(data).ok_or(PRE_UNREADABLE)?, id))?;
+    let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
+    if !file_name_ok(&asset.name) {
+        return Err(format!("The release's file name cannot be used: {:?}", asset.name));
+    }
+    let dir = data.join("installers").join(folder);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Under its own name only once it is whole and checked.
+    let part = dir.join(format!("{}.part", asset.name));
+    let checked = download(asset, &part, stop, out).and_then(|()| verify(asset, &part));
+    let file = dir.join(&asset.name);
+    let done = checked.and_then(|checked| fs::rename(&part, &file).map(|()| checked).map_err(|e| e.to_string()));
+    let _ = fs::remove_file(&part);
+    Ok(format!("Downloaded {} {} ({}).\n{}", id, found.tag, done?, file.display()))
+}
+
 pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
+    if action == Action::Download {
+        return fetch_installer(data, id, stop, &mut out);
+    }
     if is_self(id) {
         return crate::selfupdate::run(data, action, stop, out);
     }

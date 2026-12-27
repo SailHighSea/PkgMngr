@@ -63,6 +63,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         // Installing again builds the newer version.
         Action::Install | Action::Upgrade => "install",
         Action::Uninstall => "uninstall",
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok([verb, id].map(String::from).to_vec())
 }

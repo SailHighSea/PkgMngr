@@ -40,6 +40,7 @@ pub fn action_args(action: Action, id: &str) -> Result<Vec<String>, String> {
         Action::Install => "install",
         Action::Upgrade => "upgrade",
         Action::Uninstall => "uninstall",
+        Action::Download => return Err(crate::NO_DOWNLOAD.into()),
     };
     Ok([verb, id, "--yes"].map(String::from).to_vec())
 }

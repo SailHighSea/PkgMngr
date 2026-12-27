@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 ### Added
+- "What's new" and "Open website" in a package's right-click menu (not yet tried in the window), and Clear history on the History page.
+- A button on winget and GitHub rows downloads the installer without installing it (not yet run for real).
+- Keyboard shortcuts: Ctrl+F to find, F5 or Ctrl+R to refresh, Ctrl+Enter for Run.
+- Debug switch in Settings: shows each package manager command and its result in the terminal and keeps them in `debug.log` (not yet tried in the window).
+- Install button for npm in Settings, which installs Node.js (LTS) with winget (not yet run).
+- On/Off switch for each source in Settings. Off leaves it out of Search, Installed, Updates, the badge and the notification.
+- History page: what was installed, updated or removed, by day, with why a run failed and Retry (no real run recorded yet).
 - Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
 - Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
 - Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.

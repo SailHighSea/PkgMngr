@@ -79,6 +79,14 @@ async function chooseCollection(app, back) {
   refillMenu(...menuItems([['‹ Back', () => { refillMenu(...menuItems(back())); return 'stay'; }], null, ...entries]), name);
 }
 
+// Sources a web page can be found for; Store apps and bare Windows entries have none.
+const PAGED = ['winget', 'github', 'pip', 'npm', 'cargo', 'choco', 'scoop'];
+function openPage(app, news) {
+  flash('Opening in the browser\u2026');
+  invoke('open_page', { id: app.id, source: app.source, news })
+    .then((note) => { if (note) flash(note); }, (error) => { flash(String(error)); log('fail', String(error)); });
+}
+
 // What can be done with one package row.
 function packageEntries(app) {
   const action = ACTION[tab];
@@ -115,6 +123,9 @@ function packageEntries(app) {
     ...(app.source === 'github' && action !== 'install'
       ? [['Open folder', () => { invoke('open_github', { id: app.id }).catch((error) => flash(String(error))); }],
         ...(placeOf(app.id) ? placeEntries(app) : [])]
+      : []),
+    ...(PAGED.includes(app.source) && !cut
+      ? [['What\u2019s new', () => { openPage(app, true); }], ['Open website', () => { openPage(app, false); }]]
       : []),
     ...(app.source === 'github' ? [['Copy "Add to PkgMngr" badge', () => { copyText(badge(app.id)); }]] : []),
     ['Copy name', () => { copyText(app.name); }],

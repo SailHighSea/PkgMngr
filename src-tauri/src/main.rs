@@ -4,7 +4,9 @@ mod admin;
 mod cache;
 mod collections;
 mod data;
+mod debug;
 mod github;
+mod history;
 mod icons;
 mod instance;
 mod leftovers;
@@ -24,6 +26,7 @@ mod unelevated;
 
 use std::os::windows::process::CommandExt;
 use std::{
+    cell::RefCell,
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -71,6 +74,11 @@ struct Item {
     everyone: bool,
     #[serde(default)]
     name: Option<String>,
+    /// The versions before and after, as the page shows them, for History.
+    #[serde(default)]
+    from: String,
+    #[serde(default)]
+    to: String,
     /// Close the app before this command and open it again after.
     #[serde(default)]
     reopen: bool,
@@ -109,6 +117,7 @@ impl Planned {
                 Action::Install => "install",
                 Action::Upgrade => "upgrade",
                 Action::Uninstall => "uninstall",
+                Action::Download => "download",
             };
             let mut args = vec![verb.to_string(), id.clone()];
             if let Some(o) = options.as_ref().filter(|_| *action == Action::Install) {
@@ -128,7 +137,10 @@ impl Planned {
     }
 }
 
-fn plan(items: &[Item]) -> Result<Vec<Planned>, String> {
+/// Where downloaded installers go, inside the data folder.
+const INSTALLERS: &str = "installers";
+
+fn plan(items: &[Item], data: Option<&std::path::Path>) -> Result<Vec<Planned>, String> {
     items
         .iter()
         .map(|i| {
@@ -145,8 +157,12 @@ fn plan(items: &[Item]) -> Result<Vec<Planned>, String> {
             }
             let tool = Tool::of(&i.source);
             let mut args = tool.action_args(i.action, &i.id, &i.source)?;
-            if i.everyone && matches!(tool, Tool::Winget) && i.action != Action::Uninstall {
+            if i.everyone && matches!(tool, Tool::Winget) && matches!(i.action, Action::Install | Action::Upgrade) {
                 args.extend(["--custom".into(), "ALLUSERS=1".into()]);
+            }
+            if i.action == Action::Download {
+                let folder = data.ok_or("There is no data folder.")?.join(INSTALLERS);
+                args.extend(["--download-directory".into(), folder.display().to_string()]);
             }
             Ok(Planned { github: None, tool, args, setup: false })
         })
@@ -216,13 +232,17 @@ async fn running_apps(app: AppHandle, apps: Vec<Candidate>) -> Result<Vec<String
 
 /// The command lines `execute` would run, built by the same code.
 #[tauri::command]
-fn preview(items: Vec<Item>) -> Result<Vec<String>, String> {
-    Ok(plan(&items)?.iter().map(Planned::line).collect())
+fn preview(app: AppHandle, items: Vec<Item>) -> Result<Vec<String>, String> {
+    Ok(plan(&items, data_dir(&app).as_deref())?.iter().map(Planned::line).collect())
 }
 
 /// Runs one planned command and reports how it went.
-fn run_one(index: usize, item: &Item, planned: &Planned, data: Option<&std::path::Path>, events: &Channel<Event>) {
+/// `outcome` is left holding whether it worked, and what was said.
+fn run_one(index: usize, item: &Item, planned: &Planned, data: Option<&std::path::Path>, events: &Channel<Event>, outcome: &RefCell<Option<(bool, String)>>) {
     let send = |kind, text: String| {
+        if kind == "ok" || kind == "fail" {
+            outcome.replace(Some((kind == "ok", text.clone())));
+        }
         // A closed window only loses the display; the commands carry on.
         let summary = (kind == "screen").then(|| summary::summarize(&text));
         let _ = events.send(Event { kind, text, index, summary, advice: None });
@@ -289,24 +309,122 @@ fn run_one(index: usize, item: &Item, planned: &Planned, data: Option<&std::path
         Ok(code) => {
             let advice = failure::explain(&screen, &installer_log(&screen).unwrap_or_default());
             let text = format!("Failed (exit {code:#010x}).");
+            outcome.replace(Some((false, advice.as_ref().map_or_else(|| text.clone(), |a| a.text.to_string()))));
             let _ = events.send(Event { kind: "fail", text, index, summary: None, advice });
         }
         Err(e) => send("fail", format!("Could not start {name}: {e}")),
     }
 }
 
+fn entry(item: &Item, ok: bool, note: String) -> pkgmngr_core::history::Entry {
+    pkgmngr_core::history::Entry {
+        time: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs()),
+        action: item.action,
+        id: item.id.clone(),
+        name: item.name.clone().unwrap_or_else(|| item.id.clone()),
+        source: item.source.clone(),
+        from: item.from.clone(),
+        to: item.to.clone(),
+        ok,
+        note: if ok { String::new() } else { note },
+    }
+}
+
+/// What has been run, newest first.
+#[tauri::command(async)]
+fn run_history(app: AppHandle) -> Result<Vec<pkgmngr_core::history::Entry>, String> {
+    let Some(data) = data_dir(&app) else { return Ok(Vec::new()) };
+    let mut list = history::load(&data.join("history.json"))?;
+    list.reverse();
+    Ok(list)
+}
+
+/// Opens a package's website, or what is new in it, in the browser. Says when there was
+/// only the website to open.
+#[tauri::command]
+async fn open_page(id: String, source: String, news: bool) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (url, asked_for) = match source.as_str() {
+            "winget" => {
+                winget::action_args(Action::Install, &id, "winget")?; // refuses an unusable id
+                let program = tools::winget_path().ok_or("winget was not found.")?;
+                let shown = std::process::Command::new(program)
+                    .args(["show", "--id", &id, "--exact", "--source", "winget", "--accept-source-agreements", "--disable-interactivity"])
+                    .creation_flags(tools::CREATE_NO_WINDOW)
+                    .output()
+                    .map_err(|e| e.to_string())?;
+                pkgmngr_core::pages::from_show(&String::from_utf8_lossy(&shown.stdout), news).ok_or("winget lists no website for this app.")?
+            }
+            _ => (pkgmngr_core::pages::page(&source, &id, news).ok_or("There is no page for this package.")?, true),
+        };
+        debug::note(|| format!("open {url}"));
+        // Explorer starts the browser without administrator rights, but can mishandle an
+        // address with a query, so Windows' own opener is used when there are none to drop.
+        let opened = if admin::is_elevated() {
+            tools::explorer()?.arg(&url).spawn()
+        } else {
+            tools::system32("rundll32.exe")?.arg("url.dll,FileProtocolHandler").arg(&url).spawn()
+        };
+        opened.map_err(|e| e.to_string())?;
+        Ok((!asked_for).then(|| "No release notes listed, so the website was opened".to_string()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command(async)]
+fn clear_history(app: AppHandle) -> Result<(), String> {
+    data_dir(&app).map_or(Ok(()), |data| history::clear(&data.join("history.json")))
+}
+
+#[tauri::command]
+fn open_installers(app: AppHandle) -> Result<(), String> {
+    let dir = data_dir(&app).ok_or("There is no data folder.")?.join(INSTALLERS);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
+}
+
+/// Turns the Debug setting on or off. Turning it on says where each tool was found.
+#[tauri::command(async)]
+fn set_debug(app: AppHandle, on: bool) {
+    if !on {
+        return debug::off();
+    }
+    let data = data_dir(&app);
+    let page = app.clone();
+    // A page that has gone only misses the line; the file still has it.
+    debug::on(data.as_ref().map(|dir| dir.join("debug.log")), move |line| drop(page.emit("debug", line)));
+    let folder = data.map_or_else(|| "none".into(), |dir| dir.display().to_string());
+    debug::note(|| format!("PkgMngr {}, administrator: {}, data: {folder}", version(), admin::is_elevated()));
+    for tool in Tool::ALL {
+        let found = tools::launch(tool).map_or_else(|| "not found".into(), |l| format!("{} {}", l.program.display(), l.prefix.join(" ")));
+        debug::note(|| format!("{}: {found}", tool.name()));
+    }
+    debug::note(|| format!("PATH: {}", std::env::var("PATH").unwrap_or_default()));
+}
+
 /// Runs the commands one after another. A failure does not stop the ones after it.
 #[tauri::command]
 async fn execute(app: AppHandle, items: Vec<Item>, events: Channel<Event>) -> Result<(), String> {
     let data = data_dir(&app);
-    let commands = plan(&items)?; // all checked before any runs
+    let commands = plan(&items, data.as_deref())?; // all checked before any runs
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err("Commands are already running.".into());
     }
     STOP.store(false, Ordering::SeqCst);
     let result = tauri::async_runtime::spawn_blocking(move || {
         for (index, planned) in commands.iter().enumerate() {
-            run_one(index, &items[index], planned, data.as_deref(), &events);
+            let item = &items[index];
+            // One skipped by Stop never ran, so it is not history.
+            let stopped = STOP.load(Ordering::SeqCst);
+            let outcome = RefCell::new(None);
+            run_one(index, item, planned, data.as_deref(), &events, &outcome);
+            if let (false, Some(data), Some((ok, note))) = (stopped, &data, outcome.into_inner()) {
+                if let Err(error) = history::record(&data.join("history.json"), entry(item, ok, note)) {
+                    // Said under the command it belongs to; the command itself is not affected.
+                    let _ = events.send(Event { kind: "screen", text: error, index, summary: None, advice: None });
+                }
+            }
         }
     })
     .await
@@ -754,7 +872,7 @@ fn cached(app: AppHandle, kind: String) -> Option<Vec<Package>> {
 }
 
 #[tauri::command]
-async fn query(app: AppHandle, kind: String, text: String, answered: Channel<tools::Answered>) -> Result<tools::Listing, String> {
+async fn query(app: AppHandle, kind: String, text: String, off: Vec<String>, answered: Channel<tools::Answered>) -> Result<tools::Listing, String> {
     let query = to_query(&kind, text)?;
     if let Query::Search(_) = query {
         winget::args(&query)?; // reports an unusable search text
@@ -768,7 +886,7 @@ async fn query(app: AppHandle, kind: String, text: String, answered: Channel<too
             let query = query.clone();
             std::thread::spawn(move || github::list(&data, &query))
         });
-        let mut listing = tools::list(&query, |source| {
+        let mut listing = tools::list(&query, &off, |source| {
             // A page that has gone only misses the early rows.
             let _ = answered.send(source);
         });
@@ -1219,6 +1337,11 @@ fn main() {
             web_logo,
             data_info,
             open_data_folder,
+            run_history,
+            set_debug,
+            open_installers,
+            open_page,
+            clear_history,
             versions,
             system_info,
             sources,

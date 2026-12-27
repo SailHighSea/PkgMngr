@@ -9,11 +9,13 @@ pub mod choco;
 pub mod failure;
 pub mod genres;
 pub mod github;
+pub mod history;
 pub mod leftovers;
 pub mod link;
 pub mod logo;
 pub mod names;
 pub mod npm;
+pub mod pages;
 pub mod pip;
 pub mod restart;
 pub mod scoop;
@@ -55,10 +57,15 @@ pub enum Query {
     Machine,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Action {
     Install,
     Upgrade,
     Uninstall,
+    /// Fetch the installer and leave it; nothing is installed.
+    Download,
 }
+
+/// What the other package managers say when asked for one.
+pub(crate) const NO_DOWNLOAD: &str = "Only winget and GitHub apps can download an installer.";
