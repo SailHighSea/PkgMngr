@@ -90,7 +90,8 @@ fn machine_variable(name: &str) -> Option<OsString> {
     let mut buffer = [0u16; 1024];
     let mut bytes = size_of_val(&buffer) as u32;
     // SAFETY: the strings are NUL-terminated and the buffer is passed with its size.
-    let code = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), wide(name).as_ptr(), RRF_RT_REG_SZ, null_mut(), buffer.as_mut_ptr().cast(), &mut bytes) };
+    let code =
+        unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), wide(name).as_ptr(), RRF_RT_REG_SZ, null_mut(), buffer.as_mut_ptr().cast(), &mut bytes) };
     let text = buffer.split(|&c| c == 0).next()?;
     (code == 0 && !text.is_empty()).then(|| OsString::from_wide(text))
 }
@@ -201,7 +202,13 @@ mod tests {
 
     #[test]
     fn variables_that_load_code_are_known() {
-        for name in ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "webview2_browser_executable_folder", "COR_PROFILER_PATH", "CoreCLR_Enable_Profiling", "DOTNET_STARTUP_HOOKS"] {
+        for name in [
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+            "webview2_browser_executable_folder",
+            "COR_PROFILER_PATH",
+            "CoreCLR_Enable_Profiling",
+            "DOTNET_STARTUP_HOOKS",
+        ] {
             assert!(lets_code_in(name), "{name}");
         }
         for name in ["PATH", "CARGO_HOME", "SCOOP", "DOTNET_ROOT", "COMPUTERNAME"] {
