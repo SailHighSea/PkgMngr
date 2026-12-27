@@ -3,7 +3,7 @@
 - The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
 - A status bar at the bottom, in monospace terminal segments divided by `--edge` lines: activity (filled `--new` when Ready), installed count, update count (`--fail-on-window`), then every found source with its version (name in `--accent`), Administrator or Standard user, and the app version on the accent gradient. A narrow window drops the sources and version; a middling one clips the sources first.
 - One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath.
-- Rail: tab icons (Search, Installed, Updates with a count badge, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden.
+- Rail: tab icons (Search, Installed, Updates with a count badge, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden. Ticks kept over that restart are confirmed: the first Run becomes "Confirm run (n)", or "Confirm uninstall (n)".
 - One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
 - Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
 - A progress bar under the terminal follows winget's percentage.

@@ -91,6 +91,7 @@
 - Uninstall asks for a second click.
 - Frosted glass window, light and dark themes, hover scroll bars and a resizable terminal.
 ### Changed
+- As administrator, pip, npm, cargo and Scoop now run without the administrator rights, and ticks kept over the restart are confirmed before they run (lists tried as administrator; no install or upgrade tried).
 - The terminal's Run, Clear and Copy buttons are rounded squares instead of pills.
 - The app icon has a transparent background instead of a black box.
 - Far less memory while in the tray: the window and its page are closed, and built again when opened. Ticks and the terminal output are kept.
@@ -105,6 +106,7 @@
 - Logos found close together are drawn in one go instead of redrawing the whole list for each.
 - Releases are built without the CI's cached crates, so they no longer depend on earlier runs.
 ### Fixed
+- The administrator copy no longer takes winget, Windows' programs or Chocolatey from places a program without admin rights can change, and drops the variables that let one load code into it (tried as administrator with lists only).
 - The window no longer freezes with Logos set to Off, or while in the tray, when a page listed apps with no picture.
 - Switching tabs could wait on disk work on the window's own thread, and settings or collections were sometimes looked for in the wrong folder when several were read at once.
 - Scoop answering with no readable list is reported as an error, not as "no apps installed".

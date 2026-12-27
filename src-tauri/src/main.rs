@@ -267,15 +267,17 @@ fn run_one(index: usize, item: &Item, planned: &Planned, data: Option<&std::path
         send("fail", format!("{name} is not installed."));
         return;
     };
-    let args: Vec<String> = launch.prefix.iter().chain(&planned.args).cloned().collect();
     let mut screen = String::new();
     let mut show = |text: String| {
         screen.clone_from(&text);
         send("screen", text);
     };
-    let mut finished = runner::stream(&launch.program, &args, &STOP, &mut show);
+    let mut finished = launch.stream(&planned.args, &STOP, &mut show);
     if matches!((planned.tool, &finished), (Tool::Winget, Ok(winget::USER_SCOPE_AS_ADMIN_EXIT))) {
-        finished = unelevated::winget(&args, &STOP, &mut show);
+        // winget's launch has no arguments of its own.
+        if let Some(winget) = tools::winget_alias() {
+            finished = unelevated::stream(&winget, &planned.args, &STOP, &mut show);
+        }
     }
     match finished {
         // The installer's exit code says little; the installed script says it all.
@@ -1171,6 +1173,10 @@ fn main() {
         if flag == unelevated::FLAG {
             std::process::exit(unelevated::serve(std::path::Path::new(report), rest));
         }
+    }
+    // Before WebView2 is first asked anything, and before there are other threads.
+    if admin::is_elevated() {
+        admin::clean_environment();
     }
     // Without it there is no window, and the failure would pass without a word.
     if instance::no_webview(&tauri::webview_version()) {

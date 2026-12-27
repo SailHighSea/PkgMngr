@@ -1,14 +1,18 @@
-//! Runs winget without administrator rights while PkgMngr has them. A program started
-//! that way cannot use a pseudoconsole of ours, so a second copy of PkgMngr is started
-//! with Explorer's rights: it runs winget as usual and writes the screen to a file.
+//! Runs a tool without administrator rights while PkgMngr has them. A program started
+//! that way can use neither a pseudoconsole nor pipes of ours, so a second copy of PkgMngr
+//! is started with Explorer's rights: it runs the tool and writes what it said to a file.
 
 use std::{
     fs, io,
     mem::size_of,
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    path::Path,
+    os::windows::{
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+        process::{CommandExt, ExitStatusExt},
+    },
+    path::{Path, PathBuf},
+    process::{Command, ExitStatus, Output},
     ptr::{null, null_mut},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
 use windows_sys::Win32::{
@@ -22,8 +26,8 @@ use windows_sys::Win32::{
 };
 
 use crate::{
+    admin,
     runner::{self, check, Running},
-    tools,
 };
 
 /// The argument that makes this exe the helper.
@@ -104,13 +108,24 @@ fn wait(running: &Running, stop: &AtomicBool, mut tick: impl FnMut()) -> io::Res
     Ok(code as i32)
 }
 
-/// Like `runner::stream` for winget, without administrator rights.
-pub fn winget(args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -> io::Result<i32> {
-    let report = std::env::temp_dir().join(format!("PkgMngr-relay-{}.txt", std::process::id()));
+/// A file for one helper to write to; several run at once.
+fn report_file() -> PathBuf {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let report = std::env::temp_dir().join(format!("PkgMngr-relay-{}-{}.txt", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     let _ = fs::remove_file(&report);
-    let mut line = vec![FLAG.to_string(), report.to_string_lossy().into_owned()];
+    report
+}
+
+fn helper(report: &Path, mode: &str, program: &Path, args: &[String]) -> io::Result<Running> {
+    let mut line = vec![FLAG.to_string(), report.to_string_lossy().into_owned(), mode.into(), program.to_string_lossy().into_owned()];
     line.extend_from_slice(args);
-    let process = spawn(&std::env::current_exe()?, &line)?;
+    spawn(&std::env::current_exe()?, &line)
+}
+
+/// Like `runner::stream`, without administrator rights.
+pub fn stream(program: &Path, args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -> io::Result<i32> {
+    let report = report_file();
+    let process = helper(&report, "screen", program, args)?;
     let mut shown = String::new();
     let code = wait(&process, stop, || {
         if let Ok(text) = fs::read_to_string(&report) {
@@ -124,20 +139,57 @@ pub fn winget(args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -
     code
 }
 
-/// The helper itself. It only ever uninstalls, which is all it is needed for.
+/// Like `Command::output`, without administrator rights.
+pub fn output(program: &Path, args: &[String]) -> io::Result<Output> {
+    let report = report_file();
+    let process = helper(&report, "capture", program, args)?;
+    let code = wait(&process, &AtomicBool::new(false), || {});
+    let written = fs::read(&report);
+    let _ = fs::remove_file(&report);
+    code?;
+    written.ok().and_then(|bytes| unpack(&bytes)).ok_or_else(|| io::Error::other("it could not be run without administrator rights"))
+}
+
+/// The exit code, the length of the output, the output, then the errors.
+fn pack(output: &Output) -> Vec<u8> {
+    let code = output.status.code().unwrap_or(-1);
+    let mut bytes = code.to_le_bytes().to_vec();
+    bytes.extend((output.stdout.len() as u64).to_le_bytes());
+    bytes.extend(&output.stdout);
+    bytes.extend(&output.stderr);
+    bytes
+}
+
+fn unpack(bytes: &[u8]) -> Option<Output> {
+    let (code, rest) = bytes.split_first_chunk::<4>()?;
+    let (length, rest) = rest.split_first_chunk::<8>()?;
+    let (stdout, stderr) = rest.split_at_checked(usize::try_from(u64::from_le_bytes(*length)).ok()?)?;
+    Some(Output { status: ExitStatus::from_raw(u32::from_le_bytes(*code)), stdout: stdout.to_vec(), stderr: stderr.to_vec() })
+}
+
+/// The helper itself: `report mode program args…`. It runs what it is told with the rights
+/// it has, so it refuses to run with rights that could have been dropped.
 pub fn serve(report: &Path, args: &[String]) -> i32 {
-    if args.first().map(String::as_str) != Some("uninstall") {
+    let [mode, program, args @ ..] = args else { return 1 };
+    if admin::can_drop_rights() {
         return 1;
     }
     let next = report.with_extension("new");
-    let write = |text: String| {
-        // Renamed into place, so the other side never reads half a screen.
-        if fs::write(&next, text).is_ok() {
-            let _ = fs::rename(&next, report);
-        }
+    let write = |bytes: &[u8]| {
+        // Renamed into place, so the other side never reads half of it.
+        fs::write(&next, bytes).and_then(|()| fs::rename(&next, report)).is_ok()
     };
-    let Some(winget) = tools::winget_path() else { return 1 };
-    runner::stream(&winget, args, &AtomicBool::new(false), write).unwrap_or(1)
+    match mode.as_str() {
+        "screen" => runner::stream(Path::new(program), args, &AtomicBool::new(false), |text| {
+            write(text.as_bytes());
+        })
+        .unwrap_or(1),
+        "capture" => match Command::new(program).args(args).creation_flags(CREATE_NO_WINDOW).output() {
+            Ok(output) => i32::from(!write(&pack(&output))),
+            Err(_) => 1,
+        },
+        _ => 1,
+    }
 }
 
 #[cfg(test)]
@@ -157,9 +209,25 @@ mod tests {
     }
 
     #[test]
-    fn the_helper_only_uninstalls() {
-        let report = std::env::temp_dir().join("PkgMngr-relay-test.txt");
-        assert_eq!(serve(&report, &["install".into()]), 1);
+    fn the_helper_reports_what_the_tool_said() {
+        let report = report_file();
+        let args = ["capture", r"C:\Windows\System32\cmd.exe", "/d", "/c", "echo one& echo two 1>&2& exit /b 3"].map(String::from);
+        assert_eq!(serve(&report, &args), 0);
+        let output = unpack(&fs::read(&report).unwrap()).unwrap();
+        let _ = fs::remove_file(&report);
+        assert_eq!(output.status.code(), Some(3));
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "one");
+        assert_eq!(String::from_utf8_lossy(&output.stderr).trim(), "two");
+    }
+
+    #[test]
+    fn a_damaged_or_unknown_request_does_nothing() {
+        let report = report_file();
+        assert_eq!(serve(&report, &[]), 1);
+        assert_eq!(serve(&report, &["other".into(), "cmd.exe".into()]), 1);
         assert!(!report.exists());
+        for damaged in [&b""[..], b"abc", &[0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255]] {
+            assert!(unpack(damaged).is_none());
+        }
     }
 }

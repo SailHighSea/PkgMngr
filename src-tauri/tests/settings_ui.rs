@@ -24,3 +24,11 @@ fn close_to_tray_starts_off_and_the_first_close_asks() {
     assert!(APP.contains("ask: localStorage.getItem('tray') === null"));
     assert!(APP.contains("'Keep in tray'") && APP.contains("choose('tray', value);"));
 }
+
+#[test]
+fn ticks_kept_over_a_restart_are_confirmed_before_they_run() {
+    assert!(APP.contains("restored = picked.size > 0;"));
+    assert!(APP.contains("if (!confirming && (restored || "));
+    assert!(APP.contains("Confirm run ("));
+    assert!(APP.contains("if (!picked.size) restored = false;"));
+}

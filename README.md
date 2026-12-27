@@ -97,7 +97,15 @@ After an uninstall, leftover folders and registry keys are listed for you to pic
 - A failed install or upgrade is explained in plain words and, where it can help, offers a retry for all users or as administrator.
 - Running as administrator, an app installed for just you is still uninstalled: that one command runs without the admin rights.
 - An updated app that needs it can be restarted with one button.
-- A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings.
+- A shield marks apps installed for all users, which usually need admin rights. Restart as administrator keeps your ticks and settings; Run then asks you to confirm them.
+
+### Running as administrator
+The elevated copy does not trust what any program of yours can change:
+- winget is started from its App Installer package under `Program Files`, and Windows' own programs from the folder Windows reports.
+- pip, npm, cargo and Scoop are yours alone, so they run without the administrator rights (when UAC is on). A package that needs them, such as one in an all-users Python, fails there; change it from an administrator terminal. If you elevate with a different account's password, these four may not run at all.
+- Chocolatey's folder comes from the computer-wide setting only, and variables that load code into WebView2 or .NET are removed.
+
+This narrows the risk and does not remove it: a portable `PkgMngr.exe` in a folder you can write to can itself be replaced before you elevate, releases are checked by checksum but not signed, and the list of GitHub apps (`github.json`) is still taken as it is.
 
 ### Look and settings
 - Default or Terminal theme, each with Acrylic, Mica, Mica Alt or a solid window, in light, dark or automatic.
@@ -138,6 +146,7 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | App icons for installed packages | Working where Windows has one; letters otherwise |
 | Portable: data in `PkgMngrData` beside the exe (local app folder if that is not writable) | Working |
 | Restart as administrator | Working |
+| Elevated copy takes safe tool paths and drops rights for pip, npm, cargo and Scoop | Built; lists tried as administrator, no install or upgrade tried |
 | Run output: cards, checklist, tidy log or full log | Working |
 | Install buttons for Scoop and Chocolatey | Built; neither install has been run |
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |

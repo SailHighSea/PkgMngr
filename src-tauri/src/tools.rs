@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Output},
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         mpsc, Mutex, PoisonError,
     },
     thread,
@@ -16,10 +16,42 @@ use std::{
 use pkgmngr_core::{cargo, genres, scoop, tools::Tool, winget, Package, Query};
 use serde::Serialize;
 
+use crate::{admin, runner, unelevated};
+
 pub struct Launch {
     pub program: PathBuf,
     /// Arguments that come before the tool's own.
     pub prefix: Vec<String>,
+    /// Run without the administrator rights PkgMngr has: the tool is the user's own, and what
+    /// it loads from their folders must not get them.
+    pub limited: bool,
+}
+
+impl Launch {
+    fn new(program: PathBuf, prefix: Vec<String>) -> Launch {
+        Launch { program, prefix, limited: false }
+    }
+
+    /// Runs the tool without a window; `args` follow the prefix.
+    fn output(&self, args: &[String]) -> std::io::Result<Output> {
+        let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
+        if self.limited {
+            return unelevated::output(&self.program, &args);
+        }
+        Command::new(&self.program).args(args).creation_flags(CREATE_NO_WINDOW).output()
+    }
+
+    /// Runs the tool as a terminal shows it; `args` follow the prefix.
+    pub fn stream(&self, args: &[String], stop: &AtomicBool, out: impl FnMut(String)) -> std::io::Result<i32> {
+        let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
+        let run = if self.limited { unelevated::stream } else { runner::stream };
+        run(&self.program, &args, stop, out)
+    }
+}
+
+/// Installed wherever the user likes and set up by files of theirs.
+fn per_user(tool: Tool) -> bool {
+    matches!(tool, Tool::Pip | Tool::Npm | Tool::Cargo | Tool::Scoop)
 }
 
 #[derive(Serialize)]
@@ -37,7 +69,7 @@ fn dir(variable: &str) -> Option<PathBuf> {
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 fn windows_dir() -> Result<PathBuf, String> {
-    dir("SystemRoot").ok_or_else(|| "Windows folder unknown".to_string())
+    admin::windows_dir().ok_or_else(|| "Windows folder unknown".to_string())
 }
 
 /// A program of Windows' own, by its full path and without a window.
@@ -54,7 +86,17 @@ pub fn explorer() -> Result<Command, String> {
 
 /// Only ever the full path: given a bare name, Windows looks beside this portable app first,
 /// and would run a `winget.exe` dropped there. `None` when the user has no winget.
+/// Elevated, it comes from its package, not from the user's folder.
 pub fn winget_path() -> Option<PathBuf> {
+    if admin::is_elevated() {
+        admin::winget_package()
+    } else {
+        winget_alias()
+    }
+}
+
+/// The entry in the user's own folder, for running winget with their rights only.
+pub fn winget_alias() -> Option<PathBuf> {
     winget_in(&dir("LOCALAPPDATA")?)
 }
 
@@ -65,13 +107,13 @@ fn winget_in(local: &Path) -> Option<PathBuf> {
 }
 
 fn powershell() -> Option<PathBuf> {
-    Some(dir("SystemRoot")?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+    Some(admin::windows_dir()?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
 }
 
 /// Runs exactly the line shown in the terminal. The policy applies to this process only.
 pub fn scoop_setup() -> Option<Launch> {
     let prefix = ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-Command", scoop::SETUP].map(String::from).to_vec();
-    Some(Launch { program: powershell()?, prefix })
+    Some(Launch::new(powershell()?, prefix))
 }
 
 /// The first of these folders that holds `file`. Relative folders, the app's own folder
@@ -93,22 +135,27 @@ fn on_path(file: &str) -> Option<PathBuf> {
 /// `None` when the tool is not installed. winget, Scoop and Chocolatey are used only from
 /// their standard locations.
 pub fn launch(tool: Tool) -> Option<Launch> {
+    let launch = find(tool)?;
+    Some(Launch { limited: per_user(tool) && admin::can_drop_rights(), ..launch })
+}
+
+fn find(tool: Tool) -> Option<Launch> {
     match tool {
-        Tool::Winget => Some(Launch { program: winget_path()?, prefix: Vec::new() }),
+        Tool::Winget => Some(Launch::new(winget_path()?, Vec::new())),
         Tool::Choco => {
             let root = dir("ChocolateyInstall").or_else(|| Some(dir("ProgramData")?.join("chocolatey")))?;
             let program = root.join(r"bin\choco.exe");
-            program.exists().then_some(Launch { program, prefix: Vec::new() })
+            program.exists().then(|| Launch::new(program, Vec::new()))
         }
         Tool::Pip => {
             let prefix = ["-m", "pip", "--disable-pip-version-check", "--no-input"].map(String::from).to_vec();
-            Some(Launch { program: on_path("python.exe")?, prefix })
+            Some(Launch::new(on_path("python.exe")?, prefix))
         }
         // npm.cmd would pass the package name through cmd.exe, so node runs npm's script.
         Tool::Npm => {
             let node = on_path("node.exe")?;
             let script = node.parent()?.join(r"node_modules\npm\bin\npm-cli.js");
-            script.is_file().then(|| Launch { program: node, prefix: vec![script.to_string_lossy().into_owned()] })
+            script.is_file().then(|| Launch::new(node, vec![script.to_string_lossy().into_owned()]))
         }
         Tool::Cargo => {
             let program = dir("CARGO_HOME")
@@ -116,7 +163,7 @@ pub fn launch(tool: Tool) -> Option<Launch> {
                 .map(|home| home.join(r"bin\cargo.exe"))
                 .filter(|path| path.is_file())
                 .or_else(|| on_path("cargo.exe"))?;
-            Some(Launch { program, prefix: Vec::new() })
+            Some(Launch::new(program, Vec::new()))
         }
         Tool::Scoop => {
             let root = dir("SCOOP").or_else(|| Some(dir("USERPROFILE")?.join("scoop")))?;
@@ -131,7 +178,7 @@ pub fn launch(tool: Tool) -> Option<Launch> {
                 .into_iter()
                 .chain([script.to_string_lossy().into_owned()])
                 .collect();
-            Some(Launch { program, prefix })
+            Some(Launch::new(program, prefix))
         }
     }
 }
@@ -163,7 +210,7 @@ pub fn version(tool: Tool) -> Option<String> {
 
 fn ask_version(launch: &Launch) -> Option<String> {
     let ask = || {
-        let output = Command::new(&launch.program).args(&launch.prefix).arg("--version").creation_flags(CREATE_NO_WINDOW).output().ok()?;
+        let output = launch.output(&["--version".into()]).ok()?;
         Tool::version_in(&String::from_utf8_lossy(&output.stdout)).filter(|_| output.status.success())
     };
     // winget now and then fails a call made while others are starting, so try twice.
@@ -173,13 +220,9 @@ fn ask_version(launch: &Launch) -> Option<String> {
     })
 }
 
-fn output(launch: &Launch, args: &[String]) -> std::io::Result<Output> {
-    Command::new(&launch.program).args(&launch.prefix).args(args).creation_flags(CREATE_NO_WINDOW).output()
-}
-
 fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Vec<Package>, String> {
     let name = tool.name();
-    let output = output(launch, args).map_err(|e| format!("{name} is unavailable: {e}"))?;
+    let output = launch.output(args).map_err(|e| format!("{name} is unavailable: {e}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let errors = String::from_utf8_lossy(&output.stderr);
     let packages = tool.parse(query, &text);
@@ -236,7 +279,7 @@ pub fn in_parallel<T: Sync, R: Send>(items: &[T], workers: usize, work: impl Fn(
 fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package>, String> {
     let found = in_parallel(&installed, AT_ONCE, |package| {
         let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { return Ok(None) };
-        let output = output(launch, &args).map_err(|e| format!("cargo is unavailable: {e}"))?;
+        let output = launch.output(&args).map_err(|e| format!("cargo is unavailable: {e}"))?;
         if !output.status.success() {
             return Err(format!("cargo could not look up {}", package.name));
         }
@@ -340,6 +383,13 @@ mod tests {
         assert_eq!(answers, items.iter().map(|n| n * 2).collect::<Vec<_>>());
         assert!((2..=4).contains(&most.load(Ordering::SeqCst)));
         assert!(in_parallel(&[] as &[u64], 4, |n| *n).is_empty());
+    }
+
+    #[test]
+    fn only_the_users_own_tools_drop_the_administrator_rights() {
+        let dropped: Vec<Tool> = Tool::ALL.into_iter().filter(|&tool| per_user(tool)).collect();
+        assert!(dropped.iter().all(|t| !matches!(t, Tool::Winget | Tool::Choco)));
+        assert_eq!(dropped.len(), 4);
     }
 
     #[test]

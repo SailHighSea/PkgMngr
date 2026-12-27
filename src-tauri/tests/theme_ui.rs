@@ -271,7 +271,7 @@ fn a_hidden_window_asks_webview_for_less_memory() {
 fn the_page_is_closed_in_the_tray_and_keeps_what_it_held() {
     let app = include_str!("../../ui/app.js");
     assert!(app.contains("if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;"));
-    assert!(app.contains("session, tab, picked: [...picked], jobs, lines, search: lists.search.filter"));
+    assert!(app.contains("session, tab, picked: [...picked], restored, jobs, lines, search: lists.search.filter"));
     let main = include_str!("../src/main.rs");
     assert!(main.contains("RunEvent::ExitRequested { code: None, api, .. }"), "the app stays in the tray");
     assert!(main.contains("ensure_window(&checking);"), "updates are still checked");

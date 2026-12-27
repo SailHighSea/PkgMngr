@@ -150,6 +150,7 @@ let running = false;
 let starting = false;
 let startedAt = 0;
 let confirming = false; // uninstall needs a second click
+let restored = false; // ticks carried over a restart do too: a file said what they are
 let jobs = []; // one per command run, for the compact output styles
 let sample = null; // the setting whose example the terminal shows: 'output' or 'commands'
 const icons = new Map(); // package id -> data URL, or null when there is none
@@ -777,6 +778,7 @@ let commandText = '';
 
 async function renderCommand() {
   confirming = false;
+  if (!picked.size) restored = false; // nothing left of what was carried over
   const number = ++previewNumber;
   const items = [...picked.values()];
   updateButtons();
@@ -907,7 +909,7 @@ function updateButtons() {
   const seconds = Math.floor((Date.now() - startedAt) / 1000);
   const elapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   $('#count').textContent = running ? `Running ${elapsed} · ${jobs.filter((j) => j.ended).length} done` : [`${picked.size} selected`, pickedSize()].filter(Boolean).join(' · ');
-  run.replaceChildren(icon(running ? 'stop' : 'play'), running ? 'Stop' : confirming ? `Confirm uninstall (${uninstalls})` : 'Run');
+  run.replaceChildren(icon(running ? 'stop' : 'play'), running ? 'Stop' : confirming ? (uninstalls ? `Confirm uninstall (${uninstalls})` : `Confirm run (${picked.size})`) : 'Run');
   run.disabled = !running && (!picked.size || !commandText);
   $('#admin').disabled = running;
   renderStatusBar();
@@ -1556,7 +1558,7 @@ let session = 0; // a note from an earlier start of the app is not read back
 async function unload() {
   if (!tauri || !away || running || left || $('dialog[open]') || $('#open-apps').childElementCount) return;
   const lines = [...$('#log').children].map((l) => [l.dataset.kind, l.className, l.textContent, l.title]);
-  localStorage.setItem('unloaded', JSON.stringify({ session, tab, picked: [...picked], jobs, lines, search: lists.search.filter }));
+  localStorage.setItem('unloaded', JSON.stringify({ session, tab, picked: [...picked], restored, jobs, lines, search: lists.search.filter }));
   await invoke('unload');
 }
 
@@ -1567,7 +1569,7 @@ function reload() {
     const kept = JSON.parse(note);
     if (!kept || kept.session !== session) return;
     for (const [key, item] of kept.picked) picked.set(key, item);
-    ({ tab, jobs } = kept);
+    ({ tab, jobs, restored } = kept);
     lists.search.filter = kept.search;
     for (const [kind, className, textContent, title] of kept.lines) {
       const line = el('div', { className, textContent, title });
@@ -1726,17 +1728,18 @@ $('#admin').onclick = async () => {
     log('fail', String(error));
   }
 };
-$('#clear').onclick = () => { $('#open-apps').replaceChildren(); picked.clear(); jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
+$('#clear').onclick = () => { $('#open-apps').replaceChildren(); picked.clear(); restored = false; jobs = []; showLeftovers(null); renderJobs(); $('#log').replaceChildren(); renderIdle(); renderList(); renderCommand(); flash('✓ Cleared'); };
 $('#copy').onclick = () => navigator.clipboard.writeText(commandText)
   .then(() => flash('✓ Command copied'), () => flash('Could not copy the command'));
 $('#run').onclick = (event) => {
   if (running) { invoke('stop'); return; }
   if (event.detail > 1) return; // a double click must not confirm an uninstall
-  if (!confirming && [...picked.values()].some((p) => p.action === 'uninstall')) {
+  if (!confirming && (restored || [...picked.values()].some((p) => p.action === 'uninstall'))) {
     confirming = true;
     updateButtons();
   } else {
     confirming = false;
+    restored = false;
     run();
   }
 };
@@ -1801,6 +1804,8 @@ async function restoreSettings() {
     const restore = JSON.parse(saved.restore);
     for (const [key, item] of restore.picked) picked.set(key, item);
     tab = restore.tab;
+    restored = picked.size > 0;
+    if (restored) log('info', `${picked.size} ticked before the restart. Check the commands, then confirm Run.`);
   } catch {
     // A damaged note only loses the ticks.
   }
