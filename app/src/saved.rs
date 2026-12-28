@@ -1,6 +1,7 @@
 //! The Collections tab: saved app lists, a backup before reinstalling Windows, and putting
 //! things back afterwards. It only ever ticks packages; Run does the work. No Slint here.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use pkgmngr_backend::{
@@ -28,13 +29,13 @@ pub enum Group {
 }
 
 impl Group {
-    fn title(self) -> &'static str {
+    fn title(self) -> String {
         match self {
-            Group::Missing => "Not on this PC",
-            Group::Drop => "To remove",
-            Group::Here => "Installed",
-            Group::Gone => "Already removed",
-            Group::All => "Apps",
+            Group::Missing => tr("Not on this PC"),
+            Group::Drop => tr("To remove"),
+            Group::Here => tr("Installed"),
+            Group::Gone => tr("Already removed"),
+            Group::All => tr("Apps"),
         }
     }
 }
@@ -130,7 +131,8 @@ pub fn steps_of(items: &[Item]) -> Vec<Step> {
 
 /// A name no other collection has.
 pub fn unique(lists: &[Collection], wanted: &str) -> String {
-    let wanted = if wanted.trim().is_empty() { "My collection" } else { wanted.trim() };
+    let wanted = if wanted.trim().is_empty() { tr("My collection") } else { wanted.trim().to_string() };
+    let wanted = wanted.as_str();
     let taken = |name: &str| lists.iter().any(|c| c.name == name);
     if !taken(wanted) {
         return wanted.into();
@@ -203,13 +205,13 @@ impl Saves {
                 let mut chips: Vec<_> =
                     lists.iter().enumerate().map(|(i, c)| (format!("{} {}", c.name, c.items.len()), i == self.current && !self.pasting, false)).collect();
                 chips.push(("+ New".into(), self.pasting, true));
-                chips.push(("Import…".into(), false, true));
+                chips.push((tr("Import…"), false, true));
                 chips
             }
             1 => {
                 let Some(kept) = &self.kept else { return Vec::new() };
                 let count = |system: bool| kept.iter().filter(|k| (k.info.group == "system") == system).count();
-                vec![(format!("My apps {}", count(false)), !self.system, false), (format!("Windows and maker apps {}", count(true)), self.system, false)]
+                vec![(trf("My apps {}", &[&count(false)]), !self.system, false), (trf("Windows and maker apps {}", &[&count(true)]), self.system, false)]
             }
             _ => {
                 if self.opened.is_none() || self.compared.is_none() {
@@ -219,7 +221,7 @@ impl Saves {
                 FILTERS
                     .iter()
                     .enumerate()
-                    .map(|(i, name)| (format!("{name} {}", rows.iter().filter(|r| r.matches(i)).count()), i == self.filter, false))
+                    .map(|(i, name)| (format!("{} {}", tr(name), rows.iter().filter(|r| r.matches(i)).count()), i == self.filter, false))
                     .collect()
             }
         }
@@ -300,9 +302,9 @@ impl Saves {
     pub fn status(&self) -> String {
         match self.view {
             0 => self.lists.as_ref().map_or_else(String::new, |l| sheet::many(l.len(), "collection")),
-            1 => self.kept.as_ref().map_or_else(String::new, |k| format!("{} of {} picked", self.chosen().len(), sheet::many(k.len(), "app"))),
+            1 => self.kept.as_ref().map_or_else(String::new, |k| trf("{} of {} picked", &[&self.chosen().len(), &sheet::many(k.len(), "app")])),
             _ => match (&self.opened, &self.backups) {
-                (Some((_, backup)), _) => format!("{} in this backup", sheet::many(backup.apps.len(), "app")),
+                (Some((_, backup)), _) => trf("{} in this backup", &[&sheet::many(backup.apps.len(), "app")]),
                 (None, Some(saved)) => sheet::many(saved.len(), "backup"),
                 _ => String::new(),
             },
@@ -316,7 +318,7 @@ impl Saves {
                 .shown_kept()
                 .map(|k| {
                     let index = self.kept.iter().flatten().position(|o| o.app.id == k.app.id).unwrap_or(0);
-                    let sub = if k.app.source.is_empty() { "install by hand".into() } else { k.app.source.clone() };
+                    let sub = if k.app.source.is_empty() { tr("install by hand") } else { k.app.source.clone() };
                     Line { sub, tick: i32::from(!self.left_out.contains(&k.app.id)), ..line(6, index, &k.app) }
                 })
                 .collect(),
@@ -326,12 +328,12 @@ impl Saves {
 
     fn collection_lines(&self, here: Here) -> Vec<Line> {
         if self.lists.is_none() {
-            let text = if self.error.is_empty() { "Reading…" } else { "Your collections could not be read, so nothing is changed." };
+            let text = if self.error.is_empty() { tr("Reading…") } else { tr("Your collections could not be read, so nothing is changed.") };
             return vec![sheet::remark(text)];
         }
         let Some(list) = self.list() else { return Vec::new() };
         if list.items.is_empty() {
-            return vec![sheet::remark("No apps in this collection. Tick packages, then use + New to save them.")];
+            return vec![sheet::remark(tr("No apps in this collection. Tick packages, then use + New to save them."))];
         }
         let rows = self.grouped(here);
         let mut lines = Vec::new();
@@ -354,7 +356,7 @@ impl Saves {
             // What is installed gives the better name and picture.
             let found = on_this_pc(&step.app, here.rows);
             let app = found.map_or_else(|| step.app.clone(), |p| App { id: p.id.clone(), source: p.source.clone(), name: p.name.clone() });
-            let sub = if step.app.source.is_empty() { "by hand".into() } else { step.app.source.clone() };
+            let sub = if step.app.source.is_empty() { tr("by hand") } else { step.app.source.clone() };
             lines.push(Line { sub, tick: i32::from(!self.off.contains(index)), ..line(5, *index, &app) });
         }
         lines
@@ -384,20 +386,21 @@ impl Saves {
         let missing: HashSet<&str> = compared.install.iter().chain(&compared.by_hand).map(|a| a.id.as_str()).collect();
         let row = |app: &App, kind, note: &str, verb| RestoreRow { app: app.clone(), kind, note: note.into(), verb, bloat: false, hardware: false };
         let mut rows: Vec<RestoreRow> = Vec::new();
-        rows.extend(compared.install.iter().map(|a| row(a, Kind::Missing, "in backup, not on this PC", Some("Install"))));
-        rows.extend(compared.by_hand.iter().map(|a| row(a, Kind::Missing, "in backup, install by hand", None)));
+        rows.extend(compared.install.iter().map(|a| row(a, Kind::Missing, &tr("in backup, not on this PC"), Some(tr("Install")))));
+        rows.extend(compared.by_hand.iter().map(|a| row(a, Kind::Missing, &tr("in backup, install by hand"), None)));
         rows.extend(compared.extras.iter().map(|(a, info)| {
             let why = match info.needed {
-                Some("windows") => "needed by Windows",
-                Some("hardware") => "needed by hardware",
-                _ if info.bloat => "usual bloat",
-                _ => "",
+                Some("windows") => tr("needed by Windows"),
+                Some("hardware") => tr("needed by hardware"),
+                _ if info.bloat => tr("usual bloat"),
+                _ => String::new(),
             };
-            let note = if why.is_empty() { "not in backup".into() } else { format!("not in backup · {why}") };
-            let verb = (info.needed != Some("windows")).then_some("Remove");
+            let note = if why.is_empty() { tr("not in backup") } else { trf("not in backup · {}", &[&why]) };
+            let remove = tr("Remove");
+            let verb = (info.needed != Some("windows")).then_some(remove);
             RestoreRow { bloat: info.bloat, hardware: info.needed.is_some(), ..row(a, Kind::Extra, &note, verb) }
         }));
-        rows.extend(backup.apps.iter().filter(|a| !missing.contains(a.id.as_str())).map(|a| row(a, Kind::Here, "already here", None)));
+        rows.extend(backup.apps.iter().filter(|a| !missing.contains(a.id.as_str())).map(|a| row(a, Kind::Here, &tr("already here"), None)));
         rows
     }
 
@@ -408,7 +411,7 @@ impl Saves {
         }
     }
 
-    /// What "Add to terminal" on Restore would tick.
+    /// What tr("Add to terminal") on Restore would tick.
     fn restoring(&self) -> Vec<(Action, App)> {
         self.restore_rows()
             .into_iter()
@@ -421,43 +424,43 @@ impl Saves {
         let card =
             |index, text: String, sub: String, icon, act: &str| Line { kind: 7, index, text, sub, icon, act: act.into(), enabled: true, ..Line::default() };
         let Some((file, backup)) = &self.opened else {
-            let mut lines = vec![sheet::remark("After reinstalling Windows, open your backup to put your apps back and to see what came extra.")];
+            let mut lines = vec![sheet::remark(tr("After reinstalling Windows, open your backup to put your apps back and to see what came extra."))];
             match &self.backups {
-                None => lines.push(sheet::remark("Looking for backups…")),
-                Some(saved) if saved.is_empty() => lines.push(sheet::remark("No backup in PkgMngrData yet. Make one under Back up, or choose a file.")),
+                None => lines.push(sheet::remark(tr("Looking for backups…"))),
+                Some(saved) if saved.is_empty() => lines.push(sheet::remark(tr("No backup in PkgMngrData yet. Make one under Back up, or choose a file."))),
                 Some(saved) => lines.extend(saved.iter().enumerate().map(|(i, b)| {
                     let day = day_text(&b.created);
                     if self.confirm.as_ref() == Some(&b.name) {
-                        return card(i, format!("Delete the {day} backup?"), "It goes to the Recycle Bin.".into(), "trash", "confirm");
+                        return card(i, trf("Delete the {} backup?", &[&day]), tr("It goes to the Recycle Bin."), "trash", "confirm");
                     }
                     let missing = match b.missing {
                         None => String::new(),
-                        Some(0) => " · all on this PC".into(),
-                        Some(n) => format!(" · {n} missing on this PC"),
+                        Some(0) => tr(" · all on this PC"),
+                        Some(n) => trf(" · {} missing on this PC", &[&n]),
                     };
                     Line { latest: i == 0, ..card(i, day, format!("{}{missing}", sheet::many(b.apps, "app")), "restore", "backup") }
                 })),
             }
-            lines.push(card(0, "Choose a backup file…".into(), "One you saved somewhere else".into(), "file", "file"));
+            lines.push(card(0, tr("Choose a backup file…"), tr("One you saved somewhere else"), "file", "file"));
             return lines;
         };
         let head = card(0, day_text(&backup.created), format!("{} · {file}", sheet::many(backup.apps.len(), "app")), "restore", "back");
         if !here.known || self.compared.is_none() {
-            return vec![head, sheet::remark("Waiting for the list of installed apps…")];
+            return vec![head, sheet::remark(tr("Waiting for the list of installed apps…"))];
         }
         let rows = self.restore_rows();
         let mut lines = vec![head];
         lines.extend(rows.iter().enumerate().filter(|(_, r)| r.matches(self.filter)).map(|(i, r)| {
-            let act = match r.verb {
+            let act = match r.verb.as_deref() {
                 Some(verb) if self.on(r) => format!("✓ {verb}"),
                 Some(verb) => verb.into(),
-                None if r.kind == Kind::Missing => "by hand".into(),
+                None if r.kind == Kind::Missing => tr("by hand"),
                 None => "kept".into(),
             };
             Line { sub: r.note.clone(), act, act_on: r.verb.is_some() && self.on(r), enabled: r.verb.is_some(), ..line(8, i, &r.app) }
         }));
         if lines.len() == 1 {
-            lines.push(sheet::remark("Nothing here."));
+            lines.push(sheet::remark(tr("Nothing here.")));
         }
         lines
     }
@@ -471,7 +474,7 @@ impl Saves {
             }
             2 if self.opened.is_some() && self.compared.is_some() => {
                 let adds = self.restoring().iter().filter(|(a, _)| *a == Action::Install).count();
-                format!("{adds} to install · {} to remove", self.restoring().len() - adds)
+                trf("{} to install · {} to remove", &[&adds, &(self.restoring().len() - adds)])
             }
             _ => String::new(),
         }
@@ -487,12 +490,12 @@ impl Saves {
                 let chosen = self.list().is_some_and(|l| (0..l.items.len()).any(|i| !self.off.contains(&i)));
                 let mut acts = Vec::new();
                 if let Some(undo) = self.undo.as_ref().filter(|u| u.list == self.current) {
-                    acts.push(sheet::act("undo", format!("Undo removing {}", undo.step.app.name), "", false, true));
+                    acts.push(sheet::act("undo", trf("Undo removing {}", &[&undo.step.app.name]), "", false, true));
                 }
-                acts.push(sheet::act("add", "Add to terminal", "", true, chosen && here.known));
+                acts.push(sheet::act("add", tr("Add to terminal"), "", true, chosen && here.known));
                 acts.push(sheet::act("export", "", "export", false, true));
-                let delete = if self.deleting { "Confirm delete" } else { "" };
-                acts.push(Act { danger: self.deleting, ..sheet::act("delete", delete, if self.deleting { "" } else { "trash" }, false, true) });
+                let delete = if self.deleting { tr("Confirm delete") } else { String::new() };
+                acts.push(Act { danger: self.deleting, ..sheet::act("delete", &delete, if self.deleting { "" } else { "trash" }, false, true) });
                 acts
             }
             1 => {
@@ -503,9 +506,9 @@ impl Saves {
                 // A source that failed has its apps missing, which a backup must not do quietly.
                 let held = !missing.is_empty() && !self.anyway;
                 let main = if held {
-                    sheet::act("anyway", format!("Back up {count} anyway…"), "", false, count > 0)
+                    sheet::act("anyway", trf("Back up {} anyway…", &[&count]), "", false, count > 0)
                 } else {
-                    sheet::act("backup", format!("Back up {count}"), "", true, count > 0)
+                    sheet::act("backup", trf("Back up {}", &[&count]), "", true, count > 0)
                 };
                 vec![main, sheet::act("save-as", "", "saveAs", false, count > 0 && !held)]
             }
@@ -513,7 +516,7 @@ impl Saves {
                 if self.opened.is_none() || self.compared.is_none() {
                     return Vec::new();
                 }
-                let mut acts = vec![sheet::act("add", "Add to terminal", "", true, !self.restoring().is_empty())];
+                let mut acts = vec![sheet::act("add", tr("Add to terminal"), "", true, !self.restoring().is_empty())];
                 if self.compared.as_ref().is_some_and(|c| c.extras.iter().any(|(_, i)| i.bloat && i.needed != Some("windows"))) {
                     acts.push(sheet::act("bloat", "", "bloat", false, true));
                 }
@@ -572,7 +575,7 @@ impl Saves {
         Ask::Nothing
     }
 
-    /// The commands "Add to terminal" means.
+    /// The commands tr("Add to terminal") means.
     pub fn add(&self, here: Here) -> Ask {
         if self.view == 2 {
             return Ask::Tick(self.restoring(), 0);
@@ -643,9 +646,9 @@ impl Saves {
     /// The note after ticking.
     pub fn ticked(&mut self, count: usize, skipped: usize) {
         self.error.clear();
-        self.note = if count == 0 { "Nothing to do.".into() } else { format!("{count} in the terminal: check them, then press Run.") };
+        self.note = if count == 0 { tr("Nothing to do.") } else { trf("{} in the terminal: check them, then press Run.", &[&count]) };
         if skipped > 0 {
-            self.note += &format!(" {skipped} already done, skipped.");
+            self.note += &trf(" {} already done, skipped.", &[&skipped]);
         }
     }
 }
@@ -661,7 +664,7 @@ struct RestoreRow {
     app: App,
     kind: Kind,
     note: String,
-    verb: Option<&'static str>,
+    verb: Option<String>,
     bloat: bool,
     hardware: bool,
 }
@@ -683,7 +686,7 @@ pub fn day_text(created: &str) -> String {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let parts: Vec<usize> = created.split('-').filter_map(|p| p.parse().ok()).collect();
     match parts[..] {
-        [year, month @ 1..=12, day] => format!("{day} {} {year}", MONTHS[month - 1]),
+        [year, month @ 1..=12, day] => trf("{0} {1} {2}", &[&day, &tr(MONTHS[month - 1]), &year]),
         _ => created.into(),
     }
 }

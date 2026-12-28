@@ -76,13 +76,20 @@ export component SettingsPage inherits ScrollView {
                         alignment: start;
                         spacing: 10px;
                         Look {
-                            name: "Default"; on: pref.current == 0; paper: Theme.look-default; mark: Theme.look-default-ink; corner: 8px;
+                            name: @tr("Default"); on: pref.current == 0; paper: Theme.look-default; mark: Theme.look-default-ink; corner: 8px;
                             clicked => { root.chose("look", 0); }
                         }
                         Look {
-                            name: "Terminal"; on: pref.current == 1; paper: Theme.look-terminal; mark: Theme.look-terminal-ink; prompt: "~/_";
+                            name: @tr("Terminal"); on: pref.current == 1; paper: Theme.look-terminal; mark: Theme.look-terminal-ink; prompt: "~/_";
                             clicked => { root.chose("look", 1); }
                         }
+                    }
+                    // Never drawn: how wide the choices are in this language, to see
+                    // whether they fit beside the words or go under them.
+                    property <bool> stacked: root.narrow || probe.preferred-width > root.width - 290px;
+                    Rectangle {
+                        height: 0px;
+                        probe := Segments { visible: false; each: root.each; names: pref.options; current: pref.current; }
                     }
                     if pref.key != "look": HorizontalLayout {
                         padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
@@ -93,9 +100,9 @@ export component SettingsPage inherits ScrollView {
                             alignment: center;
                             spacing: 6px;
                             Words { title: pref.title; note: pref.note; }
-                            if root.narrow: Segments { names: pref.options; current: pref.current; chosen(i) => { root.chose(pref.key, i); } }
+                            if stacked: Segments { names: pref.options; current: pref.current; chosen(i) => { root.chose(pref.key, i); } }
                         }
-                        if !root.narrow: VerticalLayout {
+                        if !stacked: VerticalLayout {
                             alignment: center;
                             Segments { each: root.each; names: pref.options; current: pref.current; chosen(i) => { root.chose(pref.key, i); } }
                         }
@@ -106,7 +113,7 @@ export component SettingsPage inherits ScrollView {
         VerticalLayout {
             padding-top: 14px;
             padding-bottom: 7px;
-            Heading { text: "SOURCES"; }
+            Heading { text: @tr("SOURCES"); }
         }
         for source in root.sources: VerticalLayout {
             padding-top: source.first ? 0px : -1px;
@@ -121,7 +128,7 @@ export component SettingsPage inherits ScrollView {
                     Words { title: source.title; note: source.note; ink: source.found ? Theme.new : Theme.muted; }
                     if source.found: VerticalLayout {
                         alignment: center;
-                        Segments { each: root.each; names: ["On", "Off"]; current: source.on ? 0 : 1; chosen(i) => { root.source(source.name, i == 0); } }
+                        Segments { each: root.each; names: [@tr("On"), @tr("Off")]; current: source.on ? 0 : 1; chosen(i) => { root.source(source.name, i == 0); } }
                     }
                     if !source.found && source.setup != "": VerticalLayout {
                         alignment: center;
@@ -133,7 +140,7 @@ export component SettingsPage inherits ScrollView {
         VerticalLayout {
             padding-top: 6px;
             Text {
-                text: "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled.";
+                text: @tr("Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled.");
                 color: Theme.muted; font-size: 12px; wrap: word-wrap;
             }
         }

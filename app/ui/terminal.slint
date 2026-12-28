@@ -60,7 +60,7 @@ component Fetch inherits VerticalLayout {
             }
         }
     }
-    if root.prompting: Mono { text: "Tick packages to build a command."; color: Theme.term-muted; }
+    if root.prompting: Mono { text: @tr("Tick packages to build a command."); color: Theme.term-muted; }
     if root.prompting: HorizontalLayout {
         alignment: start;
         height: 19px;
@@ -90,7 +90,7 @@ component JobBlock inherits VerticalLayout {
         border-radius: 8px * Theme.round;
         height: head.preferred-height;
         accessible-role: button;
-        accessible-label: "Show or hide the full output of " + root.job.title;
+        accessible-label: @tr("Show or hide the full output of {}", root.job.title);
         accessible-action-default => { root.toggle(); }
         hit := TouchArea { clicked => { root.toggle(); } }
         head := HorizontalLayout {
@@ -148,7 +148,7 @@ component Leftovers inherits VerticalLayout {
             plain: true;
             text: line.mark;
             ink: Theme.term-text;
-            label: "Remove " + line.path;
+            label: @tr("Remove {}", line.path);
             enabled: !line.gone && !root.busy;
             clicked => { root.tick(line.index); }
         }
@@ -169,16 +169,16 @@ component Leftovers inherits VerticalLayout {
                 if line.notes != "": Mono { text: line.notes; color: Theme.term-muted; }
             }
         }
-        if line.kind == 1 && line.folder: VerticalLayout { alignment: center; Button { plain: true; text: "Open"; ink: Theme.term-text; clicked => { root.open(line.index); } } }
+        if line.kind == 1 && line.folder: VerticalLayout { alignment: center; Button { plain: true; text: @tr("Open"); ink: Theme.term-text; clicked => { root.open(line.index); } } }
     }
     if root.waiting: HorizontalLayout {
         alignment: start;
         spacing: 6px;
         padding-top: 4px;
         Button { primary: true; text: root.remove-label; enabled: root.can-remove; clicked => { root.remove(); } }
-        Button { text: "Keep all"; ink: Theme.term-text; line: Theme.term-edge; enabled: !root.busy; clicked => { root.keep(); } }
+        Button { text: @tr("Keep all"); ink: Theme.term-text; line: Theme.term-edge; enabled: !root.busy; clicked => { root.keep(); } }
     }
-    if root.waiting: Mono { text: "Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."; color: Theme.term-muted; }
+    if root.waiting: Mono { text: @tr("Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."); color: Theme.term-muted; }
 }
 
 // The terminal card.
@@ -258,8 +258,8 @@ export component TerminalPane inherits Rectangle {
                 HorizontalLayout {
                     padding: 3px;
                     spacing: 2px;
-                    Button { least: 34px; plain: true; icon: Icons.eraser; icon-size: 15px; ink: Theme.term-muted; label: "Clear"; enabled: root.can-clear; clicked => { root.clear(); } }
-                    Button { least: 34px; plain: true; icon: Icons.clipboard; icon-size: 15px; ink: Theme.term-muted; label: "Copy"; enabled: root.command != ""; clicked => { clip.select-all(); clip.copy(); root.copied(); } }
+                    Button { least: 34px; plain: true; icon: Icons.eraser; icon-size: 15px; ink: Theme.term-muted; label: @tr("Clear"); enabled: root.can-clear; clicked => { root.clear(); } }
+                    Button { least: 34px; plain: true; icon: Icons.clipboard; icon-size: 15px; ink: Theme.term-muted; label: @tr("Copy"); enabled: root.command != ""; clicked => { clip.select-all(); clip.copy(); root.copied(); } }
                 }
             }
             Button {
@@ -283,13 +283,13 @@ export component TerminalPane inherits Rectangle {
             ask := VerticalLayout {
                 padding: 10px;
                 spacing: 8px;
-                Text { text: "Open now: " + root.open-apps + ". An app which only hides in the tray is ended."; color: Theme.text; wrap: word-wrap; }
+                Text { text: @tr("Open now: {}. An app which only hides in the tray is ended.", root.open-apps); color: Theme.text; wrap: word-wrap; }
                 HorizontalLayout {
                     alignment: start;
                     spacing: 6px;
-                    Button { primary: true; text: "Close, update and reopen"; clicked => { root.close-and-update(); } }
-                    Button { text: "Update anyway"; clicked => { root.update-anyway(); } }
-                    Button { text: "Cancel"; clicked => { root.cancel-run(); } }
+                    Button { primary: true; text: @tr("Close, update and reopen"); clicked => { root.close-and-update(); } }
+                    Button { text: @tr("Update anyway"); clicked => { root.update-anyway(); } }
+                    Button { text: @tr("Cancel"); clicked => { root.cancel-run(); } }
                 }
             }
         }

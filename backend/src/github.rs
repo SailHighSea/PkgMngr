@@ -1,6 +1,7 @@
 //! Portable apps from GitHub releases: kept in `PkgMngrData\apps`, listed in `github.json`.
 //! Downloading, hashing and unpacking use the `curl`, `certutil` and `tar` that come with Windows.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -86,17 +87,17 @@ fn resolved(dir: &Path) -> Option<PathBuf> {
 pub fn check(data: &Path, id: &str, options: &Options) -> Result<(), String> {
     let dir = Path::new(&options.dir);
     if !file_name_ok(&options.name) {
-        return Err("The app name cannot hold \\ / : * ? \" < > |".into());
+        return Err(tr("The app name cannot hold \\ / : * ? \" < > |"));
     }
     if !options.exe.is_empty() && !(file_name_ok(&options.exe) && options.exe.to_ascii_lowercase().ends_with(".exe")) {
-        return Err("The program file name must be a plain name ending in .exe.".into());
+        return Err(tr("The program file name must be a plain name ending in .exe."));
     }
     if dir == data.join("apps").join(folder(id).ok_or("unusable id")?) {
         return Ok(());
     }
     safe_location(dir, data)?;
-    if dir.exists() && fs::read_dir(dir).map_err(|_| "That is not a folder.".to_string())?.next().is_some() {
-        return Err("Choose a new or empty folder.".into());
+    if dir.exists() && fs::read_dir(dir).map_err(|_| tr("That is not a folder.").to_string())?.next().is_some() {
+        return Err(tr("Choose a new or empty folder."));
     }
     Ok(())
 }
@@ -135,7 +136,7 @@ fn pre_list(data: &Path) -> Option<Vec<String>> {
 pub fn set_prerelease(data: &Path, id: &str, on: bool) -> Result<(), String> {
     folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
     let _held = PRE_LIST.lock().unwrap_or_else(|e| e.into_inner());
-    let mut ids = pre_list(data).ok_or(PRE_UNREADABLE)?;
+    let mut ids = pre_list(data).ok_or(tr(PRE_UNREADABLE))?;
     ids.retain(|other| !other.eq_ignore_ascii_case(id));
     if on {
         ids.push(id.into());
@@ -149,22 +150,20 @@ pub(crate) fn wants_pre(ids: &[String], id: &str) -> bool {
 }
 
 fn latest(id: &str, pre: bool) -> Result<Release, String> {
-    fetch(id, pre)?.ok_or_else(
-        || {
-            if pre {
-                format!("{id} is not on GitHub")
-            } else {
-                format!("{id} has no stable release on GitHub. It may have a pre-release.")
-            }
-        },
-    )
+    fetch(id, pre)?.ok_or_else(|| {
+        if pre {
+            trf("{} is not on GitHub", &[&id])
+        } else {
+            trf("{} has no stable release on GitHub. It may have a pre-release.", &[&id])
+        }
+    })
 }
 
 /// `None` when GitHub has no such release.
 pub(crate) fn fetch(id: &str, pre: bool) -> Result<Option<Release>, String> {
     let end = if pre { "?per_page=10" } else { "/latest" };
     let Some(body) = ask(id, end)? else { return Ok(None) };
-    (if pre { highest(all(id, &body)) } else { release(id, &body) }).map(Some).ok_or_else(|| format!("GitHub's answer for {id} could not be read"))
+    (if pre { highest(all(id, &body)) } else { release(id, &body) }).map(Some).ok_or_else(|| trf("GitHub's answer for {} could not be read", &[&id]))
 }
 
 /// The newest tags as GitHub's public pages show them, which cost nothing of the API's
@@ -199,7 +198,7 @@ pub(crate) fn ask(id: &str, end: &str) -> Result<Option<String>, String> {
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
             Err(limit_message(reset.parse().ok(), now))
         }
-        _ => Err(format!("GitHub did not answer for {id}")),
+        _ => Err(trf("GitHub did not answer for {}", &[&id])),
     }
 }
 
@@ -223,7 +222,7 @@ pub fn find(dir: &Path) -> Result<Found, String> {
         let url = format!("https://api.github.com/search/repositories?q={name}+in:name&per_page=5&sort=stars");
         let output = curl()?.args(["-f", "--max-time", "20", "--", &url]).output().map_err(|e| e.to_string())?;
         if !output.status.success() {
-            return Err("GitHub did not answer. It allows 10 searches a minute; try again shortly.".into());
+            return Err(tr("GitHub did not answer. It allows 10 searches a minute; try again shortly."));
         }
         for repo in repos(&String::from_utf8_lossy(&output.stdout)) {
             if !found.iter().any(|r| r.id == repo.id) {
@@ -233,7 +232,7 @@ pub fn find(dir: &Path) -> Result<Found, String> {
         searched.push(name);
     }
     if searched.is_empty() {
-        return Err("No program name to search for in that folder.".into());
+        return Err(tr("No program name to search for in that folder."));
     }
     // A repository named exactly like the program comes before a merely popular one.
     found.sort_by_key(|r| (!searched.iter().any(|n| r.id.rsplit('/').next().is_some_and(|repo| repo.eq_ignore_ascii_case(n))), std::cmp::Reverse(r.stars)));
@@ -257,7 +256,7 @@ fn save(data: &Path, list: &[Tracked]) -> Result<(), String> {
 /// Changes the list as it is now, not as it was when the work began.
 fn change(data: &Path, edit: impl FnOnce(&mut Vec<Tracked>) -> Result<(), String>) -> Result<(), String> {
     let _held = LIST.lock().unwrap_or_else(|e| e.into_inner());
-    let mut apps = tracked(data).ok_or("github.json cannot be read")?;
+    let mut apps = tracked(data).ok_or(tr("github.json cannot be read"))?;
     edit(&mut apps)?;
     save(data, &apps)
 }
@@ -293,7 +292,7 @@ pub(crate) fn size_of_release(id: &str, tag: &str) -> Option<u64> {
 /// What this source adds to a list, and what went wrong.
 pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
     let (mut packages, mut errors) = (Vec::new(), Vec::new());
-    let Some(apps) = tracked(data) else { return (packages, vec!["github.json cannot be read".into()]) };
+    let Some(apps) = tracked(data) else { return (packages, vec![tr("github.json cannot be read")]) };
     match query {
         // Searching is naming a repository.
         Query::Search(text) => {
@@ -307,7 +306,7 @@ pub fn list(data: &Path, query: &Query) -> (Vec<Package>, Vec<String>) {
         Query::Installed => packages.extend(apps.iter().filter(|a| !is_self(&a.id)).map(|a| package(&a.id, &a.tag, None))),
         Query::Updates => {
             // Checking stable releases only could offer an older version as an update.
-            let Some(wanted) = pre_list(data) else { return (packages, vec![PRE_UNREADABLE.into()]) };
+            let Some(wanted) = pre_list(data) else { return (packages, vec![tr(PRE_UNREADABLE)]) };
             let checked: Vec<_> = apps.iter().filter(|a| folder(&a.id).is_some() && !is_self(&a.id)).collect();
             let found = in_parallel(&checked, AT_ONCE, |app| {
                 let pre = wants_pre(&wanted, &app.id);
@@ -347,7 +346,7 @@ fn measure(dir: &Path, files: &mut usize, bytes: &mut u64) -> Result<(), String>
         let entry = entry.map_err(|e| e.to_string())?;
         let kind = entry.file_type().map_err(|e| e.to_string())?;
         if kind.is_symlink() {
-            return Err("The folder holds a link to somewhere else, so it cannot be updated safely.".into());
+            return Err(tr("The folder holds a link to somewhere else, so it cannot be updated safely."));
         }
         if kind.is_dir() {
             measure(&entry.path(), files, bytes)?;
@@ -356,7 +355,7 @@ fn measure(dir: &Path, files: &mut usize, bytes: &mut u64) -> Result<(), String>
             *bytes += entry.metadata().map_err(|e| e.to_string())?.len();
         }
         if *files > MOST_FILES || *bytes > MOST_BYTES {
-            return Err("The folder is too big to be one portable app. Choose the app's own folder.".into());
+            return Err(tr("The folder is too big to be one portable app. Choose the app's own folder."));
         }
     }
     Ok(())
@@ -365,19 +364,19 @@ fn measure(dir: &Path, files: &mut usize, bytes: &mut u64) -> Result<(), String>
 /// Whether an update may replace this folder.
 pub fn may_track(dir: &Path, data: &Path) -> Result<(), String> {
     if !dir.is_dir() {
-        return Err("Choose the folder that holds just this app.".into());
+        return Err(tr("Choose the folder that holds just this app."));
     }
     safe_location(dir, data)?;
     let has_program = fs::read_dir(dir).map_err(|e| e.to_string())?.flatten().any(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")));
     if !has_program {
-        return Err("There is no .exe in that folder.".into());
+        return Err(tr("There is no .exe in that folder."));
     }
     measure(dir, &mut 0, &mut 0)
 }
 
 /// Refuses Windows' folders and those shared by many programs.
 fn safe_location(dir: &Path, data: &Path) -> Result<(), String> {
-    let refuse = || Err("Choose a folder that holds just this app.".to_string());
+    let refuse = || Err(tr("Choose a folder that holds just this app.").to_string());
     let real = |path: &Path| path.canonicalize().ok();
     let Some(full) = resolved(dir).filter(|d| d.parent().is_some()) else { return refuse() };
     let variable = |name: &str| std::env::var_os(name).and_then(|v| real(Path::new(&v)));
@@ -495,10 +494,11 @@ fn keep_names(new: &Path, old: &Path) -> std::io::Result<Vec<String>> {
             Some(at) => {
                 let kept = yours.remove(at);
                 fs::rename(new.join(name), new.join(&kept))?;
-                notes.push(format!("{name} was saved under your name, {kept}."));
+                notes.push(trf("{} was saved under your name, {}.", &[&name, &kept]));
             }
-            None if !yours.is_empty() => notes.push(format!(
-                "Could not tell which file {name} replaces, so it was added beside yours. Shortcuts to the old file still start the old version."
+            None if !yours.is_empty() => notes.push(trf(
+                "Could not tell which file {} replaces, so it was added beside yours. Shortcuts to the old file still start the old version.",
+                &[&name],
             )),
             None => {}
         }
@@ -509,7 +509,7 @@ fn keep_names(new: &Path, old: &Path) -> std::io::Result<Vec<String>> {
 /// Puts a checked download in place and notes the new version.
 fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option<&Options>) -> Result<(PathBuf, Vec<String>), String> {
     let mut dir = app_dir(data, id)?;
-    let apps = tracked(data).ok_or("github.json cannot be read")?;
+    let apps = tracked(data).ok_or(tr("github.json cannot be read"))?;
     let before = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
     // Choices count only the first time; an app already here stays where it is.
     let new = new.filter(|_| before.is_none() && !dir.exists());
@@ -536,16 +536,16 @@ fn apply(data: &Path, id: &str, tag: &str, file: &Path, work: &Path, new: Option
         // The new copy is made beside the last one, which is only replaced once it is whole.
         let fresh = data.join("app-backups").join(format!("{name}.new"));
         if fresh.exists() {
-            fs::remove_dir_all(&fresh).map_err(|e| format!("An unfinished backup could not be removed: {e}"))?;
+            fs::remove_dir_all(&fresh).map_err(|e| trf("An unfinished backup could not be removed: {}", &[&e]))?;
         }
         if let Err(e) = overlay(&dir, &fresh) {
             let _ = fs::remove_dir_all(&fresh);
-            return Err(format!("Not backed up, so not updated: {e}"));
+            return Err(trf("Not backed up, so not updated: {}", &[&e]));
         }
         if backup.exists() {
-            fs::remove_dir_all(&backup).map_err(|e| format!("The last backup could not be replaced: {e}"))?;
+            fs::remove_dir_all(&backup).map_err(|e| trf("The last backup could not be replaced: {}", &[&e]))?;
         }
-        fs::rename(&fresh, &backup).map_err(|e| format!("The new backup could not be put in place: {e}"))?;
+        fs::rename(&fresh, &backup).map_err(|e| trf("The new backup could not be put in place: {}", &[&e]))?;
     }
     let (mut notes, files) = place(file, &dir, work, &entry.files)?;
     entry.files = files;
@@ -583,7 +583,7 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
             break status;
         }
         let done = fs::metadata(to).map_or(0, |m| m.len());
-        out(format!("Downloading {}: {} of {} MB", asset.name, done >> 20, asset.size >> 20));
+        out(trf("Downloading {}: {} of {} MB", &[&asset.name, &(done >> 20), &(asset.size >> 20)]));
         thread::sleep(Duration::from_millis(300));
     };
     if status.success() {
@@ -599,8 +599,8 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
 
 fn unfinished(said: &str) -> String {
     match said.lines().map(str::trim).rfind(|l| !l.is_empty()) {
-        Some(why) => format!("The download did not finish. {why}"),
-        None => "The download did not finish.".into(),
+        Some(why) => trf("The download did not finish. {}", &[&why]),
+        None => tr("The download did not finish."),
     }
 }
 
@@ -610,18 +610,18 @@ fn sha256(file: &Path) -> Result<String, String> {
         .lines()
         .map(|l| l.replace(' ', "").to_ascii_lowercase())
         .find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or_else(|| "The file could not be checked.".into())
+        .ok_or_else(|| tr("The file could not be checked."))
 }
 
 /// Says how far the file was checked; an error means it must not be used.
-pub(crate) fn verify(asset: &Asset, file: &Path) -> Result<&'static str, String> {
+pub(crate) fn verify(asset: &Asset, file: &Path) -> Result<String, String> {
     if fs::metadata(file).map_err(|e| e.to_string())?.len() != asset.size {
-        return Err("The download is not the size GitHub gave.".into());
+        return Err(tr("The download is not the size GitHub gave."));
     }
     match &asset.sha256 {
-        Some(expected) if sha256(file)? == *expected => Ok("SHA-256 matches"),
-        Some(_) => Err("The download does not match GitHub's SHA-256. Nothing was installed.".into()),
-        None => Ok("GitHub gave no checksum; only the size was checked"),
+        Some(expected) if sha256(file)? == *expected => Ok(tr("SHA-256 matches")),
+        Some(_) => Err(tr("The download does not match GitHub's SHA-256. Nothing was installed.")),
+        None => Ok(tr("GitHub gave no checksum; only the size was checked")),
     }
 }
 
@@ -695,13 +695,13 @@ fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec
         // tar refuses paths that leave the folder.
         let status = system32("tar.exe")?.arg("-xf").arg(file).arg("-C").arg(&new).status().map_err(io)?;
         if !status.success() {
-            return Err("The archive could not be unpacked.".into());
+            return Err(tr("The archive could not be unpacked."));
         }
     }
     // Many archives hold one folder named after the version; its content is the app.
     let entries: Vec<_> = fs::read_dir(&new).map_err(io)?.flatten().collect();
     let root = match entries.as_slice() {
-        [] => return Err("The archive is empty.".into()),
+        [] => return Err(tr("The archive is empty.")),
         [only] if only.file_type().map_err(io)?.is_dir() => only.path(),
         _ => new.clone(),
     };
@@ -716,7 +716,7 @@ fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec
     overlay(&root, &ready).map_err(io)?;
     let old = work.join("old");
     if dir.exists() {
-        fs::rename(dir, &old).map_err(|_| "Close the app, then press Run again.".to_string())?;
+        fs::rename(dir, &old).map_err(|_| tr("Close the app, then press Run again.").to_string())?;
     }
     if let Some(parent) = dir.parent() {
         fs::create_dir_all(parent).map_err(io)?;
@@ -730,7 +730,7 @@ fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec
 fn swap_in(ready: &Path, dir: &Path, old: &Path, rename: impl Fn(&Path, &Path) -> std::io::Result<()>) -> Result<(), String> {
     rename(ready, dir).map_err(|e| {
         if old.exists() && rename(old, dir).is_err() {
-            format!("{e}. The old version could not be put back. It is in {}", old.display())
+            trf("{}. The old version could not be put back. It is in {}", &[&e, &old.display()])
         } else {
             e.to_string()
         }
@@ -769,7 +769,7 @@ pub fn program(data: &Path, id: &str) -> Option<PathBuf> {
 /// installed by now, so what fails here is only reported. Returns the rename, if one was made.
 fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, notes: &mut Vec<String>) -> Option<(String, String)> {
     let Some(mut main) = main_name(dir, id) else {
-        notes.push("Could not tell which file is the program, so it was not renamed and has no shortcut.".into());
+        notes.push(tr("Could not tell which file is the program, so it was not renamed and has no shortcut."));
         return None;
     };
     let mut renamed = None;
@@ -779,7 +779,7 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
                 renamed = Some((main, options.exe.clone()));
                 main = options.exe.clone();
             }
-            Err(e) => notes.push(format!("{main} was not renamed: {e}")),
+            Err(e) => notes.push(trf("{} was not renamed: {}", &[&main, &e])),
         }
     }
     let places = [(options.start_menu, crate::shortcuts::start_menu(), "Start menu"), (options.desktop, crate::shortcuts::desktop(), "desktop")];
@@ -788,13 +788,13 @@ fn finish(dir: &Path, id: &str, options: &Options, links: &mut Vec<PathBuf>, not
             continue;
         }
         let made = place
-            .ok_or_else(|| format!("The {title} folder was not found."))
+            .ok_or_else(|| trf("The {} folder was not found.", &[&title]))
             .map(|p| p.join(format!("{}.lnk", options.name)))
             .and_then(|link| crate::shortcuts::create(&link, &dir.join(&main)).map(|()| link));
         match made {
             Ok(link) => {
                 links.push(link);
-                notes.push(format!("Added to the {title}."));
+                notes.push(trf("Added to the {}.", &[&title]));
             }
             Err(error) => notes.push(error),
         }
@@ -819,8 +819,8 @@ fn clear_old_work(beside: &Path) {
 /// The release's file, checked, in `installers\owner_repo`. Nothing is installed.
 fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<String, String> {
     let folder = pkgmngr_core::github::folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
-    let found = latest(id, wants_pre(&pre_list(data).ok_or(PRE_UNREADABLE)?, id))?;
-    let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
+    let found = latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?;
+    let asset = pick(&found.assets).ok_or(tr("This release has no portable Windows file (.zip, .7z or .exe)."))?;
     if !file_name_ok(&asset.name) {
         return Err(format!("The release's file name cannot be used: {:?}", asset.name));
     }
@@ -832,7 +832,7 @@ fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMu
     let file = dir.join(&asset.name);
     let done = checked.and_then(|checked| fs::rename(&part, &file).map(|()| checked).map_err(|e| e.to_string()));
     let _ = fs::remove_file(&part);
-    Ok(format!("Downloaded {} {} ({}).\n{}", id, found.tag, done?, file.display()))
+    Ok(trf("Downloaded {} {} ({}).\n{}", &[&id, &found.tag, &done?, &file.display()]))
 }
 
 pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
@@ -843,13 +843,13 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         return crate::selfupdate::run(data, action, stop, out);
     }
     let dir = app_dir(data, id)?;
-    let apps = tracked(data).ok_or("github.json cannot be read")?;
+    let apps = tracked(data).ok_or(tr("github.json cannot be read"))?;
     if action == Action::Uninstall {
         let entry = apps.iter().find(|a| a.id.eq_ignore_ascii_case(id)).cloned();
         // A folder the user had before is theirs to keep.
         let own = entry.as_ref().is_some_and(|a| a.dir.is_some() && !a.owned);
         // A drive that cannot be read is not the same as a folder that is gone.
-        let present = dir.try_exists().map_err(|e| format!("The folder cannot be checked, so nothing was done: {e}"))?;
+        let present = dir.try_exists().map_err(|e| trf("The folder cannot be checked, so nothing was done: {}", &[&e]))?;
         if !own && present {
             if entry.as_ref().is_some_and(|a| a.owned) {
                 safe_location(&dir, data)?;
@@ -865,15 +865,15 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
             Ok(())
         })?;
         return Ok(if own {
-            format!("No longer tracked. Your folder was left as it is:\n{}", dir.display())
+            trf("No longer tracked. Your folder was left as it is:\n{}", &[&dir.display()])
         } else if present {
-            "Moved to the Recycle Bin.".into()
+            tr("Moved to the Recycle Bin.")
         } else {
-            format!("The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}", dir.display())
+            trf("The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}", &[&dir.display()])
         });
     }
-    let found = latest(id, wants_pre(&pre_list(data).ok_or(PRE_UNREADABLE)?, id))?;
-    let asset = pick(&found.assets).ok_or("This release has no portable Windows file (.zip, .7z or .exe).")?;
+    let found = latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?;
+    let asset = pick(&found.assets).ok_or(tr("This release has no portable Windows file (.zip, .7z or .exe)."))?;
     // Choices are checked before anything is downloaded.
     let new = new.filter(|_| !apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) && !dir.exists());
     if let Some(options) = new {
@@ -908,7 +908,7 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         let _ = fs::remove_dir_all(&work);
     }
     let (checked, notes) = installed?;
-    let mut said = format!("Installed {} {} ({checked}).\n{}", id, found.tag, dir.display());
+    let mut said = trf("Installed {} {} ({}).\n{}", &[&id, &found.tag, &checked, &dir.display()]);
     for note in notes {
         said.push('\n');
         said.push_str(&note);
@@ -1073,7 +1073,7 @@ mod tests {
         fs::write(data.join("github-pre.json"), "[\"owner/a\"").unwrap();
         assert!(set_prerelease(&data, "owner/b", true).is_err());
         assert_eq!(fs::read_to_string(data.join("github-pre.json")).unwrap(), "[\"owner/a\"");
-        assert_eq!(list(&data, &Query::Updates).1, [PRE_UNREADABLE]);
+        assert_eq!(list(&data, &Query::Updates).1, [tr(PRE_UNREADABLE)]);
         fs::remove_dir_all(data).unwrap();
     }
 
@@ -1256,7 +1256,7 @@ mod tests {
         fs::write(&file, "abc").unwrap();
         let asset = |size, sha256: Option<&str>| Asset { name: "a.exe".into(), url: String::new(), size, sha256: sha256.map(String::from) };
         let right = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        assert_eq!(verify(&asset(3, Some(right)), &file), Ok("SHA-256 matches"));
+        assert_eq!(verify(&asset(3, Some(right)), &file), Ok("SHA-256 matches".to_string()));
         assert!(verify(&asset(3, Some(&"0".repeat(64))), &file).is_err());
         assert!(verify(&asset(4, None), &file).is_err());
     }

@@ -1,6 +1,7 @@
 //! The Cleanup tab: one scan for what removed apps left behind. Nothing starts ticked, and
 //! only the rows of the last scan can be removed. No Slint here.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::collections::{BTreeSet, HashMap};
 
 use pkgmngr_backend::{api::Pick, leftovers::Leftover};
@@ -51,7 +52,7 @@ impl Cleanup {
                 self.results.clear();
                 self.at = at;
             }
-            Err(error) => self.error = format!("Could not scan: {error}"),
+            Err(error) => self.error = trf("Could not scan: {}", &[&error]),
         }
     }
 
@@ -113,35 +114,28 @@ impl Cleanup {
     /// The line under the page's title.
     pub fn status(&self) -> String {
         if self.busy == Busy::Scan {
-            return "Scanning… · This can take a minute.".into();
+            return tr("Scanning… · This can take a minute.");
         }
         if self.items.is_none() {
-            return "Find what removed apps left behind".into();
+            return tr("Find what removed apps left behind");
         }
         let apps = self.waiting().map(|i| i.app.as_str()).collect::<BTreeSet<_>>().len();
         let title = match apps {
-            0 => "Nothing left behind".into(),
-            n => format!("{} left things behind", sheet::many(n, "app")),
+            0 => tr("Nothing left behind"),
+            n => trf("{} left things behind", &[&sheet::many(n, "app")]),
         };
         let size: u64 = self.waiting().filter_map(|i| i.size).sum();
         let size = if size > 0 { format!(" · {}", left::size(size)) } else { String::new() };
-        format!("{title} · Last scan {}{size}", self.at)
+        trf("{} · Last scan {}{}", &[&title, &self.at, &size])
     }
 
     pub fn lines(&self) -> Vec<Line> {
         let mut lines = Vec::new();
         if self.items.is_none() {
-            let title = if self.busy == Busy::Scan { "Scanning…" } else { "Find what removed apps left behind" };
-            let note = if self.busy == Busy::Scan { "This can take a minute." } else { "Folders, registry keys and program folders with no program in them." };
-            lines.push(Line {
-                kind: 7,
-                text: title.into(),
-                sub: note.into(),
-                icon: "cleanup",
-                act: "scan".into(),
-                enabled: self.busy == Busy::No,
-                ..Line::default()
-            });
+            let title = if self.busy == Busy::Scan { tr("Scanning…") } else { tr("Find what removed apps left behind") };
+            let note =
+                if self.busy == Busy::Scan { tr("This can take a minute.") } else { tr("Folders, registry keys and program folders with no program in them.") };
+            lines.push(Line { kind: 7, text: title, sub: note, icon: "cleanup", act: "scan".into(), enabled: self.busy == Busy::No, ..Line::default() });
         }
         if !self.error.is_empty() {
             lines.push(sheet::error(&self.error));
@@ -175,8 +169,8 @@ impl Cleanup {
                     [
                         item.size.map(left::size).unwrap_or_default(),
                         if registry { "registry".into() } else { String::new() },
-                        item.note.into(),
-                        if item.admin { "needs admin".into() } else { String::new() },
+                        item.note.as_str().into(),
+                        if item.admin { tr("needs admin") } else { String::new() },
                     ]
                     .into_iter()
                     .filter(|part| !part.is_empty())
@@ -221,7 +215,7 @@ impl Cleanup {
             return Vec::new();
         }
         let count = self.ticked.len();
-        let text = if self.busy == Busy::Remove { "Removing…".into() } else { format!("Remove {count}") };
+        let text = if self.busy == Busy::Remove { tr("Removing…") } else { trf("Remove {}", &[&count]) };
         vec![sheet::act("remove", text, "", true, count > 0 && self.busy == Busy::No && !running)]
     }
 }
@@ -231,7 +225,7 @@ mod tests {
     use super::*;
 
     fn item(app: &str, path: &str) -> Leftover {
-        Leftover { app: app.into(), kind: "folder", path: path.into(), size: Some(2048), sure: true, note: "", admin: false }
+        Leftover { app: app.into(), kind: "folder", path: path.into(), size: Some(2048), sure: true, note: String::new(), admin: false }
     }
 
     fn scanned() -> Cleanup {

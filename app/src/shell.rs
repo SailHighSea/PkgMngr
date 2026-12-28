@@ -1,6 +1,7 @@
 //! What ties the window to Windows: the tray, one copy at a time, links, start with Windows
 //! and notifications.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{rc::Rc, time::Duration};
 
 use pkgmngr_backend::{api, instance, links, tray};
@@ -73,7 +74,7 @@ fn asked(ui: &Rc<Ui>, ask: tray::Ask) {
 /// An "Add to PkgMngr" link only searches: the user still ticks and runs.
 pub fn take_link(ui: &Rc<Ui>, text: &str) {
     let Some(repo) = link::repo(text) else {
-        ui.run.borrow_mut().say("That link was not understood.".into());
+        ui.run.borrow_mut().say(tr("That link was not understood."));
         ui.terminal();
         return;
     };
@@ -169,10 +170,10 @@ pub fn apply(ui: &Rc<Ui>) {
     }
     let mut failed = Vec::new();
     if links_on {
-        failed.extend(api::set_links(true).err().map(|e| format!("Links not set up: {e}")));
+        failed.extend(api::set_links(true).err().map(|e| trf("Links not set up: {}", &[&e])));
     }
     if startup {
-        failed.extend(autostart(true).err().map(|e| format!("Start with Windows not set: {e}")));
+        failed.extend(autostart(true).err().map(|e| trf("Start with Windows not set: {}", &[&e])));
     }
     for note in failed {
         ui.run.borrow_mut().say(note);
@@ -216,6 +217,6 @@ pub fn notify(ui: &Rc<Ui>) {
             state.offered(Page::Updates).into_iter().map(|p| (p.source == "github" && is_self(&p.id), p.available.clone())).partition(|(mine, _)| *mine)
         };
         let mine = mine.first().and_then(|(_, version)| version.as_deref());
-        tray::notify("Updates available", &own::notice(mine, others.len()));
+        tray::notify(&tr("Updates available"), &own::notice(mine, others.len()));
     }
 }

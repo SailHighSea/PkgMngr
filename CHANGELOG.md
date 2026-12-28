@@ -1,12 +1,20 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- Some Chinese characters in package names showed as blanks.
+- A category lists its well-known apps first again, with "Show more from winget" for the rest.
+- The box shown over a package row no longer runs off the window.
+- Search filters and the Stable or Pre-release switch wrap onto a second line instead of being cut off.
+- History filters, the buttons under Collections, Settings choices and About tiles wrap or move below instead of being cut off.
+
 ### Changed
 - A "What's new" box comes up once after an update, with a link to all release notes. A first ever start does not show it.
 - About shows each source, and "Rust + Slint", as its own pill with a coloured dot.
 - The window is drawn with Slint instead of a web view. WebView2 is no longer needed, and PkgMngr starts faster and uses much less memory. Settings, History, collections and backups stay. The dashed row lines and the focus ring on rows are gone. Pages rise into place and switches glide as before; a pressed button dims where it used to shrink.
 
 ### Added
+- German, Spanish, French, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese. PkgMngr follows the language Windows is shown in, English otherwise. The translations were written by an AI and have not been checked by native speakers.
 - Settings has "Row height": Compact, Normal or Comfortable rows.
 - History notes an app removed outside PkgMngr when the Installed list is next read.
 - Find leftovers on a Removed entry in History.

@@ -30,6 +30,14 @@ export component Tip inherits Rectangle {
     height: words.preferred-height + 10px;
 }
 
+// The row under the pointer, for the box the window draws over everything.
+export global Hover {
+    in-out property <string> text;
+    in-out property <length> middle;
+    in-out property <length> top;
+    in-out property <length> bottom;
+}
+
 // Every button: words, a picture, or both.
 export component Button inherits Rectangle {
     in property <string> text;

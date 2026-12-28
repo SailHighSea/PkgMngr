@@ -1,0 +1,1877 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A light package manager for Windows"
+msgstr "轻量的 Windows 软件包管理器"
+
+msgid "Portable"
+msgstr "便携版"
+
+msgid "See every command"
+msgstr "每条命令一目了然"
+
+msgid "Nothing runs until you press Run"
+msgstr "按下“运行”之前不会执行任何操作"
+
+msgid "Clean uninstall"
+msgstr "彻底卸载"
+
+msgid "Cleanup finds old leftovers too"
+msgstr "清理功能还能找出旧的残留"
+
+msgid "Back up"
+msgstr "备份"
+
+msgid "Restore after reinstalling Windows"
+msgstr "重装 Windows 后恢复"
+
+msgid "App data folder"
+msgstr "应用数据文件夹"
+
+msgid "Open the folder"
+msgstr "打开文件夹"
+
+msgid "Copy the folder path"
+msgstr "复制文件夹路径"
+
+msgid "Path copied"
+msgstr "路径已复制"
+
+msgid "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."
+msgstr "历史记录列出最近 500 次通过 PkgMngr 执行的安装、更新和卸载，保存在应用数据文件夹中。"
+
+msgid "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."
+msgstr "快捷键：Ctrl+F 查找，F5 刷新，Ctrl+Enter 运行。"
+
+msgid "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."
+msgstr "盾牌表示为所有用户安装的应用，修改它们通常需要管理员权限。“运行”即表示接受软件包和来源的协议，如每条命令所示。"
+
+msgid "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."
+msgstr "徽标设为“下载”时，本机上没有图片的应用会从开发者网站获取徽标，因此开发者可以知道本机列出过其应用。"
+
+msgid "Confirm clear"
+msgstr "确认清除"
+
+msgid "Clear history"
+msgstr "清除历史记录"
+
+msgid "Succeeded"
+msgstr "成功"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Open folder"
+msgstr "打开文件夹"
+
+msgid "Find leftovers"
+msgstr "查找残留"
+
+msgid "Stop ignoring"
+msgstr "取消忽略"
+
+msgid "Stop ignoring updates of {}"
+msgstr "取消忽略 {} 的更新"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Download the installer of {}"
+msgstr "下载 {} 的安装程序"
+
+msgid "Folder of {}"
+msgstr "{} 的文件夹"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Uninstall {}"
+msgstr "卸载 {}"
+
+msgid "Minimise"
+msgstr "最小化"
+
+msgid "Maximise or restore"
+msgstr "最大化或还原"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Restart as admin"
+msgstr "以管理员身份重启"
+
+msgid "Search (Enter)"
+msgstr "搜索 (Enter)"
+
+msgid "Refresh (F5)"
+msgstr "刷新 (F5)"
+
+msgid "Scan again"
+msgstr "重新扫描"
+
+msgid "Package name or GitHub owner/repo, then Enter"
+msgstr "输入软件包名称或 GitHub owner/repo，然后按 Enter"
+
+msgid "Filter packages"
+msgstr "筛选软件包"
+
+msgid "Search packages"
+msgstr "搜索软件包"
+
+msgid "Searches GitHub for the program's name"
+msgstr "在 GitHub 上搜索程序名称"
+
+msgid "Stable"
+msgstr "稳定版"
+
+msgid "Pre-release"
+msgstr "预发布版"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Unselect all"
+msgstr "取消全选"
+
+msgid "A web link opened {}"
+msgstr "网页链接打开了 {}"
+
+msgid "Anyone can publish an app. Check the owner before you install."
+msgstr "任何人都可以发布应用。安装前请核对所有者。"
+
+msgid "Copy GitHub address"
+msgstr "复制 GitHub 地址"
+
+msgid "Use this"
+msgstr "使用此项"
+
+msgid "Commands copied"
+msgstr "命令已复制"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Checking"
+msgstr "检查中"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Administrator"
+msgstr "管理员"
+
+msgid "Standard user"
+msgstr "标准用户"
+
+msgid "Keep PkgMngr in the tray?"
+msgstr "将 PkgMngr 保留在托盘中？"
+
+msgid "In the tray it goes on checking for updates. You can change this in Settings."
+msgstr "在托盘中会继续检查更新。可在设置中更改。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Keep in tray"
+msgstr "保留在托盘"
+
+msgid "New collection, then Enter"
+msgstr "输入新合集名称，然后按 Enter"
+
+msgid "New collection name"
+msgstr "新合集名称"
+
+msgid "What's new"
+msgstr "新增功能"
+
+msgid "Web view"
+msgstr "网页版"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Measured on one PC."
+msgstr "在一台电脑上测得。"
+
+msgid "All release notes"
+msgstr "全部发行说明"
+
+msgid "Got it"
+msgstr "知道了"
+
+msgid "Yes, use my folder"
+msgstr "是，使用我的文件夹"
+
+msgid "Update it where it is. Settings and data stay."
+msgstr "在原位置更新，设置和数据保留。"
+
+msgid "No, install a new copy"
+msgstr "否，安装新副本"
+
+msgid "Downloads the app from its release."
+msgstr "从发行版下载应用。"
+
+msgid "Install to"
+msgstr "安装到"
+
+msgid "Browse…"
+msgstr "浏览…"
+
+msgid "App name"
+msgstr "应用名称"
+
+msgid "Program file name"
+msgstr "程序文件名"
+
+msgid "Updates keep this name, so shortcuts keep working."
+msgstr "更新后保留此名称，快捷方式继续有效。"
+
+msgid "Add to Start menu"
+msgstr "添加到开始菜单"
+
+msgid "Add a desktop shortcut"
+msgstr "添加桌面快捷方式"
+
+msgid "Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."
+msgstr "Windows 不允许应用自行固定到任务栏。请在开始菜单中右键单击应用，选择“固定到任务栏”。"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Terminal"
+msgstr "终端"
+
+msgid "SOURCES"
+msgstr "来源"
+
+msgid "On"
+msgstr "开"
+
+msgid "Off"
+msgstr "关"
+
+msgid "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled."
+msgstr "关闭后，该来源不再出现在搜索、已安装、更新和角标中。不会卸载任何内容。"
+
+msgid "Open {}"
+msgstr "打开 {}"
+
+msgid "Remove {} from this collection"
+msgstr "从此合集中移除 {}"
+
+msgid "Latest"
+msgstr "最新"
+
+msgid "Scan"
+msgstr "扫描"
+
+msgid "All backups"
+msgstr "全部备份"
+
+msgid "Open this backup"
+msgstr "打开此备份"
+
+msgid "Show the file"
+msgstr "显示文件"
+
+msgid "Delete this backup"
+msgstr "删除此备份"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Name, e.g. Fresh Windows install"
+msgstr "名称，例如：全新安装 Windows"
+
+msgid "Collection name"
+msgstr "合集名称"
+
+msgid "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+msgstr "粘贴命令，例如：\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+
+msgid "Commands"
+msgstr "命令"
+
+msgid "Export to a file"
+msgstr "导出到文件"
+
+msgid "Delete this collection"
+msgstr "删除此合集"
+
+msgid "Save to another folder"
+msgstr "保存到其他文件夹"
+
+msgid "Choose a backup file"
+msgstr "选择备份文件"
+
+msgid "Tick the usual bloat"
+msgstr "勾选常见的预装软件"
+
+msgid "Tick packages to build a command."
+msgstr "勾选软件包以生成命令。"
+
+msgid "Show or hide the full output of {}"
+msgstr "显示或隐藏 {} 的完整输出"
+
+msgid "Remove {}"
+msgstr "移除 {}"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Keep all"
+msgstr "全部保留"
+
+msgid "Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."
+msgstr "文件夹移入回收站。注册表项会先保存到 .reg 文件。"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Open now: {}. An app which only hides in the tray is ended."
+msgstr "当前已打开：{}。仅隐藏在托盘中的应用会被结束。"
+
+msgid "Close, update and reopen"
+msgstr "关闭、更新并重新打开"
+
+msgid "Update anyway"
+msgstr "仍然更新"
+
+msgid "Your folder · {}"
+msgstr "你的文件夹 · {}"
+
+msgid "Installed by PkgMngr · {}"
+msgstr "由 PkgMngr 安装 · {}"
+
+msgid "Replaces files in {} · backup first"
+msgstr "替换 {} 中的文件 · 先备份"
+
+msgid "In terminal ×"
+msgstr "已在终端 ×"
+
+msgid "Get"
+msgstr "获取"
+
+msgid "winget shortened this id, so it cannot be selected"
+msgstr "winget 截断了此 ID，无法选择"
+
+msgid "all updates"
+msgstr "所有更新"
+
+msgid "skips {}"
+msgstr "跳过 {}"
+
+msgid "GitHub has nothing named {}"
+msgstr "GitHub 上没有名为 {} 的项目"
+
+msgid "Which one is in {}? Check before choosing."
+msgstr "{} 中的是哪一个？选择前请核对。"
+
+msgid "Asking winget…"
+msgstr "正在查询 winget…"
+
+msgid "Show more from winget"
+msgstr "从 winget 显示更多"
+
+msgid "Do you already have {}?"
+msgstr "你已经有 {} 了吗？"
+
+msgid "Choose folder…"
+msgstr "选择文件夹…"
+
+msgid "Install a new copy"
+msgstr "安装新副本"
+
+msgid "✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update"
+msgstr "✓ 已找到 {}\n✓ 文件夹中有 {}\n✓ 每次更新前都会备份"
+
+msgid "Use this folder"
+msgstr "使用此文件夹"
+
+msgid "Add this app"
+msgstr "添加此应用"
+
+msgid "Is this the right folder?"
+msgstr "是这个文件夹吗？"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "PkgMngr's own copy is no longer tracked. Its files are still in {}."
+msgstr "不再跟踪 PkgMngr 自己安装的副本。其文件仍在 {} 中。"
+
+msgid "{} is added"
+msgstr "已添加 {}"
+
+msgid "Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup."
+msgstr "文件夹尚未更改。“立即更新”会在备份后替换为最新版本。"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Update now"
+msgstr "立即更新"
+
+msgid "Install {}"
+msgstr "安装 {}"
+
+msgid "Add to terminal"
+msgstr "添加到终端"
+
+msgid "pre-releases too"
+msgstr "包括预发布版"
+
+msgid "stable releases only"
+msgstr "仅稳定版"
+
+msgid " Its files are still in {}."
+msgstr "文件仍在 {} 中。"
+
+msgid "{} is no longer tracked.{}"
+msgstr "已停止跟踪 {}。{}"
+
+msgid "Could not scan: {}"
+msgstr "无法扫描：{}"
+
+msgid "Scanning… · This can take a minute."
+msgstr "正在扫描… · 可能需要一分钟。"
+
+msgid "Find what removed apps left behind"
+msgstr "查找已卸载应用的残留"
+
+msgid "Nothing left behind"
+msgstr "没有残留"
+
+msgid "{} left things behind"
+msgstr "{} 个应用留有残留"
+
+msgid "{} · Last scan {}{}"
+msgstr "{} · 上次扫描 {}{}"
+
+msgid "Scanning…"
+msgstr "正在扫描…"
+
+msgid "This can take a minute."
+msgstr "可能需要一分钟。"
+
+msgid "Folders, registry keys and program folders with no program in them."
+msgstr "文件夹、注册表项以及没有程序的程序文件夹。"
+
+msgid "needs admin"
+msgstr "需要管理员"
+
+msgid "Removing…"
+msgstr "正在移除…"
+
+msgid "Copy path"
+msgstr "复制路径"
+
+msgid "Copy commands"
+msgstr "复制命令"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Collections could not be read, so nothing was added"
+msgstr "无法读取合集，未添加任何内容"
+
+msgid "Already in this collection"
+msgstr "已在此合集中"
+
+msgid "✓ Added to {}"
+msgstr "✓ 已添加到 {}"
+
+msgid "Not added"
+msgstr "未添加"
+
+msgid "Opening in the browser…"
+msgstr "正在浏览器中打开…"
+
+msgid " {} to {}"
+msgstr " {} → {}"
+
+msgid "{} failed: {}"
+msgstr "{}失败：{}"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Yesterday"
+msgstr "昨天"
+
+msgid "just now"
+msgstr "刚刚"
+
+msgid "{} min ago"
+msgstr "{} 分钟前"
+
+msgid "{} h ago"
+msgstr "{} 小时前"
+
+msgid "No leftovers found."
+msgstr "未发现残留。"
+
+msgid "Leftovers found: {}"
+msgstr "发现残留：{}"
+
+msgid "Nothing found."
+msgstr "未找到任何内容。"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "1 package"
+msgstr "1 个软件包"
+
+msgid "{} packages"
+msgstr "{} 个软件包"
+
+msgid ", checking…"
+msgstr "，正在检查…"
+
+msgid "Nothing to show."
+msgstr "没有可显示的内容。"
+
+msgid "Changes are saved at once."
+msgstr "更改会立即保存。"
+
+msgid "What PkgMngr has run, and apps it saw removed"
+msgstr "PkgMngr 执行过的操作以及发现被移除的应用"
+
+msgid "Version {}"
+msgstr "版本 {}"
+
+msgid "Type a name and press Enter, or pick a category."
+msgstr "输入名称后按 Enter，或选择一个类别。"
+
+msgid "{} ignored"
+msgstr "已忽略 {} 个"
+
+msgid "{} installed"
+msgstr "已安装 {} 个"
+
+msgid "{} to update"
+msgstr "可更新 {} 个"
+
+msgid "Settings not saved: {}"
+msgstr "设置未保存：{}"
+
+msgid "{} ticked before the restart. Check the commands, then confirm Run."
+msgstr "重启前已勾选 {} 个。请检查命令，然后确认运行。"
+
+msgid "Get…"
+msgstr "获取…"
+
+msgid "Select to install"
+msgstr "选择安装"
+
+msgid "Do not install"
+msgstr "不安装"
+
+msgid "Select to update"
+msgstr "选择更新"
+
+msgid "Do not update"
+msgstr "不更新"
+
+msgid "Uninstall"
+msgstr "卸载"
+
+msgid "Cancel uninstall"
+msgstr "取消卸载"
+
+msgid "Skip version {}"
+msgstr "跳过版本 {}"
+
+msgid "The next release is offered again"
+msgstr "下一个版本仍会提示"
+
+msgid "Ignore all updates"
+msgstr "忽略所有更新"
+
+msgid "Until you stop ignoring it"
+msgstr "直到取消忽略"
+
+msgid "No package manager can install this app"
+msgstr "没有软件包管理器能安装此应用"
+
+msgid "Add to collection ›"
+msgstr "添加到合集 ›"
+
+msgid "Use stable releases only"
+msgstr "仅使用稳定版"
+
+msgid "Include pre-releases"
+msgstr "包括预发布版"
+
+msgid "What’s new"
+msgstr "更新内容"
+
+msgid "Open website"
+msgstr "打开网站"
+
+msgid "Copy \"Add to PkgMngr\" badge"
+msgstr "复制“添加到 PkgMngr”徽章"
+
+msgid "Copy name"
+msgstr "复制名称"
+
+msgid "Copy ID"
+msgstr "复制 ID"
+
+msgid "Change folder…"
+msgstr "更改文件夹…"
+
+msgid "Stop tracking"
+msgstr "停止跟踪"
+
+msgid "The files stay where they are"
+msgstr "文件保留在原处"
+
+msgid "The version is marked \"{}\""
+msgstr "该版本标记为“{}”"
+
+msgid "Takes pre-releases too"
+msgstr "同时接收预发布版"
+
+msgid "Takes stable releases only"
+msgstr "仅接收稳定版"
+
+msgid "PkgMngr is up to date"
+msgstr "PkgMngr 已是最新"
+
+msgid "Update available: {}"
+msgstr "有可用更新：{}"
+
+msgid "Updated to {}"
+msgstr "已更新到 {}"
+
+msgid "Restart to use it"
+msgstr "重启后生效"
+
+msgid "Could not check for updates"
+msgstr "无法检查更新"
+
+msgid "Checking for updates…"
+msgstr "正在检查更新…"
+
+msgid "Press Run to update"
+msgstr "按“运行”进行更新"
+
+msgid "Update PkgMngr"
+msgstr "更新 PkgMngr"
+
+msgid "Restart PkgMngr"
+msgstr "重启 PkgMngr"
+
+msgid "Check again"
+msgstr "重新检查"
+
+msgid "1 package update"
+msgstr "1 个软件包更新"
+
+msgid "{} package updates"
+msgstr "{} 个软件包更新"
+
+msgid "{}. Click to see them."
+msgstr "{}。点击查看。"
+
+msgid " and "
+msgstr "和"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Not installed"
+msgstr "未安装"
+
+msgid "Not installed · {}"
+msgstr "未安装 · {}"
+
+msgid "Press Run"
+msgstr "按“运行”"
+
+msgid "Reading…"
+msgstr "正在读取…"
+
+msgid "Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way."
+msgstr "暂无记录。通过“运行”安装、更新或卸载的内容，以及以其他方式移除的应用会显示在此。"
+
+msgid "Nothing of this kind."
+msgstr "没有此类记录。"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Backups"
+msgstr "备份"
+
+msgid "app backup"
+msgstr "应用备份"
+
+msgid "registry file"
+msgstr "注册表文件"
+
+msgid "Logos"
+msgstr "徽标"
+
+msgid "Leftovers could not be searched: {}"
+msgstr "无法查找残留：{}"
+
+msgid "Start with Windows not set: {}"
+msgstr "未能设置开机启动：{}"
+
+msgid "Links not set up: {}"
+msgstr "未能设置链接：{}"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "It did not finish."
+msgstr "未完成。"
+
+msgid "Restart Windows to finish"
+msgstr "重启 Windows 以完成"
+
+msgid "Restart the app to finish the update. It stays in Updates until then."
+msgstr "重启应用以完成更新。在此之前它仍会列在“更新”中。"
+
+msgid "Retry for everyone"
+msgstr "为所有用户重试"
+
+msgid "Sample: nothing is run."
+msgstr "示例：不会执行任何操作。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Confirm uninstall ({})"
+msgstr "确认卸载 ({})"
+
+msgid "Confirm run ({})"
+msgstr "确认运行 ({})"
+
+msgid "Run"
+msgstr "运行"
+
+msgid "Not on this PC"
+msgstr "本机没有"
+
+msgid "To remove"
+msgstr "待移除"
+
+msgid "Already removed"
+msgstr "已移除"
+
+msgid "Apps"
+msgstr "应用"
+
+msgid "My collection"
+msgstr "我的合集"
+
+msgid "Import…"
+msgstr "导入…"
+
+msgid "My apps {}"
+msgstr "我的应用 {}"
+
+msgid "Windows and maker apps {}"
+msgstr "Windows 和厂商应用 {}"
+
+msgid "{} of {} picked"
+msgstr "已选 {} / {}"
+
+msgid "{} in this backup"
+msgstr "此备份中有 {} 个"
+
+msgid "install by hand"
+msgstr "手动安装"
+
+msgid "Your collections could not be read, so nothing is changed."
+msgstr "无法读取你的合集，因此不做任何更改。"
+
+msgid "No apps in this collection. Tick packages, then use + New to save them."
+msgstr "此合集中没有应用。勾选软件包后用“+ 新建”保存。"
+
+msgid "by hand"
+msgstr "手动"
+
+msgid "in backup, not on this PC"
+msgstr "备份中有，本机没有"
+
+msgid "in backup, install by hand"
+msgstr "备份中有，需手动安装"
+
+msgid "needed by Windows"
+msgstr "Windows 需要"
+
+msgid "needed by hardware"
+msgstr "硬件需要"
+
+msgid "usual bloat"
+msgstr "常见预装软件"
+
+msgid "not in backup"
+msgstr "备份中没有"
+
+msgid "not in backup · {}"
+msgstr "备份中没有 · {}"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "already here"
+msgstr "已存在"
+
+msgid "After reinstalling Windows, open your backup to put your apps back and to see what came extra."
+msgstr "重装 Windows 后打开备份，即可装回应用并查看多出了什么。"
+
+msgid "Looking for backups…"
+msgstr "正在查找备份…"
+
+msgid "No backup in PkgMngrData yet. Make one under Back up, or choose a file."
+msgstr "PkgMngrData 中还没有备份。请在“备份”下创建，或选择一个文件。"
+
+msgid "Delete the {} backup?"
+msgstr "删除 {} 的备份？"
+
+msgid "It goes to the Recycle Bin."
+msgstr "将移入回收站。"
+
+msgid " · all on this PC"
+msgstr " · 本机均已有"
+
+msgid " · {} missing on this PC"
+msgstr " · 本机缺少 {} 个"
+
+msgid "Choose a backup file…"
+msgstr "选择备份文件…"
+
+msgid "One you saved somewhere else"
+msgstr "保存在其他位置的备份"
+
+msgid "Waiting for the list of installed apps…"
+msgstr "正在等待已安装应用列表…"
+
+msgid "Nothing here."
+msgstr "这里没有内容。"
+
+msgid "{} to install · {} to remove"
+msgstr "待安装 {} 个 · 待移除 {} 个"
+
+msgid "Undo removing {}"
+msgstr "撤销移除 {}"
+
+msgid "Confirm delete"
+msgstr "确认删除"
+
+msgid "Back up {} anyway…"
+msgstr "仍然备份 {} 个…"
+
+msgid "Back up {}"
+msgstr "备份 {} 个"
+
+msgid "Nothing to do."
+msgstr "无需任何操作。"
+
+msgid "{} in the terminal: check them, then press Run."
+msgstr "终端中有 {} 项：检查后按“运行”。"
+
+msgid " {} already done, skipped."
+msgstr "{} 项已完成，已跳过。"
+
+msgid "at least"
+msgstr "至少"
+
+msgid "about"
+msgstr "约"
+
+msgid "‹ Categories"
+msgstr "‹ 类别"
+
+msgid "All sources"
+msgstr "所有来源"
+
+msgid "Ignored {}"
+msgstr "已忽略 {}"
+
+msgid "Find leftovers of “{}”"
+msgstr "查找“{}”的残留"
+
+msgid "Get {}…"
+msgstr "获取 {}…"
+
+msgid "Searching GitHub…"
+msgstr "正在搜索 GitHub…"
+
+msgid "Find the repo for a folder…"
+msgstr "查找文件夹对应的仓库…"
+
+msgid "↑ 1 update"
+msgstr "↑ 1 个更新"
+
+msgid "↑ {} updates"
+msgstr "↑ {} 个更新"
+
+msgid "Packages"
+msgstr "软件包"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "available"
+msgstr "个可用"
+
+msgid "Admin"
+msgstr "管理员"
+
+msgid "Disk {}"
+msgstr "磁盘 {}"
+
+msgid "{} GB free"
+msgstr "剩余 {} GB"
+
+msgid "ready: restart"
+msgstr "就绪：请重启"
+
+msgid "Checked"
+msgstr "检查于"
+
+msgid "↓ total"
+msgstr "↓ 总计"
+
+msgid "↑ total"
+msgstr "↑ 总计"
+
+msgid "yes"
+msgstr "是"
+
+msgid "no"
+msgstr "否"
+
+msgid "Save pasted commands"
+msgstr "保存粘贴的命令"
+
+msgid "Save the {} ticked"
+msgstr "保存勾选的 {} 项"
+
+msgid "Wait for the commands to finish."
+msgstr "请等待命令完成。"
+
+msgid "That collection is gone."
+msgstr "该合集已不存在。"
+
+msgid "Saved {} apps to {}"
+msgstr "已将 {} 个应用保存到 {}"
+
+msgid "Saved to {}"
+msgstr "已保存到 {}"
+
+msgid "No install or uninstall commands found in that text."
+msgstr "该文本中没有安装或卸载命令。"
+
+msgid "That link was not understood."
+msgstr "无法识别该链接。"
+
+msgid "Updates available"
+msgstr "有可用更新"
+
+msgid "There is no data folder."
+msgstr "没有数据文件夹。"
+
+msgid "Skipped: stopped."
+msgstr "已跳过：已停止。"
+
+msgid "Waiting for {} to close…"
+msgstr "正在等待 {} 关闭…"
+
+msgid "Scoop's installer refuses to run as administrator. Start PkgMngr normally."
+msgstr "Scoop 安装程序拒绝以管理员身份运行。请正常启动 PkgMngr。"
+
+msgid "{} is not installed."
+msgstr "未安装 {}。"
+
+msgid "Scoop is installed."
+msgstr "Scoop 已安装。"
+
+msgid "Succeeded."
+msgstr "成功。"
+
+msgid "Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself."
+msgstr "已停止 {}。已交给 Windows 的安装（MSI 或应用商店）或以管理员身份运行的安装会自行继续。"
+
+msgid "Could not start {}: {}"
+msgstr "无法启动 {}：{}"
+
+msgid "winget was not found."
+msgstr "找不到 winget。"
+
+msgid "winget lists no website for this app."
+msgstr "winget 未提供此应用的网站。"
+
+msgid "There is no page for this package."
+msgstr "此软件包没有页面。"
+
+msgid "No release notes listed, so the website was opened"
+msgstr "没有发行说明，已打开网站"
+
+msgid "Commands are already running."
+msgstr "命令正在运行中。"
+
+msgid "The list has changed, so nothing was removed. Search again."
+msgstr "列表已变化，未移除任何内容。请重新搜索。"
+
+msgid "Wait for the commands to finish, or stop them first."
+msgstr "请等待命令完成，或先停止它们。"
+
+msgid "Not restarted: {}"
+msgstr "未重启：{}"
+
+msgid "{} cannot be read"
+msgstr "无法读取 {}"
+
+msgid "{} is not a PkgMngr backup"
+msgstr "{} 不是 PkgMngr 备份"
+
+msgid "{} is not a collection"
+msgstr "{} 不是合集"
+
+msgid "GitHub apps could not be listed."
+msgstr "无法列出 GitHub 应用。"
+
+msgid "It is not installed."
+msgstr "尚未安装。"
+
+msgid "{} not saved: {}"
+msgstr "{} 未保存：{}"
+
+msgid "The app name cannot hold \\ / : * ? \" < > |"
+msgstr "应用名称不能包含 \\ / : * ? \" < > |"
+
+msgid "The program file name must be a plain name ending in .exe."
+msgstr "程序文件名必须是以 .exe 结尾的普通名称。"
+
+msgid "That is not a folder."
+msgstr "这不是文件夹。"
+
+msgid "Choose a new or empty folder."
+msgstr "请选择新的或空的文件夹。"
+
+msgid "{} is not on GitHub"
+msgstr "GitHub 上没有 {}"
+
+msgid "{} has no stable release on GitHub. It may have a pre-release."
+msgstr "{} 在 GitHub 上没有稳定版，可能有预发布版。"
+
+msgid "GitHub's answer for {} could not be read"
+msgstr "无法读取 GitHub 对 {} 的响应"
+
+msgid "GitHub did not answer for {}"
+msgstr "GitHub 未就 {} 作出响应"
+
+msgid "GitHub did not answer. It allows 10 searches a minute; try again shortly."
+msgstr "GitHub 未响应。它每分钟允许 10 次搜索，请稍后再试。"
+
+msgid "No program name to search for in that folder."
+msgstr "该文件夹中没有可搜索的程序名称。"
+
+msgid "github.json cannot be read"
+msgstr "无法读取 github.json"
+
+msgid "The folder holds a link to somewhere else, so it cannot be updated safely."
+msgstr "该文件夹包含指向别处的链接，无法安全更新。"
+
+msgid "The folder is too big to be one portable app. Choose the app's own folder."
+msgstr "该文件夹过大，不像单个便携应用。请选择应用自己的文件夹。"
+
+msgid "Choose the folder that holds just this app."
+msgstr "请选择仅包含此应用的文件夹。"
+
+msgid "There is no .exe in that folder."
+msgstr "该文件夹中没有 .exe 文件。"
+
+msgid "Choose a folder that holds just this app."
+msgstr "请选择只包含此应用的文件夹。"
+
+msgid "{} was saved under your name, {}."
+msgstr "{} 已按你的命名 {} 保存。"
+
+msgid "Could not tell which file {} replaces, so it was added beside yours. Shortcuts to the old file still start the old version."
+msgstr "无法确定 {} 应替换哪个文件，已放在旁边。指向旧文件的快捷方式仍会启动旧版本。"
+
+msgid "An unfinished backup could not be removed: {}"
+msgstr "无法删除未完成的备份：{}"
+
+msgid "Not backed up, so not updated: {}"
+msgstr "未能备份，因此未更新：{}"
+
+msgid "The last backup could not be replaced: {}"
+msgstr "无法替换上次备份：{}"
+
+msgid "The new backup could not be put in place: {}"
+msgstr "无法放置新备份：{}"
+
+msgid "Downloading {}: {} of {} MB"
+msgstr "正在下载 {}：{} / {} MB"
+
+msgid "The download did not finish. {}"
+msgstr "下载未完成。{}"
+
+msgid "The download did not finish."
+msgstr "下载未完成。"
+
+msgid "The file could not be checked."
+msgstr "无法校验文件。"
+
+msgid "The download is not the size GitHub gave."
+msgstr "下载大小与 GitHub 给出的不一致。"
+
+msgid "SHA-256 matches"
+msgstr "SHA-256 一致"
+
+msgid "The download does not match GitHub's SHA-256. Nothing was installed."
+msgstr "下载与 GitHub 的 SHA-256 不符，未安装任何内容。"
+
+msgid "GitHub gave no checksum; only the size was checked"
+msgstr "GitHub 未提供校验和，仅检查了大小"
+
+msgid "The archive could not be unpacked."
+msgstr "无法解压压缩包。"
+
+msgid "The archive is empty."
+msgstr "压缩包是空的。"
+
+msgid "Close the app, then press Run again."
+msgstr "请关闭应用，然后再次按“运行”。"
+
+msgid "{}. The old version could not be put back. It is in {}"
+msgstr "{}。无法还原旧版本，它位于 {}"
+
+msgid "Could not tell which file is the program, so it was not renamed and has no shortcut."
+msgstr "无法确定哪个文件是程序，因此未重命名，也没有快捷方式。"
+
+msgid "{} was not renamed: {}"
+msgstr "{} 未重命名：{}"
+
+msgid "The {} folder was not found."
+msgstr "找不到 {} 文件夹。"
+
+msgid "Added to the {}."
+msgstr "已添加到{}。"
+
+msgid "This release has no portable Windows file (.zip, .7z or .exe)."
+msgstr "此版本没有 Windows 便携文件（.zip、.7z 或 .exe）。"
+
+msgid "Downloaded {} {} ({}).\n{}"
+msgstr "已下载 {} {}（{}）。\n{}"
+
+msgid "The folder cannot be checked, so nothing was done: {}"
+msgstr "无法检查该文件夹，未执行任何操作：{}"
+
+msgid "No longer tracked. Your folder was left as it is:\n{}"
+msgstr "已停止跟踪。你的文件夹保持原样：\n{}"
+
+msgid "Moved to the Recycle Bin."
+msgstr "已移入回收站。"
+
+msgid "The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}"
+msgstr "未找到文件夹，未向回收站移动任何内容。已停止跟踪：\n{}"
+
+msgid "Installed {} {} ({}).\n{}"
+msgstr "已安装 {} {}（{}）。\n{}"
+
+msgid "{} cannot be read, so it is left as it is. Fix or delete it. ({})"
+msgstr "无法读取 {}，保持原样。请修复或删除它。（{}）"
+
+msgid "History not saved: {}"
+msgstr "历史记录未保存：{}"
+
+msgid "History not cleared: {}"
+msgstr "历史记录未清除：{}"
+
+msgid "PkgMngr is already running. Open it from its window or its tray icon."
+msgstr "PkgMngr 已在运行。请从其窗口或托盘图标打开。"
+
+msgid "PkgMngr could not start.\n\n{}"
+msgstr "PkgMngr 无法启动。\n\n{}"
+
+msgid "{}: a copy is still installed, so nothing of it is offered."
+msgstr "{}：仍安装有一个副本，因此不提供其任何项目。"
+
+msgid "your settings and data"
+msgstr "你的设置和数据"
+
+msgid "no programs inside"
+msgstr "内无程序"
+
+msgid "it is no longer a plain folder"
+msgstr "已不再是普通文件夹"
+
+msgid "not removed"
+msgstr "未移除"
+
+msgid "not removed (code {}); a file may be in use"
+msgstr "未移除（代码 {}）；可能有文件正在使用"
+
+msgid "no backup folder: {}"
+msgstr "没有备份文件夹：{}"
+
+msgid "not saved, so not deleted: {}"
+msgstr "未能保存，因此未删除：{}"
+
+msgid "The rest is removed. Windows keeps {}: only Windows itself may delete it."
+msgstr "其余已移除。Windows 保留了 {}：只有 Windows 本身可以删除。"
+
+msgid "Windows could not apply the update: {}"
+msgstr "Windows 无法应用更新：{}"
+
+msgid "no reason given"
+msgstr "未给出原因"
+
+msgid "It cannot be told which program to reopen: quit it, then press Run again."
+msgstr "无法确定要重新打开的程序：请退出它，然后再次按“运行”。"
+
+msgid "It has no window to close: quit it from the tray, then open it."
+msgstr "它没有可关闭的窗口：请从托盘退出后再打开。"
+
+msgid "It cannot be reopened from here: close and open it yourself."
+msgstr "无法从此处重新打开：请自行关闭并打开。"
+
+msgid "Stopped while waiting for it to close."
+msgstr "在等待关闭时已停止。"
+
+msgid "It is still open, so it was left as it is."
+msgstr "它仍在运行，因此保持原样。"
+
+msgid "updated to {}: open it as usual"
+msgstr "已更新到 {}：照常打开即可"
+
+msgid "It is not running: open it as usual."
+msgstr "未在运行：照常打开即可。"
+
+msgid "restarted, now {}"
+msgstr "已重启，当前为 {}"
+
+msgid "The old exe could not be moved: {}"
+msgstr "无法移动旧的 exe：{}"
+
+msgid "The new exe could not be put in place: {}"
+msgstr "无法放置新的 exe：{}"
+
+msgid "The download does not hold PkgMngr."
+msgstr "下载内容中没有 PkgMngr。"
+
+msgid "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page."
+msgstr "GitHub 未提供此版本的校验和，因此未更新 PkgMngr。请稍后再试，或从 Releases 页面下载。"
+
+msgid "PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData."
+msgstr "PkgMngr 无法卸载自身。请关闭它，然后删除 exe 和 PkgMngrData。"
+
+msgid "{} is already in place. Restart PkgMngr to use it."
+msgstr "{} 已就位。重启 PkgMngr 即可使用。"
+
+msgid "PkgMngr is up to date."
+msgstr "PkgMngr 已是最新。"
+
+msgid "That release has no PkgMngr zip."
+msgstr "该版本没有 PkgMngr 的 zip 包。"
+
+msgid "The folder of PkgMngr cannot be written ({}). Restart as administrator, then press Run again."
+msgstr "无法写入 PkgMngr 的文件夹（{}）。请以管理员身份重启，然后再按“运行”。"
+
+msgid "Updated PkgMngr to {} ({}).\n{}\nRestart PkgMngr to use it."
+msgstr "PkgMngr 已更新到 {}（{}）。\n{}\n重启 PkgMngr 后生效。"
+
+msgid "{} already exists, so it was left as it is."
+msgstr "{} 已存在，保持原样。"
+
+msgid "Shortcut not made: {}"
+msgstr "未创建快捷方式：{}"
+
+msgid "Shortcut not made."
+msgstr "未创建快捷方式。"
+
+msgid "{} is unavailable: {}"
+msgstr "{} 不可用：{}"
+
+msgid "{} failed (exit {}): {}"
+msgstr "{} 失败（退出码 {}）：{}"
+
+msgid "{} gave no list it could read: {}"
+msgstr "{} 未给出可读的列表：{}"
+
+msgid "cargo is unavailable: {}"
+msgstr "cargo 不可用：{}"
+
+msgid "winget could not list this category."
+msgstr "winget 无法列出此类别。"
+
+msgid "winget was not found. It comes with App Installer from the Microsoft Store."
+msgstr "找不到 winget。它随 Microsoft Store 的“应用安装程序”提供。"
+
+msgid "A source stopped unexpectedly."
+msgstr "某个来源意外停止。"
+
+msgid "Open PkgMngr"
+msgstr "打开 PkgMngr"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Exit"
+msgstr "退出"
+
+msgid "it could not be run without administrator rights"
+msgstr "无法以非管理员身份运行"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Shapes, type and accent"
+msgstr "形状、字体和强调色"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Auto follows Windows"
+msgstr "“自动”跟随 Windows"
+
+msgid "Auto"
+msgstr "自动"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Material"
+msgstr "材质"
+
+msgid "Mica needs Windows 11"
+msgstr "Mica 需要 Windows 11"
+
+msgid "Acrylic"
+msgstr "亚克力"
+
+msgid "Mica"
+msgstr "云母"
+
+msgid "Mica Alt"
+msgstr "云母 Alt"
+
+msgid "Solid"
+msgstr "纯色"
+
+msgid "Row height"
+msgstr "行高"
+
+msgid "How tall each package is in a list"
+msgstr "列表中每个软件包的高度"
+
+msgid "Compact"
+msgstr "紧凑"
+
+msgid "Normal"
+msgstr "标准"
+
+msgid "Comfortable"
+msgstr "宽松"
+
+msgid "From app makers' websites, which see the request"
+msgstr "来自开发者网站，对方能看到请求"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "While running"
+msgstr "运行时"
+
+msgid "How progress looks"
+msgstr "进度的显示方式"
+
+msgid "Cards"
+msgstr "卡片"
+
+msgid "Checklist"
+msgstr "清单"
+
+msgid "Tidy log"
+msgstr "精简日志"
+
+msgid "Full log"
+msgstr "完整日志"
+
+msgid "Full, or without the options"
+msgstr "完整显示或省略选项"
+
+msgid "Full"
+msgstr "完整"
+
+msgid "Short"
+msgstr "简短"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Start with Windows"
+msgstr "开机启动"
+
+msgid "Waits in the tray"
+msgstr "在托盘中等待"
+
+msgid "Close to tray"
+msgstr "关闭到托盘"
+
+msgid "Closing keeps it running"
+msgstr "关闭后继续运行"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "When updates appear"
+msgstr "发现更新时"
+
+msgid "Links"
+msgstr "链接"
+
+msgid "Add to PkgMngr"
+msgstr "添加到 PkgMngr"
+
+msgid "Open such links from web pages"
+msgstr "打开网页上的此类链接"
+
+msgid "Troubleshooting"
+msgstr "故障排查"
+
+msgid "Debug"
+msgstr "调试"
+
+msgid "Show each command; kept in debug.log"
+msgstr "显示每条命令并记入 debug.log"
+
+msgid "Collections"
+msgstr "合集"
+
+msgid "Restore"
+msgstr "恢复"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Missing"
+msgstr "缺少"
+
+msgid "Extra"
+msgstr "多出"
+
+msgid "Bloat"
+msgstr "预装软件"
+
+msgid "Already here"
+msgstr "已有"
+
+msgid "Updated"
+msgstr "已更新"
+
+msgid "Removed"
+msgstr "已移除"
+
+msgid "Downloaded"
+msgstr "已下载"
+
+msgid "January"
+msgstr "1月"
+
+msgid "February"
+msgstr "2月"
+
+msgid "March"
+msgstr "3月"
+
+msgid "April"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "6月"
+
+msgid "July"
+msgstr "7月"
+
+msgid "August"
+msgstr "8月"
+
+msgid "September"
+msgstr "9月"
+
+msgid "October"
+msgstr "10月"
+
+msgid "November"
+msgstr "11月"
+
+msgid "December"
+msgstr "12月"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Mar"
+msgstr "3月"
+
+msgid "Apr"
+msgstr "4月"
+
+msgid "Jun"
+msgstr "6月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Aug"
+msgstr "8月"
+
+msgid "Sep"
+msgstr "9月"
+
+msgid "Oct"
+msgstr "10月"
+
+msgid "Nov"
+msgstr "11月"
+
+msgid "Dec"
+msgstr "12月"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Cleanup"
+msgstr "清理"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "About"
+msgstr "关于"
+
+msgid "outside PkgMngr"
+msgstr "（在 PkgMngr 之外）"
+
+msgid "Faster and lighter"
+msgstr "更快更轻"
+
+msgid "Now drawn with Slint"
+msgstr "界面改用 Slint 绘制"
+
+msgid "No WebView2 needed"
+msgstr "无需 WebView2"
+
+msgid "One small program, one process"
+msgstr "一个小程序，一个进程"
+
+msgid "Your things stay"
+msgstr "你的内容都保留"
+
+msgid "Settings, history, collections and backups"
+msgstr "设置、历史记录、合集和备份"
+
+msgid "New About page"
+msgstr "全新的“关于”页面"
+
+msgid "A pill for each package source"
+msgstr "每个软件包来源一个标签"
+
+msgid "Start, list on screen"
+msgstr "启动到显示列表"
+
+msgid "Memory in use"
+msgstr "内存占用"
+
+msgid "CPU while idle"
+msgstr "空闲时 CPU"
+
+msgid "under 1%"
+msgstr "低于 1%"
+
+msgid "Processes"
+msgstr "进程数"
+
+msgid "Runs the installer script from get.scoop.sh, for your user only"
+msgstr "运行 get.scoop.sh 的安装脚本，仅限当前用户"
+
+msgid "Installs Node.js with winget"
+msgstr "用 winget 安装 Node.js"
+
+msgid "Installed with winget; asks for admin rights"
+msgstr "用 winget 安装，需要管理员权限"
+
+msgid "Browsers"
+msgstr "浏览器"
+
+msgid "PDF and ebooks"
+msgstr "PDF 和电子书"
+
+msgid "Office"
+msgstr "办公"
+
+msgid "Notes"
+msgstr "笔记"
+
+msgid "Audio and video"
+msgstr "音频和视频"
+
+msgid "Graphics and 3D"
+msgstr "图形和 3D"
+
+msgid "Screen capture"
+msgstr "屏幕捕获"
+
+msgid "Compression"
+msgstr "压缩"
+
+msgid "Development"
+msgstr "开发"
+
+msgid "Passwords and VPN"
+msgstr "密码和 VPN"
+
+msgid "Communication"
+msgstr "通讯"
+
+msgid "Open-source web browser from Mozilla"
+msgstr "Mozilla 的开源浏览器"
+
+msgid "Web browser from Google"
+msgstr "Google 的浏览器"
+
+msgid "Web browser that blocks ads and trackers"
+msgstr "拦截广告和跟踪器的浏览器"
+
+msgid "Web browser with many layout options"
+msgstr "布局选项丰富的浏览器"
+
+msgid "Web browser with a built-in VPN and sidebar"
+msgstr "内置 VPN 和侧边栏的浏览器"
+
+msgid "Firefox-based browser tuned for privacy"
+msgstr "注重隐私的 Firefox 衍生浏览器"
+
+msgid "Small, fast reader for PDF and ebooks"
+msgstr "小巧快速的 PDF 和电子书阅读器"
+
+msgid "Adobe's free PDF reader"
+msgstr "Adobe 的免费 PDF 阅读器"
+
+msgid "Views, annotates and edits PDF files"
+msgstr "查看、批注和编辑 PDF"
+
+msgid "Creates, merges and converts PDF files"
+msgstr "创建、合并和转换 PDF"
+
+msgid "Ebook library, reader and converter"
+msgstr "电子书库、阅读器和转换器"
+
+msgid "Document viewer for PDF, ebooks and more"
+msgstr "支持 PDF、电子书等的文档查看器"
+
+msgid "Free office suite: documents, spreadsheets, slides"
+msgstr "免费办公套件：文档、表格、幻灯片"
+
+msgid "Office suite that works well with Microsoft formats"
+msgstr "兼容 Microsoft 格式的办公套件"
+
+msgid "Free office suite, the older sibling of LibreOffice"
+msgstr "免费办公套件，LibreOffice 的前辈"
+
+msgid "Notes in plain Markdown files, linked together"
+msgstr "纯 Markdown 文件笔记，可相互链接"
+
+msgid "Notes, wikis and task lists in one workspace"
+msgstr "笔记、维基和任务清单合一"
+
+msgid "Open-source notes with sync and encryption"
+msgstr "支持同步和加密的开源笔记"
+
+msgid "Outliner for notes and journals, kept on this PC"
+msgstr "保存在本机的大纲笔记和日志"
+
+msgid "Text and code editor with tabs"
+msgstr "带标签页的文本和代码编辑器"
+
+msgid "Plays almost any video or audio file"
+msgstr "几乎能播放任何音视频"
+
+msgid "Light, classic video player"
+msgstr "轻量的经典视频播放器"
+
+msgid "Minimal video player run from the keyboard"
+msgstr "用键盘操控的极简播放器"
+
+msgid "Music streaming"
+msgstr "音乐流媒体"
+
+msgid "Music player with an equaliser"
+msgstr "带均衡器的音乐播放器"
+
+msgid "Records and edits audio"
+msgstr "录制和编辑音频"
+
+msgid "Records the screen and streams live"
+msgstr "录屏和直播"
+
+msgid "Converts and compresses video"
+msgstr "转换和压缩视频"
+
+msgid "Photo and image editor"
+msgstr "照片和图像编辑器"
+
+msgid "Digital painting and drawing"
+msgstr "数字绘画"
+
+msgid "Vector drawing: logos, icons, diagrams"
+msgstr "矢量绘图：徽标、图标、图表"
+
+msgid "Simple photo and image editor"
+msgstr "简单的照片和图像编辑器"
+
+msgid "Fast image viewer and batch converter"
+msgstr "快速看图和批量转换"
+
+msgid "3D modelling, animation and rendering"
+msgstr "3D 建模、动画和渲染"
+
+msgid "Screenshots, screen recordings and quick uploads"
+msgstr "截图、录屏和快速上传"
+
+msgid "Screenshots with arrows and notes"
+msgstr "可加箭头和注释的截图"
+
+msgid "Screenshots you can mark up at once"
+msgstr "即截即标注的截图工具"
+
+msgid "Records part of the screen as a GIF"
+msgstr "将屏幕区域录制为 GIF"
+
+msgid "Opens and makes ZIP, 7z, RAR and other archives"
+msgstr "打开和制作 ZIP、7z、RAR 等压缩包"
+
+msgid "7-Zip with a Windows 11 style"
+msgstr "Windows 11 风格的 7-Zip"
+
+msgid "Archive manager for many formats"
+msgstr "支持多种格式的压缩管理器"
+
+msgid "Makes and opens RAR and ZIP archives"
+msgstr "制作和打开 RAR、ZIP"
+
+msgid "Fast archive tool for many formats"
+msgstr "支持多种格式的快速压缩工具"
+
+msgid "Code editor from Microsoft"
+msgstr "Microsoft 的代码编辑器"
+
+msgid "Version control for code"
+msgstr "代码版本控制"
+
+msgid "Tabbed terminal for PowerShell, Command Prompt and WSL"
+msgstr "支持 PowerShell、命令提示符和 WSL 的标签式终端"
+
+msgid "The current PowerShell, newer than the one in Windows"
+msgstr "当前版 PowerShell，比 Windows 自带的新"
+
+msgid "The Python programming language"
+msgstr "Python 编程语言"
+
+msgid "JavaScript runtime, long-term support version"
+msgstr "JavaScript 运行时长期支持版"
+
+msgid "Runs apps in containers"
+msgstr "在容器中运行应用"
+
+msgid "Java and Kotlin IDE, free edition"
+msgstr "Java 和 Kotlin IDE 免费版"
+
+msgid "Open-source password manager"
+msgstr "开源密码管理器"
+
+msgid "Password manager that keeps its vault on this PC"
+msgstr "保险库存在本机的密码管理器"
+
+msgid "Password manager (subscription)"
+msgstr "密码管理器（订阅制）"
+
+msgid "VPN from the makers of Proton Mail, with a free plan"
+msgstr "Proton Mail 团队的 VPN，有免费套餐"
+
+msgid "Voice, video and text chat for communities"
+msgstr "面向社群的语音、视频和文字聊天"
+
+msgid "Team chat for work"
+msgstr "工作团队聊天"
+
+msgid "Messaging app"
+msgstr "即时通讯应用"
+
+msgid "End-to-end encrypted messaging"
+msgstr "端到端加密通讯"
+
+msgid "Video meetings"
+msgstr "视频会议"
+
+msgid "Chat and meetings from Microsoft"
+msgstr "Microsoft 的聊天和会议"
+
+msgid "Email, calendar and contacts"
+msgstr "邮件、日历和联系人"
+
+msgid "This app is installed for all users, and the installer only updates it that way."
+msgstr "此应用为所有用户安装，安装程序只能以该方式更新。"
+
+msgid "The app is open. Close it, then press Run again."
+msgstr "应用正在运行。请关闭后再次按“运行”。"
+
+msgid "The installer needs administrator rights."
+msgstr "安装程序需要管理员权限。"
+
+msgid "The installer was cancelled."
+msgstr "安装已取消。"
+
+msgid "Another installation is running. Wait for it to finish, then press Run again."
+msgstr "另一个安装正在进行。请等其完成后再按“运行”。"
+
+msgid "Another version is already installed. Uninstall it first, then install this one."
+msgstr "已安装其他版本。请先卸载，再安装此版本。"
+
+msgid "Restart Windows to finish."
+msgstr "重启 Windows 以完成。"
+
+msgid "The installer gave up, and Windows is waiting for a restart. Restart, then press Run again."
+msgstr "安装程序已放弃，Windows 正在等待重启。请重启后再按“运行”。"
+
+msgid "The installer gave up without saying why. Close the app, then try again as administrator."
+msgstr "安装程序未说明原因便放弃。请关闭应用，然后以管理员身份重试。"
+
+msgid "Only winget and GitHub apps can download an installer."
+msgstr "只有 winget 和 GitHub 应用可以下载安装程序。"
+
+msgid "github-pre.json cannot be read. Fix or delete it."
+msgstr "无法读取 github-pre.json。请修复或删除。"
+
+msgid "{0} {1} {2}"
+msgstr "{2}年{1}{0}日"

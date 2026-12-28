@@ -1,0 +1,1877 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A light package manager for Windows"
+msgstr "Windows向けの軽量パッケージマネージャー"
+
+msgid "Portable"
+msgstr "ポータブル"
+
+msgid "See every command"
+msgstr "すべてのコマンドを確認"
+
+msgid "Nothing runs until you press Run"
+msgstr "「実行」を押すまで何も実行されません"
+
+msgid "Clean uninstall"
+msgstr "きれいにアンインストール"
+
+msgid "Cleanup finds old leftovers too"
+msgstr "クリーンアップは古い残りも見つけます"
+
+msgid "Back up"
+msgstr "バックアップ"
+
+msgid "Restore after reinstalling Windows"
+msgstr "Windows再インストール後に復元"
+
+msgid "App data folder"
+msgstr "アプリのデータフォルダー"
+
+msgid "Open the folder"
+msgstr "フォルダーを開く"
+
+msgid "Copy the folder path"
+msgstr "フォルダーのパスをコピー"
+
+msgid "Path copied"
+msgstr "パスをコピーしました"
+
+msgid "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."
+msgstr "履歴には、PkgMngrから実行した直近500件のインストール、更新、削除が表示されます。アプリのデータフォルダーに保存されます。"
+
+msgid "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."
+msgstr "キー: Ctrl+Fで検索、F5で更新、Ctrl+Enterで実行。"
+
+msgid "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."
+msgstr "盾マークは全ユーザー向けにインストールされたアプリです。変更には通常、管理者権限が必要です。「実行」すると、各コマンドに示すとおりパッケージとソースの使用条件に同意します。"
+
+msgid "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."
+msgstr "ロゴを「ダウンロード」にすると、このPCに画像がないアプリのロゴを作者のサイトから取得します。そのため作者は、このPCがアプリを表示したことを知ることができます。"
+
+msgid "Confirm clear"
+msgstr "消去を確認"
+
+msgid "Clear history"
+msgstr "履歴を消去"
+
+msgid "Succeeded"
+msgstr "成功"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "Open folder"
+msgstr "フォルダーを開く"
+
+msgid "Find leftovers"
+msgstr "残りを検索"
+
+msgid "Stop ignoring"
+msgstr "無視を解除"
+
+msgid "Stop ignoring updates of {}"
+msgstr "{} の更新の無視を解除"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Download the installer of {}"
+msgstr "{} のインストーラーをダウンロード"
+
+msgid "Folder of {}"
+msgstr "{} のフォルダー"
+
+msgid "Folder"
+msgstr "フォルダー"
+
+msgid "Uninstall {}"
+msgstr "{} をアンインストール"
+
+msgid "Minimise"
+msgstr "最小化"
+
+msgid "Maximise or restore"
+msgstr "最大化または元に戻す"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Restart as admin"
+msgstr "管理者として再起動"
+
+msgid "Search (Enter)"
+msgstr "検索 (Enter)"
+
+msgid "Refresh (F5)"
+msgstr "更新 (F5)"
+
+msgid "Scan again"
+msgstr "再スキャン"
+
+msgid "Package name or GitHub owner/repo, then Enter"
+msgstr "パッケージ名またはGitHubのowner/repoを入力してEnter"
+
+msgid "Filter packages"
+msgstr "パッケージを絞り込む"
+
+msgid "Search packages"
+msgstr "パッケージを検索"
+
+msgid "Searches GitHub for the program's name"
+msgstr "GitHubでプログラム名を検索します"
+
+msgid "Stable"
+msgstr "安定版"
+
+msgid "Pre-release"
+msgstr "プレリリース"
+
+msgid "Select all"
+msgstr "すべて選択"
+
+msgid "Unselect all"
+msgstr "すべて解除"
+
+msgid "A web link opened {}"
+msgstr "Webリンクが {} を開きました"
+
+msgid "Anyone can publish an app. Check the owner before you install."
+msgstr "アプリは誰でも公開できます。インストール前に作者を確認してください。"
+
+msgid "Copy GitHub address"
+msgstr "GitHubのアドレスをコピー"
+
+msgid "Use this"
+msgstr "これを使う"
+
+msgid "Commands copied"
+msgstr "コマンドをコピーしました"
+
+msgid "Running"
+msgstr "実行中"
+
+msgid "Checking"
+msgstr "確認中"
+
+msgid "Ready"
+msgstr "準備完了"
+
+msgid "Administrator"
+msgstr "管理者"
+
+msgid "Standard user"
+msgstr "標準ユーザー"
+
+msgid "Keep PkgMngr in the tray?"
+msgstr "PkgMngrをトレイに残しますか？"
+
+msgid "In the tray it goes on checking for updates. You can change this in Settings."
+msgstr "トレイでは更新の確認を続けます。この設定は「設定」で変更できます。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Keep in tray"
+msgstr "トレイに残す"
+
+msgid "New collection, then Enter"
+msgstr "新しいコレクション名を入力してEnter"
+
+msgid "New collection name"
+msgstr "新しいコレクション名"
+
+msgid "What's new"
+msgstr "新機能"
+
+msgid "Web view"
+msgstr "Webビュー"
+
+msgid "Now"
+msgstr "現在"
+
+msgid "Measured on one PC."
+msgstr "1台のPCで測定。"
+
+msgid "All release notes"
+msgstr "すべてのリリースノート"
+
+msgid "Got it"
+msgstr "了解"
+
+msgid "Yes, use my folder"
+msgstr "はい、自分のフォルダーを使う"
+
+msgid "Update it where it is. Settings and data stay."
+msgstr "今の場所で更新します。設定とデータはそのままです。"
+
+msgid "No, install a new copy"
+msgstr "いいえ、新しくインストール"
+
+msgid "Downloads the app from its release."
+msgstr "リリースからアプリをダウンロードします。"
+
+msgid "Install to"
+msgstr "インストール先"
+
+msgid "Browse…"
+msgstr "参照…"
+
+msgid "App name"
+msgstr "アプリ名"
+
+msgid "Program file name"
+msgstr "プログラムのファイル名"
+
+msgid "Updates keep this name, so shortcuts keep working."
+msgstr "更新後もこの名前のままなので、ショートカットは引き続き使えます。"
+
+msgid "Add to Start menu"
+msgstr "スタートメニューに追加"
+
+msgid "Add a desktop shortcut"
+msgstr "デスクトップにショートカットを作成"
+
+msgid "Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."
+msgstr "Windowsではアプリ自身がタスクバーにピン留めできません。スタートでアプリを右クリックし、「タスクバーにピン留めする」を選んでください。"
+
+msgid "Default"
+msgstr "標準"
+
+msgid "Terminal"
+msgstr "ターミナル"
+
+msgid "SOURCES"
+msgstr "ソース"
+
+msgid "On"
+msgstr "オン"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled."
+msgstr "オフにすると、検索、インストール済み、更新、バッジからそのソースを隠します。何もアンインストールされません。"
+
+msgid "Open {}"
+msgstr "{} を開く"
+
+msgid "Remove {} from this collection"
+msgstr "{} をこのコレクションから外す"
+
+msgid "Latest"
+msgstr "最新"
+
+msgid "Scan"
+msgstr "スキャン"
+
+msgid "All backups"
+msgstr "すべてのバックアップ"
+
+msgid "Open this backup"
+msgstr "このバックアップを開く"
+
+msgid "Show the file"
+msgstr "ファイルを表示"
+
+msgid "Delete this backup"
+msgstr "このバックアップを削除"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Name, e.g. Fresh Windows install"
+msgstr "名前（例: Windowsの新規インストール）"
+
+msgid "Collection name"
+msgstr "コレクション名"
+
+msgid "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+msgstr "コマンドを貼り付け（例:\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome）"
+
+msgid "Commands"
+msgstr "コマンド"
+
+msgid "Export to a file"
+msgstr "ファイルに書き出す"
+
+msgid "Delete this collection"
+msgstr "このコレクションを削除"
+
+msgid "Save to another folder"
+msgstr "別のフォルダーに保存"
+
+msgid "Choose a backup file"
+msgstr "バックアップファイルを選択"
+
+msgid "Tick the usual bloat"
+msgstr "よくある不要ソフトを選択"
+
+msgid "Tick packages to build a command."
+msgstr "パッケージを選ぶとコマンドが作成されます。"
+
+msgid "Show or hide the full output of {}"
+msgstr "{} の出力全体を表示/非表示"
+
+msgid "Remove {}"
+msgstr "{} を削除"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Keep all"
+msgstr "すべて残す"
+
+msgid "Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."
+msgstr "フォルダーはごみ箱に移動します。レジストリキーは先に.regファイルに保存されます。"
+
+msgid "Clear"
+msgstr "消去"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Open now: {}. An app which only hides in the tray is ended."
+msgstr "起動中: {}。トレイに隠れているだけのアプリは終了します。"
+
+msgid "Close, update and reopen"
+msgstr "閉じて更新し、再び開く"
+
+msgid "Update anyway"
+msgstr "そのまま更新"
+
+msgid "Your folder · {}"
+msgstr "あなたのフォルダー · {}"
+
+msgid "Installed by PkgMngr · {}"
+msgstr "PkgMngrでインストール · {}"
+
+msgid "Replaces files in {} · backup first"
+msgstr "{} 内のファイルを置き換え · 先にバックアップ"
+
+msgid "In terminal ×"
+msgstr "ターミナルに追加済み ×"
+
+msgid "Get"
+msgstr "入手"
+
+msgid "winget shortened this id, so it cannot be selected"
+msgstr "wingetがこのIDを省略したため、選択できません"
+
+msgid "all updates"
+msgstr "すべての更新"
+
+msgid "skips {}"
+msgstr "{} をスキップ"
+
+msgid "GitHub has nothing named {}"
+msgstr "GitHubに {} は見つかりません"
+
+msgid "Which one is in {}? Check before choosing."
+msgstr "{} にあるのはどれですか？選ぶ前に確認してください。"
+
+msgid "Asking winget…"
+msgstr "wingetに問い合わせ中…"
+
+msgid "Show more from winget"
+msgstr "wingetからさらに表示"
+
+msgid "Do you already have {}?"
+msgstr "{} はすでにありますか？"
+
+msgid "Choose folder…"
+msgstr "フォルダーを選択…"
+
+msgid "Install a new copy"
+msgstr "新しくインストール"
+
+msgid "✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update"
+msgstr "✓ {} を検出\n✓ フォルダーに {}\n✓ 更新のたびに先にバックアップします"
+
+msgid "Use this folder"
+msgstr "このフォルダーを使う"
+
+msgid "Add this app"
+msgstr "このアプリを追加"
+
+msgid "Is this the right folder?"
+msgstr "このフォルダーで正しいですか？"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "PkgMngr's own copy is no longer tracked. Its files are still in {}."
+msgstr "PkgMngrが入れたコピーの追跡をやめました。ファイルは {} に残っています。"
+
+msgid "{} is added"
+msgstr "{} を追加しました"
+
+msgid "Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup."
+msgstr "フォルダーはまだ変更されていません。「今すぐ更新」はバックアップ後に最新版へ置き換えます。"
+
+msgid "Later"
+msgstr "後で"
+
+msgid "Update now"
+msgstr "今すぐ更新"
+
+msgid "Install {}"
+msgstr "{} をインストール"
+
+msgid "Add to terminal"
+msgstr "ターミナルに追加"
+
+msgid "pre-releases too"
+msgstr "プレリリースも含む"
+
+msgid "stable releases only"
+msgstr "安定版のみ"
+
+msgid " Its files are still in {}."
+msgstr "ファイルは {} に残っています。"
+
+msgid "{} is no longer tracked.{}"
+msgstr "{} の追跡をやめました。{}"
+
+msgid "Could not scan: {}"
+msgstr "スキャンできませんでした: {}"
+
+msgid "Scanning… · This can take a minute."
+msgstr "スキャン中… · 1分ほどかかる場合があります。"
+
+msgid "Find what removed apps left behind"
+msgstr "削除したアプリの残りを探す"
+
+msgid "Nothing left behind"
+msgstr "残りはありません"
+
+msgid "{} left things behind"
+msgstr "残りがあるアプリ: {}"
+
+msgid "{} · Last scan {}{}"
+msgstr "{} · 前回のスキャン {}{}"
+
+msgid "Scanning…"
+msgstr "スキャン中…"
+
+msgid "This can take a minute."
+msgstr "1分ほどかかる場合があります。"
+
+msgid "Folders, registry keys and program folders with no program in them."
+msgstr "フォルダー、レジストリキー、中にプログラムのないプログラムフォルダー。"
+
+msgid "needs admin"
+msgstr "管理者権限が必要"
+
+msgid "Removing…"
+msgstr "削除中…"
+
+msgid "Copy path"
+msgstr "パスをコピー"
+
+msgid "Copy commands"
+msgstr "コマンドをコピー"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Collections could not be read, so nothing was added"
+msgstr "コレクションを読み込めないため、追加しませんでした"
+
+msgid "Already in this collection"
+msgstr "すでにこのコレクションにあります"
+
+msgid "✓ Added to {}"
+msgstr "✓ {} に追加しました"
+
+msgid "Not added"
+msgstr "追加していません"
+
+msgid "Opening in the browser…"
+msgstr "ブラウザーで開いています…"
+
+msgid " {} to {}"
+msgstr " {} → {}"
+
+msgid "{} failed: {}"
+msgstr "{}に失敗: {}"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "just now"
+msgstr "たった今"
+
+msgid "{} min ago"
+msgstr "{}分前"
+
+msgid "{} h ago"
+msgstr "{}時間前"
+
+msgid "No leftovers found."
+msgstr "残りは見つかりませんでした。"
+
+msgid "Leftovers found: {}"
+msgstr "見つかった残り: {}"
+
+msgid "Nothing found."
+msgstr "何も見つかりませんでした。"
+
+msgid "Checking…"
+msgstr "確認中…"
+
+msgid "1 package"
+msgstr "1件"
+
+msgid "{} packages"
+msgstr "{}件"
+
+msgid ", checking…"
+msgstr "、確認中…"
+
+msgid "Nothing to show."
+msgstr "表示する項目はありません。"
+
+msgid "Changes are saved at once."
+msgstr "変更はすぐに保存されます。"
+
+msgid "What PkgMngr has run, and apps it saw removed"
+msgstr "PkgMngrが実行した内容と、削除を検出したアプリ"
+
+msgid "Version {}"
+msgstr "バージョン {}"
+
+msgid "Type a name and press Enter, or pick a category."
+msgstr "名前を入力してEnter、またはカテゴリを選択。"
+
+msgid "{} ignored"
+msgstr "{}件を無視中"
+
+msgid "{} installed"
+msgstr "インストール済み {}件"
+
+msgid "{} to update"
+msgstr "更新 {}件"
+
+msgid "Settings not saved: {}"
+msgstr "設定を保存できませんでした: {}"
+
+msgid "{} ticked before the restart. Check the commands, then confirm Run."
+msgstr "再起動前に{}件選択されていました。コマンドを確認してから「実行」を確定してください。"
+
+msgid "Get…"
+msgstr "入手…"
+
+msgid "Select to install"
+msgstr "インストール対象に選ぶ"
+
+msgid "Do not install"
+msgstr "インストールしない"
+
+msgid "Select to update"
+msgstr "更新対象に選ぶ"
+
+msgid "Do not update"
+msgstr "更新しない"
+
+msgid "Uninstall"
+msgstr "アンインストール"
+
+msgid "Cancel uninstall"
+msgstr "アンインストールを取り消す"
+
+msgid "Skip version {}"
+msgstr "バージョン {} をスキップ"
+
+msgid "The next release is offered again"
+msgstr "次のリリースは再び表示されます"
+
+msgid "Ignore all updates"
+msgstr "すべての更新を無視"
+
+msgid "Until you stop ignoring it"
+msgstr "無視を解除するまで"
+
+msgid "No package manager can install this app"
+msgstr "このアプリをインストールできるパッケージマネージャーはありません"
+
+msgid "Add to collection ›"
+msgstr "コレクションに追加 ›"
+
+msgid "Use stable releases only"
+msgstr "安定版のみ使う"
+
+msgid "Include pre-releases"
+msgstr "プレリリースを含める"
+
+msgid "What’s new"
+msgstr "新機能"
+
+msgid "Open website"
+msgstr "Webサイトを開く"
+
+msgid "Copy \"Add to PkgMngr\" badge"
+msgstr "「PkgMngrに追加」バッジをコピー"
+
+msgid "Copy name"
+msgstr "名前をコピー"
+
+msgid "Copy ID"
+msgstr "IDをコピー"
+
+msgid "Change folder…"
+msgstr "フォルダーを変更…"
+
+msgid "Stop tracking"
+msgstr "追跡をやめる"
+
+msgid "The files stay where they are"
+msgstr "ファイルはそのまま残ります"
+
+msgid "The version is marked \"{}\""
+msgstr "バージョンに「{}」の表記があります"
+
+msgid "Takes pre-releases too"
+msgstr "プレリリースも対象"
+
+msgid "Takes stable releases only"
+msgstr "安定版のみ対象"
+
+msgid "PkgMngr is up to date"
+msgstr "PkgMngrは最新です"
+
+msgid "Update available: {}"
+msgstr "更新があります: {}"
+
+msgid "Updated to {}"
+msgstr "{} に更新しました"
+
+msgid "Restart to use it"
+msgstr "再起動すると反映されます"
+
+msgid "Could not check for updates"
+msgstr "更新を確認できませんでした"
+
+msgid "Checking for updates…"
+msgstr "更新を確認中…"
+
+msgid "Press Run to update"
+msgstr "「実行」を押して更新"
+
+msgid "Update PkgMngr"
+msgstr "PkgMngrを更新"
+
+msgid "Restart PkgMngr"
+msgstr "PkgMngrを再起動"
+
+msgid "Check again"
+msgstr "再確認"
+
+msgid "1 package update"
+msgstr "パッケージ更新 1件"
+
+msgid "{} package updates"
+msgstr "パッケージ更新 {}件"
+
+msgid "{}. Click to see them."
+msgstr "{}。クリックして表示。"
+
+msgid " and "
+msgstr "と"
+
+msgid "Installed"
+msgstr "インストール済み"
+
+msgid "Not installed"
+msgstr "未インストール"
+
+msgid "Not installed · {}"
+msgstr "未インストール · {}"
+
+msgid "Press Run"
+msgstr "「実行」を押す"
+
+msgid "Reading…"
+msgstr "読み込み中…"
+
+msgid "Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way."
+msgstr "まだ何もありません。「実行」でインストール・更新・削除した内容と、別の方法で削除されたアプリがここに表示されます。"
+
+msgid "Nothing of this kind."
+msgstr "この種類の項目はありません。"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Backups"
+msgstr "バックアップ"
+
+msgid "app backup"
+msgstr "アプリのバックアップ"
+
+msgid "registry file"
+msgstr "レジストリファイル"
+
+msgid "Logos"
+msgstr "ロゴ"
+
+msgid "Leftovers could not be searched: {}"
+msgstr "残りを検索できませんでした: {}"
+
+msgid "Start with Windows not set: {}"
+msgstr "Windows起動時の実行を設定できません: {}"
+
+msgid "Links not set up: {}"
+msgstr "リンクを設定できません: {}"
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "It did not finish."
+msgstr "完了しませんでした。"
+
+msgid "Restart Windows to finish"
+msgstr "完了するにはWindowsを再起動"
+
+msgid "Restart the app to finish the update. It stays in Updates until then."
+msgstr "更新を完了するにはアプリを再起動してください。それまで「更新」に残ります。"
+
+msgid "Retry for everyone"
+msgstr "全ユーザー向けに再試行"
+
+msgid "Sample: nothing is run."
+msgstr "サンプル: 何も実行されません。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Confirm uninstall ({})"
+msgstr "アンインストールを確定 ({})"
+
+msgid "Confirm run ({})"
+msgstr "実行を確定 ({})"
+
+msgid "Run"
+msgstr "実行"
+
+msgid "Not on this PC"
+msgstr "このPCにないもの"
+
+msgid "To remove"
+msgstr "削除するもの"
+
+msgid "Already removed"
+msgstr "削除済み"
+
+msgid "Apps"
+msgstr "アプリ"
+
+msgid "My collection"
+msgstr "マイコレクション"
+
+msgid "Import…"
+msgstr "読み込む…"
+
+msgid "My apps {}"
+msgstr "自分のアプリ {}"
+
+msgid "Windows and maker apps {}"
+msgstr "Windowsとメーカーのアプリ {}"
+
+msgid "{} of {} picked"
+msgstr "{}件を選択（全{}件）"
+
+msgid "{} in this backup"
+msgstr "このバックアップ内 {}件"
+
+msgid "install by hand"
+msgstr "手動でインストール"
+
+msgid "Your collections could not be read, so nothing is changed."
+msgstr "コレクションを読み込めないため、何も変更しません。"
+
+msgid "No apps in this collection. Tick packages, then use + New to save them."
+msgstr "このコレクションにアプリはありません。パッケージを選び、「+ 新規」で保存してください。"
+
+msgid "by hand"
+msgstr "手動"
+
+msgid "in backup, not on this PC"
+msgstr "バックアップにあり、このPCにない"
+
+msgid "in backup, install by hand"
+msgstr "バックアップにあり、手動でインストール"
+
+msgid "needed by Windows"
+msgstr "Windowsに必要"
+
+msgid "needed by hardware"
+msgstr "ハードウェアに必要"
+
+msgid "usual bloat"
+msgstr "よくある不要ソフト"
+
+msgid "not in backup"
+msgstr "バックアップにない"
+
+msgid "not in backup · {}"
+msgstr "バックアップにない · {}"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "already here"
+msgstr "すでにある"
+
+msgid "After reinstalling Windows, open your backup to put your apps back and to see what came extra."
+msgstr "Windows再インストール後にバックアップを開くと、アプリを戻し、余分に入ったものを確認できます。"
+
+msgid "Looking for backups…"
+msgstr "バックアップを検索中…"
+
+msgid "No backup in PkgMngrData yet. Make one under Back up, or choose a file."
+msgstr "PkgMngrDataにバックアップはまだありません。「バックアップ」で作成するか、ファイルを選んでください。"
+
+msgid "Delete the {} backup?"
+msgstr "{} のバックアップを削除しますか？"
+
+msgid "It goes to the Recycle Bin."
+msgstr "ごみ箱に移動します。"
+
+msgid " · all on this PC"
+msgstr " · すべてこのPCにあります"
+
+msgid " · {} missing on this PC"
+msgstr " · このPCにない {}件"
+
+msgid "Choose a backup file…"
+msgstr "バックアップファイルを選択…"
+
+msgid "One you saved somewhere else"
+msgstr "別の場所に保存したもの"
+
+msgid "Waiting for the list of installed apps…"
+msgstr "インストール済みアプリの一覧を待っています…"
+
+msgid "Nothing here."
+msgstr "ここには何もありません。"
+
+msgid "{} to install · {} to remove"
+msgstr "インストール {}件 · 削除 {}件"
+
+msgid "Undo removing {}"
+msgstr "{} の削除を元に戻す"
+
+msgid "Confirm delete"
+msgstr "削除を確定"
+
+msgid "Back up {} anyway…"
+msgstr "それでも{}件をバックアップ…"
+
+msgid "Back up {}"
+msgstr "{}件をバックアップ"
+
+msgid "Nothing to do."
+msgstr "することはありません。"
+
+msgid "{} in the terminal: check them, then press Run."
+msgstr "ターミナルに{}件: 確認して「実行」を押してください。"
+
+msgid " {} already done, skipped."
+msgstr "{}件は実行済みのためスキップしました。"
+
+msgid "at least"
+msgstr "最低"
+
+msgid "about"
+msgstr "約"
+
+msgid "‹ Categories"
+msgstr "‹ カテゴリ"
+
+msgid "All sources"
+msgstr "すべてのソース"
+
+msgid "Ignored {}"
+msgstr "無視中 {}"
+
+msgid "Find leftovers of “{}”"
+msgstr "「{}」の残りを検索"
+
+msgid "Get {}…"
+msgstr "{} を入手…"
+
+msgid "Searching GitHub…"
+msgstr "GitHubを検索中…"
+
+msgid "Find the repo for a folder…"
+msgstr "フォルダーのリポジトリを探す…"
+
+msgid "↑ 1 update"
+msgstr "↑ 更新 1件"
+
+msgid "↑ {} updates"
+msgstr "↑ 更新 {}件"
+
+msgid "Packages"
+msgstr "パッケージ"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "available"
+msgstr "件あり"
+
+msgid "Admin"
+msgstr "管理者"
+
+msgid "Disk {}"
+msgstr "ディスク {}"
+
+msgid "{} GB free"
+msgstr "空き {} GB"
+
+msgid "ready: restart"
+msgstr "準備完了: 再起動"
+
+msgid "Checked"
+msgstr "確認"
+
+msgid "↓ total"
+msgstr "↓ 合計"
+
+msgid "↑ total"
+msgstr "↑ 合計"
+
+msgid "yes"
+msgstr "はい"
+
+msgid "no"
+msgstr "いいえ"
+
+msgid "Save pasted commands"
+msgstr "貼り付けたコマンドを保存"
+
+msgid "Save the {} ticked"
+msgstr "選択した{}件を保存"
+
+msgid "Wait for the commands to finish."
+msgstr "コマンドの完了をお待ちください。"
+
+msgid "That collection is gone."
+msgstr "そのコレクションはもうありません。"
+
+msgid "Saved {} apps to {}"
+msgstr "{}件のアプリを {} に保存しました"
+
+msgid "Saved to {}"
+msgstr "{} に保存しました"
+
+msgid "No install or uninstall commands found in that text."
+msgstr "テキストにインストール/アンインストールのコマンドがありません。"
+
+msgid "That link was not understood."
+msgstr "このリンクは認識できませんでした。"
+
+msgid "Updates available"
+msgstr "更新があります"
+
+msgid "There is no data folder."
+msgstr "データフォルダーがありません。"
+
+msgid "Skipped: stopped."
+msgstr "スキップ: 停止されました。"
+
+msgid "Waiting for {} to close…"
+msgstr "{} の終了を待っています…"
+
+msgid "Scoop's installer refuses to run as administrator. Start PkgMngr normally."
+msgstr "Scoopのインストーラーは管理者として実行できません。PkgMngrを通常どおり起動してください。"
+
+msgid "{} is not installed."
+msgstr "{} はインストールされていません。"
+
+msgid "Scoop is installed."
+msgstr "Scoopをインストールしました。"
+
+msgid "Succeeded."
+msgstr "成功しました。"
+
+msgid "Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself."
+msgstr "{} を停止しました。Windowsに引き渡したインストール（MSIやStore）や管理者として実行中のものは、そのまま続行されます。"
+
+msgid "Could not start {}: {}"
+msgstr "{} を起動できません: {}"
+
+msgid "winget was not found."
+msgstr "wingetが見つかりません。"
+
+msgid "winget lists no website for this app."
+msgstr "wingetにはこのアプリのWebサイトがありません。"
+
+msgid "There is no page for this package."
+msgstr "このパッケージのページはありません。"
+
+msgid "No release notes listed, so the website was opened"
+msgstr "リリースノートがないため、Webサイトを開きました"
+
+msgid "Commands are already running."
+msgstr "すでにコマンドを実行中です。"
+
+msgid "The list has changed, so nothing was removed. Search again."
+msgstr "一覧が変わったため、何も削除していません。もう一度検索してください。"
+
+msgid "Wait for the commands to finish, or stop them first."
+msgstr "コマンドの完了を待つか、先に停止してください。"
+
+msgid "Not restarted: {}"
+msgstr "再起動できませんでした: {}"
+
+msgid "{} cannot be read"
+msgstr "{} を読み込めません"
+
+msgid "{} is not a PkgMngr backup"
+msgstr "{} はPkgMngrのバックアップではありません"
+
+msgid "{} is not a collection"
+msgstr "{} はコレクションではありません"
+
+msgid "GitHub apps could not be listed."
+msgstr "GitHubアプリを一覧表示できません。"
+
+msgid "It is not installed."
+msgstr "インストールされていません。"
+
+msgid "{} not saved: {}"
+msgstr "{} を保存できませんでした: {}"
+
+msgid "The app name cannot hold \\ / : * ? \" < > |"
+msgstr "アプリ名に \\ / : * ? \" < > | は使えません"
+
+msgid "The program file name must be a plain name ending in .exe."
+msgstr "プログラムのファイル名は .exe で終わる単純な名前にしてください。"
+
+msgid "That is not a folder."
+msgstr "それはフォルダーではありません。"
+
+msgid "Choose a new or empty folder."
+msgstr "新しいか空のフォルダーを選んでください。"
+
+msgid "{} is not on GitHub"
+msgstr "{} はGitHubにありません"
+
+msgid "{} has no stable release on GitHub. It may have a pre-release."
+msgstr "{} はGitHubに安定版がありません。プレリリースはあるかもしれません。"
+
+msgid "GitHub's answer for {} could not be read"
+msgstr "{} に対するGitHubの応答を読み取れません"
+
+msgid "GitHub did not answer for {}"
+msgstr "{} についてGitHubから応答がありません"
+
+msgid "GitHub did not answer. It allows 10 searches a minute; try again shortly."
+msgstr "GitHubから応答がありません。検索は1分間に10回までです。少し待って再試行してください。"
+
+msgid "No program name to search for in that folder."
+msgstr "そのフォルダーには検索するプログラム名がありません。"
+
+msgid "github.json cannot be read"
+msgstr "github.json を読み込めません"
+
+msgid "The folder holds a link to somewhere else, so it cannot be updated safely."
+msgstr "フォルダーに外部へのリンクがあるため、安全に更新できません。"
+
+msgid "The folder is too big to be one portable app. Choose the app's own folder."
+msgstr "フォルダーが大きすぎて1つのポータブルアプリとは思えません。アプリ専用のフォルダーを選んでください。"
+
+msgid "Choose the folder that holds just this app."
+msgstr "このアプリだけが入ったフォルダーを選んでください。"
+
+msgid "There is no .exe in that folder."
+msgstr "そのフォルダーに .exe はありません。"
+
+msgid "Choose a folder that holds just this app."
+msgstr "このアプリだけが入ったフォルダーを選んでください。"
+
+msgid "{} was saved under your name, {}."
+msgstr "{} はあなたの名前 {} で保存しました。"
+
+msgid "Could not tell which file {} replaces, so it was added beside yours. Shortcuts to the old file still start the old version."
+msgstr "{} がどのファイルを置き換えるか分からないため、横に追加しました。古いファイルへのショートカットは旧版を起動します。"
+
+msgid "An unfinished backup could not be removed: {}"
+msgstr "未完了のバックアップを削除できません: {}"
+
+msgid "Not backed up, so not updated: {}"
+msgstr "バックアップできないため更新していません: {}"
+
+msgid "The last backup could not be replaced: {}"
+msgstr "前回のバックアップを置き換えられません: {}"
+
+msgid "The new backup could not be put in place: {}"
+msgstr "新しいバックアップを配置できません: {}"
+
+msgid "Downloading {}: {} of {} MB"
+msgstr "{} をダウンロード中: {} / {} MB"
+
+msgid "The download did not finish. {}"
+msgstr "ダウンロードが完了しませんでした。{}"
+
+msgid "The download did not finish."
+msgstr "ダウンロードが完了しませんでした。"
+
+msgid "The file could not be checked."
+msgstr "ファイルを検証できませんでした。"
+
+msgid "The download is not the size GitHub gave."
+msgstr "ダウンロードのサイズがGitHubの値と一致しません。"
+
+msgid "SHA-256 matches"
+msgstr "SHA-256が一致"
+
+msgid "The download does not match GitHub's SHA-256. Nothing was installed."
+msgstr "ダウンロードがGitHubのSHA-256と一致しません。何もインストールしていません。"
+
+msgid "GitHub gave no checksum; only the size was checked"
+msgstr "GitHubにチェックサムがないため、サイズのみ確認しました"
+
+msgid "The archive could not be unpacked."
+msgstr "アーカイブを展開できませんでした。"
+
+msgid "The archive is empty."
+msgstr "アーカイブが空です。"
+
+msgid "Close the app, then press Run again."
+msgstr "アプリを閉じてから、もう一度「実行」を押してください。"
+
+msgid "{}. The old version could not be put back. It is in {}"
+msgstr "{}。旧版を戻せませんでした。{} にあります"
+
+msgid "Could not tell which file is the program, so it was not renamed and has no shortcut."
+msgstr "どのファイルがプログラムか分からないため、名前変更とショートカット作成をしていません。"
+
+msgid "{} was not renamed: {}"
+msgstr "{} の名前を変更できませんでした: {}"
+
+msgid "The {} folder was not found."
+msgstr "{} フォルダーが見つかりません。"
+
+msgid "Added to the {}."
+msgstr "{} に追加しました。"
+
+msgid "This release has no portable Windows file (.zip, .7z or .exe)."
+msgstr "このリリースにはWindows用ポータブルファイル（.zip、.7z、.exe）がありません。"
+
+msgid "Downloaded {} {} ({}).\n{}"
+msgstr "{} {} をダウンロードしました（{}）。\n{}"
+
+msgid "The folder cannot be checked, so nothing was done: {}"
+msgstr "フォルダーを確認できないため、何もしていません: {}"
+
+msgid "No longer tracked. Your folder was left as it is:\n{}"
+msgstr "追跡をやめました。フォルダーはそのままです:\n{}"
+
+msgid "Moved to the Recycle Bin."
+msgstr "ごみ箱に移動しました。"
+
+msgid "The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}"
+msgstr "フォルダーが見つからないため、ごみ箱には何も移していません。追跡をやめました:\n{}"
+
+msgid "Installed {} {} ({}).\n{}"
+msgstr "{} {} をインストールしました（{}）。\n{}"
+
+msgid "{} cannot be read, so it is left as it is. Fix or delete it. ({})"
+msgstr "{} を読み込めないため、そのままにします。修正するか削除してください。（{}）"
+
+msgid "History not saved: {}"
+msgstr "履歴を保存できませんでした: {}"
+
+msgid "History not cleared: {}"
+msgstr "履歴を消去できませんでした: {}"
+
+msgid "PkgMngr is already running. Open it from its window or its tray icon."
+msgstr "PkgMngrはすでに実行中です。ウィンドウかトレイアイコンから開いてください。"
+
+msgid "PkgMngr could not start.\n\n{}"
+msgstr "PkgMngrを起動できませんでした。\n\n{}"
+
+msgid "{}: a copy is still installed, so nothing of it is offered."
+msgstr "{}: まだコピーがインストールされているため、何も表示しません。"
+
+msgid "your settings and data"
+msgstr "設定とデータ"
+
+msgid "no programs inside"
+msgstr "中にプログラムなし"
+
+msgid "it is no longer a plain folder"
+msgstr "通常のフォルダーではなくなっています"
+
+msgid "not removed"
+msgstr "削除していません"
+
+msgid "not removed (code {}); a file may be in use"
+msgstr "削除できません（コード {}）。ファイルが使用中の可能性があります"
+
+msgid "no backup folder: {}"
+msgstr "バックアップフォルダーがありません: {}"
+
+msgid "not saved, so not deleted: {}"
+msgstr "保存できないため削除していません: {}"
+
+msgid "The rest is removed. Windows keeps {}: only Windows itself may delete it."
+msgstr "残りは削除しました。{} はWindowsが保持します。削除できるのはWindowsだけです。"
+
+msgid "Windows could not apply the update: {}"
+msgstr "Windowsが更新を適用できませんでした: {}"
+
+msgid "no reason given"
+msgstr "理由は示されていません"
+
+msgid "It cannot be told which program to reopen: quit it, then press Run again."
+msgstr "再度開くプログラムを特定できません。終了してから「実行」を押してください。"
+
+msgid "It has no window to close: quit it from the tray, then open it."
+msgstr "閉じるウィンドウがありません。トレイから終了してから開いてください。"
+
+msgid "It cannot be reopened from here: close and open it yourself."
+msgstr "ここからは再度開けません。自分で閉じて開いてください。"
+
+msgid "Stopped while waiting for it to close."
+msgstr "終了を待っている間に停止されました。"
+
+msgid "It is still open, so it was left as it is."
+msgstr "まだ開いているため、そのままにしました。"
+
+msgid "updated to {}: open it as usual"
+msgstr "{} に更新しました。いつもどおり開いてください"
+
+msgid "It is not running: open it as usual."
+msgstr "実行されていません。いつもどおり開いてください。"
+
+msgid "restarted, now {}"
+msgstr "再起動しました。現在 {}"
+
+msgid "The old exe could not be moved: {}"
+msgstr "古いexeを移動できません: {}"
+
+msgid "The new exe could not be put in place: {}"
+msgstr "新しいexeを配置できません: {}"
+
+msgid "The download does not hold PkgMngr."
+msgstr "ダウンロードにPkgMngrが含まれていません。"
+
+msgid "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page."
+msgstr "このリリースにはGitHubのチェックサムがないため、PkgMngrを更新していません。後で再試行するか、Releasesページからダウンロードしてください。"
+
+msgid "PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData."
+msgstr "PkgMngrは自分自身を削除できません。閉じてからexeとPkgMngrDataを削除してください。"
+
+msgid "{} is already in place. Restart PkgMngr to use it."
+msgstr "{} はすでに配置されています。PkgMngrを再起動すると使えます。"
+
+msgid "PkgMngr is up to date."
+msgstr "PkgMngrは最新です。"
+
+msgid "That release has no PkgMngr zip."
+msgstr "そのリリースにはPkgMngrのzipがありません。"
+
+msgid "The folder of PkgMngr cannot be written ({}). Restart as administrator, then press Run again."
+msgstr "PkgMngrのフォルダーに書き込めません（{}）。管理者として再起動し、もう一度「実行」を押してください。"
+
+msgid "Updated PkgMngr to {} ({}).\n{}\nRestart PkgMngr to use it."
+msgstr "PkgMngrを {} に更新しました（{}）。\n{}\n反映するにはPkgMngrを再起動してください。"
+
+msgid "{} already exists, so it was left as it is."
+msgstr "{} はすでに存在するため、そのままにしました。"
+
+msgid "Shortcut not made: {}"
+msgstr "ショートカットを作成できません: {}"
+
+msgid "Shortcut not made."
+msgstr "ショートカットを作成できませんでした。"
+
+msgid "{} is unavailable: {}"
+msgstr "{} は利用できません: {}"
+
+msgid "{} failed (exit {}): {}"
+msgstr "{} が失敗しました（終了コード {}）: {}"
+
+msgid "{} gave no list it could read: {}"
+msgstr "{} の一覧を読み取れません: {}"
+
+msgid "cargo is unavailable: {}"
+msgstr "cargo は利用できません: {}"
+
+msgid "winget could not list this category."
+msgstr "wingetはこのカテゴリを一覧表示できませんでした。"
+
+msgid "winget was not found. It comes with App Installer from the Microsoft Store."
+msgstr "wingetが見つかりません。Microsoft Storeの「アプリ インストーラー」に含まれています。"
+
+msgid "A source stopped unexpectedly."
+msgstr "ソースが予期せず停止しました。"
+
+msgid "Open PkgMngr"
+msgstr "PkgMngrを開く"
+
+msgid "Check for updates"
+msgstr "更新を確認"
+
+msgid "Exit"
+msgstr "終了"
+
+msgid "it could not be run without administrator rights"
+msgstr "管理者権限なしで実行できませんでした"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "Shapes, type and accent"
+msgstr "形、文字、アクセント色"
+
+msgid "Mode"
+msgstr "モード"
+
+msgid "Auto follows Windows"
+msgstr "自動はWindowsに合わせます"
+
+msgid "Auto"
+msgstr "自動"
+
+msgid "Light"
+msgstr "ライト"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Material"
+msgstr "素材"
+
+msgid "Mica needs Windows 11"
+msgstr "MicaにはWindows 11が必要"
+
+msgid "Acrylic"
+msgstr "アクリル"
+
+msgid "Mica"
+msgstr "マイカ"
+
+msgid "Mica Alt"
+msgstr "マイカ Alt"
+
+msgid "Solid"
+msgstr "単色"
+
+msgid "Row height"
+msgstr "行の高さ"
+
+msgid "How tall each package is in a list"
+msgstr "一覧の各パッケージの高さ"
+
+msgid "Compact"
+msgstr "コンパクト"
+
+msgid "Normal"
+msgstr "標準"
+
+msgid "Comfortable"
+msgstr "ゆったり"
+
+msgid "From app makers' websites, which see the request"
+msgstr "作者のサイトから取得（作者に要求が見えます）"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "While running"
+msgstr "実行中の表示"
+
+msgid "How progress looks"
+msgstr "進行状況の見え方"
+
+msgid "Cards"
+msgstr "カード"
+
+msgid "Checklist"
+msgstr "チェックリスト"
+
+msgid "Tidy log"
+msgstr "簡潔ログ"
+
+msgid "Full log"
+msgstr "詳細ログ"
+
+msgid "Full, or without the options"
+msgstr "完全表示またはオプションなし"
+
+msgid "Full"
+msgstr "完全"
+
+msgid "Short"
+msgstr "短縮"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Start with Windows"
+msgstr "Windows起動時に開始"
+
+msgid "Waits in the tray"
+msgstr "トレイで待機"
+
+msgid "Close to tray"
+msgstr "閉じるとトレイへ"
+
+msgid "Closing keeps it running"
+msgstr "閉じても動作を続けます"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "When updates appear"
+msgstr "更新が見つかったとき"
+
+msgid "Links"
+msgstr "リンク"
+
+msgid "Add to PkgMngr"
+msgstr "PkgMngrに追加"
+
+msgid "Open such links from web pages"
+msgstr "Webページのこの種のリンクを開く"
+
+msgid "Troubleshooting"
+msgstr "トラブルシューティング"
+
+msgid "Debug"
+msgstr "デバッグ"
+
+msgid "Show each command; kept in debug.log"
+msgstr "各コマンドを表示し debug.log に保存"
+
+msgid "Collections"
+msgstr "コレクション"
+
+msgid "Restore"
+msgstr "復元"
+
+msgid "All"
+msgstr "すべて"
+
+msgid "Missing"
+msgstr "不足"
+
+msgid "Extra"
+msgstr "余分"
+
+msgid "Bloat"
+msgstr "不要ソフト"
+
+msgid "Already here"
+msgstr "すでにある"
+
+msgid "Updated"
+msgstr "更新済み"
+
+msgid "Removed"
+msgstr "削除済み"
+
+msgid "Downloaded"
+msgstr "ダウンロード済み"
+
+msgid "January"
+msgstr "1月"
+
+msgid "February"
+msgstr "2月"
+
+msgid "March"
+msgstr "3月"
+
+msgid "April"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "6月"
+
+msgid "July"
+msgstr "7月"
+
+msgid "August"
+msgstr "8月"
+
+msgid "September"
+msgstr "9月"
+
+msgid "October"
+msgstr "10月"
+
+msgid "November"
+msgstr "11月"
+
+msgid "December"
+msgstr "12月"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Mar"
+msgstr "3月"
+
+msgid "Apr"
+msgstr "4月"
+
+msgid "Jun"
+msgstr "6月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Aug"
+msgstr "8月"
+
+msgid "Sep"
+msgstr "9月"
+
+msgid "Oct"
+msgstr "10月"
+
+msgid "Nov"
+msgstr "11月"
+
+msgid "Dec"
+msgstr "12月"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Cleanup"
+msgstr "クリーンアップ"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "About"
+msgstr "情報"
+
+msgid "outside PkgMngr"
+msgstr "（PkgMngr以外で）"
+
+msgid "Faster and lighter"
+msgstr "より速く、より軽く"
+
+msgid "Now drawn with Slint"
+msgstr "描画をSlintに変更"
+
+msgid "No WebView2 needed"
+msgstr "WebView2は不要"
+
+msgid "One small program, one process"
+msgstr "小さなプログラム1つ、プロセス1つ"
+
+msgid "Your things stay"
+msgstr "データはそのまま"
+
+msgid "Settings, history, collections and backups"
+msgstr "設定、履歴、コレクション、バックアップ"
+
+msgid "New About page"
+msgstr "新しい情報ページ"
+
+msgid "A pill for each package source"
+msgstr "パッケージソースごとのラベル"
+
+msgid "Start, list on screen"
+msgstr "起動から一覧表示まで"
+
+msgid "Memory in use"
+msgstr "使用メモリ"
+
+msgid "CPU while idle"
+msgstr "待機時のCPU"
+
+msgid "under 1%"
+msgstr "1%未満"
+
+msgid "Processes"
+msgstr "プロセス数"
+
+msgid "Runs the installer script from get.scoop.sh, for your user only"
+msgstr "get.scoop.shのインストールスクリプトを実行（現在のユーザーのみ）"
+
+msgid "Installs Node.js with winget"
+msgstr "wingetでNode.jsをインストール"
+
+msgid "Installed with winget; asks for admin rights"
+msgstr "wingetでインストール（管理者権限が必要）"
+
+msgid "Browsers"
+msgstr "ブラウザー"
+
+msgid "PDF and ebooks"
+msgstr "PDFと電子書籍"
+
+msgid "Office"
+msgstr "オフィス"
+
+msgid "Notes"
+msgstr "ノート"
+
+msgid "Audio and video"
+msgstr "音声と動画"
+
+msgid "Graphics and 3D"
+msgstr "グラフィックと3D"
+
+msgid "Screen capture"
+msgstr "画面キャプチャ"
+
+msgid "Compression"
+msgstr "圧縮"
+
+msgid "Development"
+msgstr "開発"
+
+msgid "Passwords and VPN"
+msgstr "パスワードとVPN"
+
+msgid "Communication"
+msgstr "コミュニケーション"
+
+msgid "Open-source web browser from Mozilla"
+msgstr "Mozillaのオープンソースブラウザー"
+
+msgid "Web browser from Google"
+msgstr "GoogleのWebブラウザー"
+
+msgid "Web browser that blocks ads and trackers"
+msgstr "広告とトラッカーをブロックするブラウザー"
+
+msgid "Web browser with many layout options"
+msgstr "レイアウトを細かく変えられるブラウザー"
+
+msgid "Web browser with a built-in VPN and sidebar"
+msgstr "VPNとサイドバー内蔵のブラウザー"
+
+msgid "Firefox-based browser tuned for privacy"
+msgstr "プライバシー重視のFirefox派生ブラウザー"
+
+msgid "Small, fast reader for PDF and ebooks"
+msgstr "小さく高速なPDF・電子書籍リーダー"
+
+msgid "Adobe's free PDF reader"
+msgstr "Adobeの無料PDFリーダー"
+
+msgid "Views, annotates and edits PDF files"
+msgstr "PDFの閲覧、注釈、編集"
+
+msgid "Creates, merges and converts PDF files"
+msgstr "PDFの作成、結合、変換"
+
+msgid "Ebook library, reader and converter"
+msgstr "電子書籍の管理、閲覧、変換"
+
+msgid "Document viewer for PDF, ebooks and more"
+msgstr "PDFや電子書籍などの文書ビューアー"
+
+msgid "Free office suite: documents, spreadsheets, slides"
+msgstr "無料オフィス: 文書、表計算、スライド"
+
+msgid "Office suite that works well with Microsoft formats"
+msgstr "Microsoft形式との互換性が高いオフィス"
+
+msgid "Free office suite, the older sibling of LibreOffice"
+msgstr "LibreOfficeの先輩にあたる無料オフィス"
+
+msgid "Notes in plain Markdown files, linked together"
+msgstr "相互にリンクできるMarkdownノート"
+
+msgid "Notes, wikis and task lists in one workspace"
+msgstr "ノート、Wiki、タスクを1か所で"
+
+msgid "Open-source notes with sync and encryption"
+msgstr "同期と暗号化に対応したオープンソースのノート"
+
+msgid "Outliner for notes and journals, kept on this PC"
+msgstr "このPCに保存するアウトライン型ノートと日誌"
+
+msgid "Text and code editor with tabs"
+msgstr "タブ対応のテキスト・コードエディター"
+
+msgid "Plays almost any video or audio file"
+msgstr "ほぼすべての動画・音声を再生"
+
+msgid "Light, classic video player"
+msgstr "軽量な定番の動画プレーヤー"
+
+msgid "Minimal video player run from the keyboard"
+msgstr "キーボード操作の最小限の動画プレーヤー"
+
+msgid "Music streaming"
+msgstr "音楽ストリーミング"
+
+msgid "Music player with an equaliser"
+msgstr "イコライザー付き音楽プレーヤー"
+
+msgid "Records and edits audio"
+msgstr "音声の録音と編集"
+
+msgid "Records the screen and streams live"
+msgstr "画面の録画とライブ配信"
+
+msgid "Converts and compresses video"
+msgstr "動画の変換と圧縮"
+
+msgid "Photo and image editor"
+msgstr "写真・画像エディター"
+
+msgid "Digital painting and drawing"
+msgstr "デジタルペイントとドローイング"
+
+msgid "Vector drawing: logos, icons, diagrams"
+msgstr "ベクター描画: ロゴ、アイコン、図"
+
+msgid "Simple photo and image editor"
+msgstr "シンプルな画像エディター"
+
+msgid "Fast image viewer and batch converter"
+msgstr "高速な画像ビューアーと一括変換"
+
+msgid "3D modelling, animation and rendering"
+msgstr "3Dモデリング、アニメーション、レンダリング"
+
+msgid "Screenshots, screen recordings and quick uploads"
+msgstr "スクリーンショット、録画、すばやいアップロード"
+
+msgid "Screenshots with arrows and notes"
+msgstr "矢印やメモを付けられるスクリーンショット"
+
+msgid "Screenshots you can mark up at once"
+msgstr "すぐに書き込めるスクリーンショット"
+
+msgid "Records part of the screen as a GIF"
+msgstr "画面の一部をGIFで録画"
+
+msgid "Opens and makes ZIP, 7z, RAR and other archives"
+msgstr "ZIP、7z、RARなどの展開と作成"
+
+msgid "7-Zip with a Windows 11 style"
+msgstr "Windows 11風の7-Zip"
+
+msgid "Archive manager for many formats"
+msgstr "多形式対応の圧縮ファイル管理"
+
+msgid "Makes and opens RAR and ZIP archives"
+msgstr "RARとZIPの作成と展開"
+
+msgid "Fast archive tool for many formats"
+msgstr "多形式対応の高速アーカイバー"
+
+msgid "Code editor from Microsoft"
+msgstr "Microsoftのコードエディター"
+
+msgid "Version control for code"
+msgstr "コードのバージョン管理"
+
+msgid "Tabbed terminal for PowerShell, Command Prompt and WSL"
+msgstr "PowerShell、コマンドプロンプト、WSL用のタブ端末"
+
+msgid "The current PowerShell, newer than the one in Windows"
+msgstr "Windows付属より新しい現行のPowerShell"
+
+msgid "The Python programming language"
+msgstr "プログラミング言語Python"
+
+msgid "JavaScript runtime, long-term support version"
+msgstr "JavaScript実行環境（長期サポート版）"
+
+msgid "Runs apps in containers"
+msgstr "アプリをコンテナーで実行"
+
+msgid "Java and Kotlin IDE, free edition"
+msgstr "JavaとKotlinのIDE（無料版）"
+
+msgid "Open-source password manager"
+msgstr "オープンソースのパスワード管理"
+
+msgid "Password manager that keeps its vault on this PC"
+msgstr "保管庫をこのPCに置くパスワード管理"
+
+msgid "Password manager (subscription)"
+msgstr "パスワード管理（サブスクリプション）"
+
+msgid "VPN from the makers of Proton Mail, with a free plan"
+msgstr "Proton MailのVPN（無料プランあり）"
+
+msgid "Voice, video and text chat for communities"
+msgstr "コミュニティ向けの音声・ビデオ・テキストチャット"
+
+msgid "Team chat for work"
+msgstr "仕事用チームチャット"
+
+msgid "Messaging app"
+msgstr "メッセージアプリ"
+
+msgid "End-to-end encrypted messaging"
+msgstr "エンドツーエンド暗号化メッセージ"
+
+msgid "Video meetings"
+msgstr "ビデオ会議"
+
+msgid "Chat and meetings from Microsoft"
+msgstr "Microsoftのチャットと会議"
+
+msgid "Email, calendar and contacts"
+msgstr "メール、予定表、連絡先"
+
+msgid "This app is installed for all users, and the installer only updates it that way."
+msgstr "このアプリは全ユーザー向けにインストールされていて、インストーラーはその形でのみ更新できます。"
+
+msgid "The app is open. Close it, then press Run again."
+msgstr "アプリが起動中です。閉じてからもう一度「実行」を押してください。"
+
+msgid "The installer needs administrator rights."
+msgstr "インストーラーには管理者権限が必要です。"
+
+msgid "The installer was cancelled."
+msgstr "インストーラーはキャンセルされました。"
+
+msgid "Another installation is running. Wait for it to finish, then press Run again."
+msgstr "別のインストールが実行中です。完了後にもう一度「実行」を押してください。"
+
+msgid "Another version is already installed. Uninstall it first, then install this one."
+msgstr "別のバージョンがインストール済みです。先にアンインストールしてから、こちらをインストールしてください。"
+
+msgid "Restart Windows to finish."
+msgstr "完了するにはWindowsを再起動してください。"
+
+msgid "The installer gave up, and Windows is waiting for a restart. Restart, then press Run again."
+msgstr "インストーラーが中止し、Windowsは再起動を待っています。再起動してからもう一度「実行」を押してください。"
+
+msgid "The installer gave up without saying why. Close the app, then try again as administrator."
+msgstr "インストーラーが理由を示さず中止しました。アプリを閉じて、管理者として再試行してください。"
+
+msgid "Only winget and GitHub apps can download an installer."
+msgstr "インストーラーをダウンロードできるのはwingetとGitHubのアプリだけです。"
+
+msgid "github-pre.json cannot be read. Fix or delete it."
+msgstr "github-pre.json を読み込めません。修正するか削除してください。"
+
+msgid "{0} {1} {2}"
+msgstr "{2}年{1}{0}日"

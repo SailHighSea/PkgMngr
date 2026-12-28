@@ -2,6 +2,7 @@
 //! the Recycle Bin; registry keys are saved to a .reg file before they are deleted.
 //! Only entries from the last scan can be removed: the UI sends their positions, never paths.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     fs,
     os::windows::ffi::OsStrExt,
@@ -45,7 +46,7 @@ pub struct Leftover {
     pub size: Option<u64>,
     /// Ticked from the start. Data folders are not.
     pub sure: bool,
-    pub note: &'static str,
+    pub note: String,
     pub admin: bool,
 }
 
@@ -280,15 +281,15 @@ pub fn scan(apps: &[App], known: &[PathBuf], places: &Places, installed: &[Insta
     for app in apps {
         let keys = app_keys(&app.name, &app.id);
         if still_installed(&keys, installed) {
-            found.skipped.push(format!("{}: a copy is still installed, so nothing of it is offered.", app.name));
+            found.skipped.push(trf("{}: a copy is still installed, so nothing of it is offered.", &[&app.name]));
             continue;
         }
-        let mut add = |kind, path: String, name: &str, sure, note, admin| {
+        let mut add = |kind, path: String, name: &str, sure, note: &str, admin| {
             if shared(&path, name, installed) || found.items.iter().any(|l| l.path.eq_ignore_ascii_case(&path)) {
                 return;
             }
             let size = (kind == "folder").then(|| size(Path::new(&path))).flatten();
-            found.items.push(Leftover { app: app.name.clone(), kind, path, size, sure, note, admin: admin && !elevated });
+            found.items.push(Leftover { app: app.name.clone(), kind, path, size, sure, note: note.to_string(), admin: admin && !elevated });
         };
         let system = |path: &str| path.to_lowercase().contains(r"\program files");
 
@@ -300,7 +301,8 @@ pub fn scan(apps: &[App], known: &[PathBuf], places: &Places, installed: &[Insta
                 add("folder", path, name, true, "", admin);
             }
         }
-        for (roots, sure, note) in [(&places.programs, true, ""), (&places.data, false, "your settings and data")] {
+        let kept = tr("your settings and data");
+        for (roots, sure, note) in [(&places.programs, true, ""), (&places.data, false, kept.as_str())] {
             for root in roots {
                 for (relative, name) in matching(|inner| folders(&root.join(inner)), app) {
                     let path = root.join(relative).display().to_string();
@@ -365,7 +367,8 @@ fn bare_folders(places: &Places, installed: &[Installed], elevated: bool) -> Vec
                     continue;
                 }
                 let admin = path.to_lowercase().contains(r"\program files") && !elevated;
-                found.push(Leftover { app: name, kind: "folder", size: size(&folder), path, sure: false, note: "no programs inside", admin });
+                let no_programs = tr("no programs inside");
+                found.push(Leftover { app: name, kind: "folder", size: size(&folder), path, sure: false, note: no_programs, admin });
             }
         }
     }
@@ -390,7 +393,7 @@ pub fn cleanup(gone: &[App], places: &Places, installed: &[Installed], elevated:
 
 fn recycle(folder: &Path) -> Result<(), String> {
     if !plain_folder(folder) {
-        return Err("it is no longer a plain folder".into());
+        return Err(tr("it is no longer a plain folder"));
     }
     trash(folder)
 }
@@ -409,8 +412,8 @@ pub fn trash(path: &Path) -> Result<(), String> {
     let code = unsafe { SHFileOperationW(&mut operation) };
     match code {
         0 if !operation.fAnyOperationsAborted.as_bool() && !path.exists() => Ok(()),
-        0 => Err("not removed".into()),
-        _ => Err(format!("not removed (code {code:#x}); a file may be in use")),
+        0 => Err(tr("not removed")),
+        _ => Err(trf("not removed (code {}); a file may be in use", &[&format!("{code:#x}")])),
     }
 }
 
@@ -424,17 +427,17 @@ fn reg(args: &[&str]) -> Result<(), String> {
 }
 
 fn delete_key(path: &str, backups: &Path) -> Result<(), String> {
-    fs::create_dir_all(backups).map_err(|e| format!("no backup folder: {e}"))?;
+    fs::create_dir_all(backups).map_err(|e| trf("no backup folder: {}", &[&e]))?;
     let time = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
     let name: String = path.chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
     let file = backups.join(format!("{time}-{name}.reg"));
     let file = file.to_str().ok_or("unusable backup path")?;
-    reg(&["export", path, file, "/y"]).map_err(|e| format!("not saved, so not deleted: {e}"))?;
+    reg(&["export", path, file, "/y"]).map_err(|e| trf("not saved, so not deleted: {}", &[&e]))?;
     let Err(error) = reg(&["delete", path, "/f"]) else { return Ok(()) };
     // Windows protects some entries even from admin: take everything else.
     match prune(path, &key_names, &mut delete_empty).as_slice() {
         [] => Ok(()),
-        [first, ..] if first != path => Err(format!("The rest is removed. Windows keeps {first}: only Windows itself may delete it.")),
+        [first, ..] if first != path => Err(trf("The rest is removed. Windows keeps {}: only Windows itself may delete it.", &[&first])),
         _ => Err(error),
     }
 }

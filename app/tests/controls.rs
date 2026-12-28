@@ -28,3 +28,30 @@ fn movements_honour_the_windows_setting() {
     }
     assert!(found >= 3);
 }
+
+/// Slint puts its own tooltip at the pointer, where a long one left the window.
+#[test]
+fn the_row_hover_box_stays_inside_the_window() {
+    let ui = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
+    let read = |name: &str| std::fs::read_to_string(ui.join(name)).unwrap();
+    assert!(!read("list.slint").contains("Tooltip { Tip { text: root.item.tip"));
+    assert!(read("main.slint").contains("max(4px, min(Hover.middle - self.width / 2, root.width - self.width - 4px))"));
+}
+
+/// In one sideways-scrolling line the last chip, or Pre-release, was cut off.
+#[test]
+fn the_source_chips_wrap() {
+    let main = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/main.slint")).unwrap();
+    let row = main.split("// Source chips").nth(1).and_then(|rest| rest.split("root.can-select").next()).unwrap();
+    assert!(row.contains("FlexboxLayout") && row.contains("flex-wrap: wrap") && !row.contains("Flickable"));
+}
+
+/// A longer language must wrap or stack, not run past the edge of the page.
+#[test]
+fn long_words_have_somewhere_to_go() {
+    let read = |name: &str| std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui").join(name)).unwrap();
+    assert!(read("sheet.slint").contains("flex-wrap: wrap"));
+    assert!(read("history.slint").contains("flex-wrap: wrap") && read("history.slint").contains("if root.stacked"));
+    assert!(read("settings.slint").contains("probe.preferred-width > root.width"));
+    assert!(read("about.slint").contains("max(100px, one.need, two.need, three.need)"));
+}

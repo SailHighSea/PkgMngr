@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Button, Icon, Icons, Tick, Tile, Pill, Tip } from "parts.slint";
+import { Button, Icon, Icons, Tick, Tile, Pill, Tip, Hover } from "parts.slint";
 import { Row, Category } from "types.slint";
 
 component Sub inherits Text {
@@ -34,13 +34,26 @@ component PackageRow inherits Rectangle {
     }
     if Theme.terminal: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.edge; }
     hit := TouchArea {
+        property <length> at: self.absolute-position.y;
+        // Scrolled from under the pointer.
+        changed at => { Hover.text = ""; }
+        changed has-hover => {
+            if (self.has-hover) {
+                Hover.middle = self.absolute-position.x + self.width / 2;
+                Hover.top = self.absolute-position.y;
+                Hover.bottom = self.absolute-position.y + self.height;
+                Hover.text = root.item.tip;
+            } else if (Hover.text == root.item.tip) {
+                Hover.text = "";
+            }
+        }
         clicked => { if (!root.boxless) { root.tick(); } }
         pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { Hover.text = ""; }
             if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
                 root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }
-        if root.item.tip != "": Tooltip { Tip { text: root.item.tip; } }
     }
 
     HorizontalLayout {
@@ -68,24 +81,24 @@ component PackageRow inherits Rectangle {
             if root.item.where != "": Sub { text: root.item.where; color: root.item.where-failed ? Theme.fail : Theme.muted; }
         }
         if root.item.ignored != "": VerticalLayout { alignment: center; Sub { text: root.item.ignored; } }
-        if root.item.ignored != "": VerticalLayout { alignment: center; Button { text: "Stop ignoring"; label: "Stop ignoring updates of " + root.item.name; hint: ""; clicked => { root.press("unignore", 0px, 0px); } } }
+        if root.item.ignored != "": VerticalLayout { alignment: center; Button { text: @tr("Stop ignoring"); label: @tr("Stop ignoring updates of {}", root.item.name); hint: ""; clicked => { root.press("unignore", 0px, 0px); } } }
         if root.item.channel != "": VerticalLayout { alignment: center; Pill { text: root.item.channel; tip: root.item.channel-tip; ink: Theme.muted; } }
         if root.item.version != "": VerticalLayout { alignment: center; Pill { text: root.item.version; } }
         if root.item.available != "": VerticalLayout { alignment: center; Icon { commands: Icons.arrow; size: 14px; ink: Theme.muted; } }
         if root.item.available != "": VerticalLayout { alignment: center; Pill { text: root.item.available; ink: Theme.new; } }
-        if root.item.retry: VerticalLayout { alignment: center; Button { text: "Retry"; enabled: !root.running; clicked => { root.press("retry", 0px, 0px); } } }
+        if root.item.retry: VerticalLayout { alignment: center; Button { text: @tr("Retry"); enabled: !root.running; clicked => { root.press("retry", 0px, 0px); } } }
         if root.item.get != "": VerticalLayout { alignment: center; Button { text: root.item.get; enabled: !root.running; clicked => { root.press("get", 0px, 0px); } } }
         if root.item.download: VerticalLayout {
             alignment: center;
-            Button { plain: true; icon: Icons.download; icon-size: 15px; label: "Download the installer of " + root.item.name; on: root.item.downloading; enabled: !root.running; clicked => { root.download(); } }
+            Button { plain: true; icon: Icons.download; icon-size: 15px; label: @tr("Download the installer of {}", root.item.name); on: root.item.downloading; enabled: !root.running; clicked => { root.download(); } }
         }
         if root.item.more: VerticalLayout {
             alignment: center;
-            more := Button { plain: true; icon: Icons.more; label: "Folder of " + root.item.name; hint: "Folder"; clicked => { root.press("more", more.absolute-position.x, more.absolute-position.y + more.height + 4px); } }
+            more := Button { plain: true; icon: Icons.more; label: @tr("Folder of {}", root.item.name); hint: @tr("Folder"); clicked => { root.press("more", more.absolute-position.x, more.absolute-position.y + more.height + 4px); } }
         }
         if root.removes: VerticalLayout {
             alignment: center;
-            Button { plain: true; icon: Icons.trash; icon-size: 15px; label: "Uninstall " + root.item.name; on: root.item.ticked; ink: root.item.ticked ? Theme.fail : Theme.muted; enabled: !root.running; clicked => { root.tick(); } }
+            Button { plain: true; icon: Icons.trash; icon-size: 15px; label: @tr("Uninstall {}", root.item.name); on: root.item.ticked; ink: root.item.ticked ? Theme.fail : Theme.muted; enabled: !root.running; clicked => { root.tick(); } }
         }
     }
 }

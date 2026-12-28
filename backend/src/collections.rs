@@ -1,5 +1,6 @@
 //! Collections and backups on disk, and the Windows file dialogs that pick them.
 
+use pkgmngr_core::i18n::trf;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -55,7 +56,7 @@ pub fn write<T: Serialize>(file: &Path, value: &T) -> Result<(), String> {
         fs::write(&temp, serde_json::to_vec_pretty(value)?)?;
         fs::rename(temp, file)
     };
-    save().map_err(|e| format!("{} not saved: {e}", file.display()))
+    save().map_err(|e| trf("{} not saved: {}", &[&file.display(), &e]))
 }
 
 pub fn read_backup(file: &Path) -> Option<Backup> {

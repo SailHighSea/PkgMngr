@@ -1,5 +1,6 @@
 //! Settings in a file, so the normal and the elevated copy share them.
 
+use pkgmngr_core::i18n::trf;
 use std::{collections::BTreeMap, fs, io, path::Path};
 
 pub type Settings = BTreeMap<String, String>;
@@ -7,7 +8,7 @@ pub type Settings = BTreeMap<String, String>;
 /// `None` when there is no file yet. A file that cannot be read is an error, so that the
 /// choices in it are not taken for none.
 pub fn load(file: &Path) -> Result<Option<Settings>, String> {
-    let unreadable = |why: String| format!("{} cannot be read, so it is left as it is. Fix or delete it. ({why})", file.display());
+    let unreadable = |why: String| trf("{} cannot be read, so it is left as it is. Fix or delete it. ({})", &[&file.display(), &why]);
     match fs::read(file) {
         Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|e| unreadable(e.to_string())),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),

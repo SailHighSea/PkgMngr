@@ -35,6 +35,9 @@ This is an early version: several actions are built but not yet tried on a real 
 - **Commands you can read:** ticking packages writes the exact commands in the terminal. Nothing runs until you press Run, and uninstalling asks a second time. Commands can be shown in full or without the unattended options.
 - **Live progress:** as cards, a checklist, a tidy log or the full log, with a total bar and a Stop button, which also ends the installers the tool started.
 
+### Languages
+English, German, Spanish, French, Japanese, Korean, Portuguese (Brazil), Russian and Simplified Chinese. PkgMngr uses the language Windows is shown in and falls back to English; there is no setting. Traditional Chinese systems get English. Package names, commands, the package managers' own output and descriptions from their searches stay as they are. The translations were written by an AI; corrections are welcome in `translations/<language>/LC_MESSAGES/pkgmngr.po`.
+
 ### Turn sources off
 **Settings → Sources** has an On/Off switch for each one that is found. Off hides it from Search, Installed, Updates, the badge and the notification, and it is no longer searched or checked for updates. Nothing is uninstalled, and Collections, Back up and Cleanup still see its apps. winget also provides the categories on Search.
 
@@ -168,6 +171,7 @@ The window was rewritten without a web view. A state below that says Working was
 | Feature | State |
 |---|---|
 | winget search, installed list, updates list | Working |
+| Eight languages besides English, following Windows | Built; main pages drawn off-screen in each, not yet tried in the window |
 | Cached lists shown at start | Working |
 | Tick packages, see the exact commands, run them with live output, stop | Working |
 | Frosted glass window, light and dark | Working |
@@ -280,6 +284,8 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 
 22. Start a copy with data from an earlier version: "What's new" comes up. Press Got it and start it again: it does not. A copy with an empty data folder never shows it.
 
+23. Set `PKGMNGR_LANG` to `de`, `es`, `fr`, `ja`, `ko`, `pt_BR`, `ru` or `zh_CN` in a PowerShell window and start a `test\` copy from it: the window, the messages and the tray menu are in that language. Without it, the Windows display language decides.
+
 GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 
 pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr-backend probe_sources -- --ignored --nocapture`.
@@ -289,6 +295,7 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 |---|---|
 | `backend/` | Running the package managers, files and Windows; no UI |
 | `core/` | Command building and output parsing for winget, Scoop, Chocolatey, pip, npm, cargo and GitHub releases, and the terminal screen; no UI |
+| `translations/` | One `.po` file per language; the English sentence is the key |
 | `app/` | The window: Slint pages in `ui/`, what drives them in `src/`, the icon in `icons/` |
 | `scripts/env.ps1` | Toolchain environment |
 | `docs/UI-DESIGN.md` | UI rules |

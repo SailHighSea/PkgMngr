@@ -1,6 +1,7 @@
 //! What a right-click offers, the updates the user does not want, and the small words of a
 //! GitHub row. No Slint here.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::collections::BTreeMap;
 
 use pkgmngr_core::{selfupdate, Package};
@@ -55,45 +56,45 @@ pub fn package(tab: Page, p: &Package, about: About) -> Vec<Entry> {
     let toggle = |id: &str, text: &str, undo: &str, ticked: bool, enabled: bool| entry(id, if ticked { undo } else { text }, enabled);
     let mut menu = Vec::new();
     menu.push(match tab {
-        _ if about.fresh && !about.ticked => entry("get", "Get…", !about.running),
-        Page::Search => toggle("tick", "Select to install", "Do not install", about.ticked, free),
-        Page::Updates => toggle("tick", "Select to update", "Do not update", about.ticked, free),
-        _ => toggle("tick", "Uninstall", "Cancel uninstall", about.ticked, free && !own),
+        _ if about.fresh && !about.ticked => entry("get", tr("Get…"), !about.running),
+        Page::Search => toggle("tick", &tr("Select to install"), &tr("Do not install"), about.ticked, free),
+        Page::Updates => toggle("tick", &tr("Select to update"), &tr("Do not update"), about.ticked, free),
+        _ => toggle("tick", &tr("Uninstall"), &tr("Cancel uninstall"), about.ticked, free && !own),
     });
     if tab == Page::Updates {
-        menu.push(toggle("uninstall", "Uninstall", "Cancel uninstall", about.removing, free && !own));
+        menu.push(toggle("uninstall", &tr("Uninstall"), &tr("Cancel uninstall"), about.removing, free && !own));
         if let Some(new) = p.available.as_deref().filter(|_| !own) {
             menu.push(line());
-            menu.push(noted("skip", format!("Skip version {new}"), !about.running, "The next release is offered again"));
-            menu.push(noted("ignore", "Ignore all updates".into(), !about.running, "Until you stop ignoring it"));
+            menu.push(noted("skip", trf("Skip version {}", &[&new]), !about.running, &tr("The next release is offered again")));
+            menu.push(noted("ignore", tr("Ignore all updates"), !about.running, &tr("Until you stop ignoring it")));
         }
     }
     menu.push(line());
-    let note = if p.source.is_empty() { "No package manager can install this app" } else { "" };
-    menu.push(noted("collect", "Add to collection ›".into(), !cut && !p.source.is_empty(), note));
+    let note = if p.source.is_empty() { tr("No package manager can install this app") } else { String::new() };
+    menu.push(noted("collect", tr("Add to collection ›"), !cut && !p.source.is_empty(), &note));
     menu.push(line());
     if p.source == "github" && tab != Page::Search {
-        menu.push(if about.pre { entry("stable", "Use stable releases only", true) } else { entry("pre", "Include pre-releases", true) });
-        menu.push(entry("folder", "Open folder", true));
+        menu.push(if about.pre { entry("stable", tr("Use stable releases only"), true) } else { entry("pre", tr("Include pre-releases"), true) });
+        menu.push(entry("folder", tr("Open folder"), true));
         if about.tracked {
             menu.extend(folder(about.running));
         }
     }
     if PAGED.contains(&p.source.as_str()) && !cut {
-        menu.push(entry("news", "What’s new", true));
-        menu.push(entry("website", "Open website", true));
+        menu.push(entry("news", tr("What’s new"), true));
+        menu.push(entry("website", tr("Open website"), true));
     }
     if p.source == "github" {
-        menu.push(entry("badge", "Copy \"Add to PkgMngr\" badge", true));
+        menu.push(entry("badge", tr("Copy \"Add to PkgMngr\" badge"), true));
     }
-    menu.push(entry("name", "Copy name", true));
-    menu.push(entry("id", "Copy ID", !cut));
+    menu.push(entry("name", tr("Copy name"), true));
+    menu.push(entry("id", tr("Copy ID"), !cut));
     menu
 }
 
 /// What can be done about the folder of a tracked app.
 pub fn folder(running: bool) -> [Entry; 2] {
-    [entry("change", "Change folder…", !running), noted("forget", "Stop tracking".into(), !running, "The files stay where they are")]
+    [entry("change", tr("Change folder…"), !running), noted("forget", tr("Stop tracking"), !running, &tr("The files stay where they are"))]
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,11 +141,11 @@ pub fn channel(source: &str, version: &str, pre: bool) -> Option<(String, String
     const NAMES: [&str; 8] = ["nightly", "canary", "dev", "alpha", "beta", "preview", "rc", "pre"];
     let lower = version.to_ascii_lowercase();
     if let Some(named) = lower.split(|c: char| !c.is_ascii_alphabetic()).find(|word| NAMES.contains(word)) {
-        return Some((named.into(), format!("The version is marked \"{named}\"")));
+        return Some((named.into(), trf("The version is marked \"{}\"", &[&named])));
     }
     (source == "github").then(|| {
-        let (word, title) = if pre { ("pre", "Takes pre-releases too") } else { ("stable", "Takes stable releases only") };
-        (word.into(), title.into())
+        let (word, title) = if pre { ("pre", tr("Takes pre-releases too")) } else { ("stable", tr("Takes stable releases only")) };
+        (word.into(), title)
     })
 }
 

@@ -10,6 +10,7 @@ pub mod failure;
 pub mod genres;
 pub mod github;
 pub mod history;
+pub mod i18n;
 pub mod leftovers;
 pub mod link;
 pub mod logo;

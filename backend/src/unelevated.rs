@@ -2,6 +2,7 @@
 //! that way can use neither a pseudoconsole nor pipes of ours, so a second copy of PkgMngr
 //! is started with Explorer's rights: it runs the tool and writes what it said to a file.
 
+use pkgmngr_core::i18n::tr;
 use std::{
     fs, io,
     mem::size_of,
@@ -147,7 +148,7 @@ pub fn output(program: &Path, args: &[String]) -> io::Result<Output> {
     let written = fs::read(&report);
     let _ = fs::remove_file(&report);
     code?;
-    written.ok().and_then(|bytes| unpack(&bytes)).ok_or_else(|| io::Error::other("it could not be run without administrator rights"))
+    written.ok().and_then(|bytes| unpack(&bytes)).ok_or_else(|| io::Error::other(tr("it could not be run without administrator rights")))
 }
 
 /// The exit code, the length of the output, the output, then the errors.

@@ -1,0 +1,1877 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A light package manager for Windows"
+msgstr "Лёгкий менеджер пакетов для Windows"
+
+msgid "Portable"
+msgstr "Портативная"
+
+msgid "See every command"
+msgstr "Видна каждая команда"
+
+msgid "Nothing runs until you press Run"
+msgstr "Ничего не запускается, пока вы не нажмёте «Выполнить»"
+
+msgid "Clean uninstall"
+msgstr "Чистое удаление"
+
+msgid "Cleanup finds old leftovers too"
+msgstr "Очистка находит и старые остатки"
+
+msgid "Back up"
+msgstr "Резервная копия"
+
+msgid "Restore after reinstalling Windows"
+msgstr "Восстановление после переустановки Windows"
+
+msgid "App data folder"
+msgstr "Папка данных программы"
+
+msgid "Open the folder"
+msgstr "Открыть папку"
+
+msgid "Copy the folder path"
+msgstr "Копировать путь к папке"
+
+msgid "Path copied"
+msgstr "Путь скопирован"
+
+msgid "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."
+msgstr "В истории — последние 500 установок, обновлений и удалений, выполненных из PkgMngr. Она хранится в папке данных."
+
+msgid "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."
+msgstr "Клавиши: Ctrl+F — поиск, F5 — обновить, Ctrl+Enter — «Выполнить»."
+
+msgid "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."
+msgstr "Щитом отмечены программы, установленные для всех пользователей: для их изменения обычно нужны права администратора. «Выполнить» принимает соглашения пакетов и источников, как показано в каждой команде."
+
+msgid "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."
+msgstr "Если для логотипов выбрано «Загружать», логотипы программ без картинки на этом ПК берутся с сайтов разработчиков, и каждый может узнать, что этот ПК показывал его программу."
+
+msgid "Confirm clear"
+msgstr "Подтвердить очистку"
+
+msgid "Clear history"
+msgstr "Очистить историю"
+
+msgid "Succeeded"
+msgstr "Успешно"
+
+msgid "Failed"
+msgstr "Ошибка"
+
+msgid "Open folder"
+msgstr "Открыть папку"
+
+msgid "Find leftovers"
+msgstr "Найти остатки"
+
+msgid "Stop ignoring"
+msgstr "Не пропускать"
+
+msgid "Stop ignoring updates of {}"
+msgstr "Не пропускать обновления {}"
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Download the installer of {}"
+msgstr "Скачать установщик {}"
+
+msgid "Folder of {}"
+msgstr "Папка {}"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Uninstall {}"
+msgstr "Удалить {}"
+
+msgid "Minimise"
+msgstr "Свернуть"
+
+msgid "Maximise or restore"
+msgstr "Развернуть или восстановить"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Restart as admin"
+msgstr "Перезапустить от администратора"
+
+msgid "Search (Enter)"
+msgstr "Поиск (Enter)"
+
+msgid "Refresh (F5)"
+msgstr "Обновить (F5)"
+
+msgid "Scan again"
+msgstr "Сканировать снова"
+
+msgid "Package name or GitHub owner/repo, then Enter"
+msgstr "Имя пакета или owner/repo на GitHub, затем Enter"
+
+msgid "Filter packages"
+msgstr "Фильтр пакетов"
+
+msgid "Search packages"
+msgstr "Поиск пакетов"
+
+msgid "Searches GitHub for the program's name"
+msgstr "Ищет название программы на GitHub"
+
+msgid "Stable"
+msgstr "Стабильная"
+
+msgid "Pre-release"
+msgstr "Предварительная"
+
+msgid "Select all"
+msgstr "Выбрать все"
+
+msgid "Unselect all"
+msgstr "Снять выделение"
+
+msgid "A web link opened {}"
+msgstr "Ссылка из браузера открыла {}"
+
+msgid "Anyone can publish an app. Check the owner before you install."
+msgstr "Опубликовать программу может кто угодно. Проверьте владельца перед установкой."
+
+msgid "Copy GitHub address"
+msgstr "Копировать адрес GitHub"
+
+msgid "Use this"
+msgstr "Выбрать"
+
+msgid "Commands copied"
+msgstr "Команды скопированы"
+
+msgid "Running"
+msgstr "Выполняется"
+
+msgid "Checking"
+msgstr "Проверка"
+
+msgid "Ready"
+msgstr "Готово"
+
+msgid "Administrator"
+msgstr "Администратор"
+
+msgid "Standard user"
+msgstr "Обычный пользователь"
+
+msgid "Keep PkgMngr in the tray?"
+msgstr "Оставить PkgMngr в трее?"
+
+msgid "In the tray it goes on checking for updates. You can change this in Settings."
+msgstr "В трее программа продолжит искать обновления. Это можно изменить в настройках."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Keep in tray"
+msgstr "Оставить в трее"
+
+msgid "New collection, then Enter"
+msgstr "Новая подборка, затем Enter"
+
+msgid "New collection name"
+msgstr "Название новой подборки"
+
+msgid "What's new"
+msgstr "Что нового"
+
+msgid "Web view"
+msgstr "Веб-версия"
+
+msgid "Now"
+msgstr "Сейчас"
+
+msgid "Measured on one PC."
+msgstr "Измерено на одном ПК."
+
+msgid "All release notes"
+msgstr "Все примечания к версиям"
+
+msgid "Got it"
+msgstr "Понятно"
+
+msgid "Yes, use my folder"
+msgstr "Да, использовать мою папку"
+
+msgid "Update it where it is. Settings and data stay."
+msgstr "Обновить там, где она лежит. Настройки и данные сохранятся."
+
+msgid "No, install a new copy"
+msgstr "Нет, установить новую копию"
+
+msgid "Downloads the app from its release."
+msgstr "Скачивает программу из релиза."
+
+msgid "Install to"
+msgstr "Установить в"
+
+msgid "Browse…"
+msgstr "Обзор…"
+
+msgid "App name"
+msgstr "Название программы"
+
+msgid "Program file name"
+msgstr "Имя файла программы"
+
+msgid "Updates keep this name, so shortcuts keep working."
+msgstr "При обновлениях имя сохраняется, поэтому ярлыки продолжают работать."
+
+msgid "Add to Start menu"
+msgstr "Добавить в меню «Пуск»"
+
+msgid "Add a desktop shortcut"
+msgstr "Добавить ярлык на рабочий стол"
+
+msgid "Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."
+msgstr "Windows не позволяет программам закрепляться на панели задач. Щёлкните программу в меню «Пуск» правой кнопкой и выберите «Закрепить на панели задач»."
+
+msgid "Default"
+msgstr "Обычная"
+
+msgid "Terminal"
+msgstr "Терминал"
+
+msgid "SOURCES"
+msgstr "ИСТОЧНИКИ"
+
+msgid "On"
+msgstr "Вкл"
+
+msgid "Off"
+msgstr "Выкл"
+
+msgid "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled."
+msgstr "Выключенный источник скрыт из поиска, установленных, обновлений и счётчика. Ничего не удаляется."
+
+msgid "Open {}"
+msgstr "Открыть {}"
+
+msgid "Remove {} from this collection"
+msgstr "Убрать {} из подборки"
+
+msgid "Latest"
+msgstr "Последняя"
+
+msgid "Scan"
+msgstr "Сканировать"
+
+msgid "All backups"
+msgstr "Все копии"
+
+msgid "Open this backup"
+msgstr "Открыть эту копию"
+
+msgid "Show the file"
+msgstr "Показать файл"
+
+msgid "Delete this backup"
+msgstr "Удалить эту копию"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Name, e.g. Fresh Windows install"
+msgstr "Название, напр. Чистая установка Windows"
+
+msgid "Collection name"
+msgstr "Название подборки"
+
+msgid "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+msgstr "Вставьте команды, напр.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+
+msgid "Commands"
+msgstr "Команды"
+
+msgid "Export to a file"
+msgstr "Экспорт в файл"
+
+msgid "Delete this collection"
+msgstr "Удалить эту подборку"
+
+msgid "Save to another folder"
+msgstr "Сохранить в другую папку"
+
+msgid "Choose a backup file"
+msgstr "Выбрать файл копии"
+
+msgid "Tick the usual bloat"
+msgstr "Отметить обычный балласт"
+
+msgid "Tick packages to build a command."
+msgstr "Отметьте пакеты, чтобы составить команду."
+
+msgid "Show or hide the full output of {}"
+msgstr "Показать или скрыть весь вывод {}"
+
+msgid "Remove {}"
+msgstr "Убрать {}"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Keep all"
+msgstr "Оставить всё"
+
+msgid "Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."
+msgstr "Папки отправляются в корзину. Разделы реестра сначала сохраняются в файл .reg."
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Copy"
+msgstr "Копировать"
+
+msgid "Open now: {}. An app which only hides in the tray is ended."
+msgstr "Сейчас открыты: {}. Программа, скрытая в трее, будет завершена."
+
+msgid "Close, update and reopen"
+msgstr "Закрыть, обновить и открыть"
+
+msgid "Update anyway"
+msgstr "Всё равно обновить"
+
+msgid "Your folder · {}"
+msgstr "Ваша папка · {}"
+
+msgid "Installed by PkgMngr · {}"
+msgstr "Установлено PkgMngr · {}"
+
+msgid "Replaces files in {} · backup first"
+msgstr "Заменит файлы в {} · сначала копия"
+
+msgid "In terminal ×"
+msgstr "В терминале ×"
+
+msgid "Get"
+msgstr "Получить"
+
+msgid "winget shortened this id, so it cannot be selected"
+msgstr "winget сократил этот идентификатор, выбрать его нельзя"
+
+msgid "all updates"
+msgstr "все обновления"
+
+msgid "skips {}"
+msgstr "пропускает {}"
+
+msgid "GitHub has nothing named {}"
+msgstr "На GitHub нет ничего с именем {}"
+
+msgid "Which one is in {}? Check before choosing."
+msgstr "Что лежит в {}? Проверьте перед выбором."
+
+msgid "Asking winget…"
+msgstr "Запрос к winget…"
+
+msgid "Show more from winget"
+msgstr "Показать ещё из winget"
+
+msgid "Do you already have {}?"
+msgstr "У вас уже есть {}?"
+
+msgid "Choose folder…"
+msgstr "Выбрать папку…"
+
+msgid "Install a new copy"
+msgstr "Установить заново"
+
+msgid "✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update"
+msgstr "✓ {} найден\n✓ {} в папке\n✓ Перед каждым обновлением делается копия"
+
+msgid "Use this folder"
+msgstr "Использовать эту папку"
+
+msgid "Add this app"
+msgstr "Добавить программу"
+
+msgid "Is this the right folder?"
+msgstr "Это нужная папка?"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "PkgMngr's own copy is no longer tracked. Its files are still in {}."
+msgstr "Копия от PkgMngr больше не отслеживается. Её файлы остались в {}."
+
+msgid "{} is added"
+msgstr "{} добавлен"
+
+msgid "Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup."
+msgstr "В папке пока ничего не менялось. «Обновить сейчас» заменит её последним релизом после создания копии."
+
+msgid "Later"
+msgstr "Позже"
+
+msgid "Update now"
+msgstr "Обновить сейчас"
+
+msgid "Install {}"
+msgstr "Установить {}"
+
+msgid "Add to terminal"
+msgstr "Добавить в терминал"
+
+msgid "pre-releases too"
+msgstr "и предварительные версии"
+
+msgid "stable releases only"
+msgstr "только стабильные версии"
+
+msgid " Its files are still in {}."
+msgstr " Файлы остались в {}."
+
+msgid "{} is no longer tracked.{}"
+msgstr "{} больше не отслеживается.{}"
+
+msgid "Could not scan: {}"
+msgstr "Не удалось просканировать: {}"
+
+msgid "Scanning… · This can take a minute."
+msgstr "Сканирование… · Это может занять минуту."
+
+msgid "Find what removed apps left behind"
+msgstr "Найти то, что осталось от удалённых программ"
+
+msgid "Nothing left behind"
+msgstr "Остатков нет"
+
+msgid "{} left things behind"
+msgstr "Программ с остатками: {}"
+
+msgid "{} · Last scan {}{}"
+msgstr "{} · Последнее сканирование {}{}"
+
+msgid "Scanning…"
+msgstr "Сканирование…"
+
+msgid "This can take a minute."
+msgstr "Это может занять минуту."
+
+msgid "Folders, registry keys and program folders with no program in them."
+msgstr "Папки, разделы реестра и папки программ без самой программы."
+
+msgid "needs admin"
+msgstr "нужны права админа"
+
+msgid "Removing…"
+msgstr "Удаление…"
+
+msgid "Copy path"
+msgstr "Копировать путь"
+
+msgid "Copy commands"
+msgstr "Копировать команды"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Collections could not be read, so nothing was added"
+msgstr "Подборки не читаются, ничего не добавлено"
+
+msgid "Already in this collection"
+msgstr "Уже есть в этой подборке"
+
+msgid "✓ Added to {}"
+msgstr "✓ Добавлено в {}"
+
+msgid "Not added"
+msgstr "Не добавлено"
+
+msgid "Opening in the browser…"
+msgstr "Открывается в браузере…"
+
+msgid " {} to {}"
+msgstr " {} → {}"
+
+msgid "{} failed: {}"
+msgstr "Сбой ({}): {}"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Yesterday"
+msgstr "Вчера"
+
+msgid "just now"
+msgstr "только что"
+
+msgid "{} min ago"
+msgstr "{} мин назад"
+
+msgid "{} h ago"
+msgstr "{} ч назад"
+
+msgid "No leftovers found."
+msgstr "Остатки не найдены."
+
+msgid "Leftovers found: {}"
+msgstr "Найдено остатков: {}"
+
+msgid "Nothing found."
+msgstr "Ничего не найдено."
+
+msgid "Checking…"
+msgstr "Проверка…"
+
+msgid "1 package"
+msgstr "1 пакет"
+
+msgid "{} packages"
+msgstr "Пакетов: {}"
+
+msgid ", checking…"
+msgstr ", проверка…"
+
+msgid "Nothing to show."
+msgstr "Нечего показать."
+
+msgid "Changes are saved at once."
+msgstr "Изменения сохраняются сразу."
+
+msgid "What PkgMngr has run, and apps it saw removed"
+msgstr "Что запускал PkgMngr и какие программы исчезли"
+
+msgid "Version {}"
+msgstr "Версия {}"
+
+msgid "Type a name and press Enter, or pick a category."
+msgstr "Введите название и нажмите Enter или выберите категорию."
+
+msgid "{} ignored"
+msgstr "Пропущено: {}"
+
+msgid "{} installed"
+msgstr "Установлено: {}"
+
+msgid "{} to update"
+msgstr "К обновлению: {}"
+
+msgid "Settings not saved: {}"
+msgstr "Настройки не сохранены: {}"
+
+msgid "{} ticked before the restart. Check the commands, then confirm Run."
+msgstr "До перезапуска отмечено: {}. Проверьте команды и подтвердите запуск."
+
+msgid "Get…"
+msgstr "Получить…"
+
+msgid "Select to install"
+msgstr "Выбрать для установки"
+
+msgid "Do not install"
+msgstr "Не устанавливать"
+
+msgid "Select to update"
+msgstr "Выбрать для обновления"
+
+msgid "Do not update"
+msgstr "Не обновлять"
+
+msgid "Uninstall"
+msgstr "Удалить"
+
+msgid "Cancel uninstall"
+msgstr "Отменить удаление"
+
+msgid "Skip version {}"
+msgstr "Пропустить версию {}"
+
+msgid "The next release is offered again"
+msgstr "Следующий выпуск снова будет предложен"
+
+msgid "Ignore all updates"
+msgstr "Пропускать все обновления"
+
+msgid "Until you stop ignoring it"
+msgstr "Пока вы не отмените пропуск"
+
+msgid "No package manager can install this app"
+msgstr "Ни один менеджер пакетов не может установить эту программу"
+
+msgid "Add to collection ›"
+msgstr "Добавить в подборку ›"
+
+msgid "Use stable releases only"
+msgstr "Только стабильные версии"
+
+msgid "Include pre-releases"
+msgstr "Включать предварительные"
+
+msgid "What’s new"
+msgstr "Что нового"
+
+msgid "Open website"
+msgstr "Открыть сайт"
+
+msgid "Copy \"Add to PkgMngr\" badge"
+msgstr "Копировать значок «Добавить в PkgMngr»"
+
+msgid "Copy name"
+msgstr "Копировать название"
+
+msgid "Copy ID"
+msgstr "Копировать ID"
+
+msgid "Change folder…"
+msgstr "Сменить папку…"
+
+msgid "Stop tracking"
+msgstr "Не отслеживать"
+
+msgid "The files stay where they are"
+msgstr "Файлы останутся на месте"
+
+msgid "The version is marked \"{}\""
+msgstr "Версия помечена как «{}»"
+
+msgid "Takes pre-releases too"
+msgstr "Берёт и предварительные версии"
+
+msgid "Takes stable releases only"
+msgstr "Берёт только стабильные версии"
+
+msgid "PkgMngr is up to date"
+msgstr "PkgMngr обновлён"
+
+msgid "Update available: {}"
+msgstr "Доступно обновление: {}"
+
+msgid "Updated to {}"
+msgstr "Обновлено до {}"
+
+msgid "Restart to use it"
+msgstr "Перезапустите, чтобы применить"
+
+msgid "Could not check for updates"
+msgstr "Не удалось проверить обновления"
+
+msgid "Checking for updates…"
+msgstr "Проверка обновлений…"
+
+msgid "Press Run to update"
+msgstr "Нажмите «Выполнить» для обновления"
+
+msgid "Update PkgMngr"
+msgstr "Обновить PkgMngr"
+
+msgid "Restart PkgMngr"
+msgstr "Перезапустить PkgMngr"
+
+msgid "Check again"
+msgstr "Проверить снова"
+
+msgid "1 package update"
+msgstr "1 обновление пакета"
+
+msgid "{} package updates"
+msgstr "Обновлений пакетов: {}"
+
+msgid "{}. Click to see them."
+msgstr "{}. Нажмите, чтобы посмотреть."
+
+msgid " and "
+msgstr " и "
+
+msgid "Installed"
+msgstr "Установленные"
+
+msgid "Not installed"
+msgstr "Не установлено"
+
+msgid "Not installed · {}"
+msgstr "Не установлено · {}"
+
+msgid "Press Run"
+msgstr "Нажмите «Выполнить»"
+
+msgid "Reading…"
+msgstr "Чтение…"
+
+msgid "Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way."
+msgstr "Пока пусто. Здесь появится то, что вы установите, обновите или удалите кнопкой «Выполнить», и программы, удалённые иначе."
+
+msgid "Nothing of this kind."
+msgstr "Таких записей нет."
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Backups"
+msgstr "Копии"
+
+msgid "app backup"
+msgstr "копия программы"
+
+msgid "registry file"
+msgstr "файл реестра"
+
+msgid "Logos"
+msgstr "Логотипы"
+
+msgid "Leftovers could not be searched: {}"
+msgstr "Не удалось найти остатки: {}"
+
+msgid "Start with Windows not set: {}"
+msgstr "Автозапуск не настроен: {}"
+
+msgid "Links not set up: {}"
+msgstr "Ссылки не настроены: {}"
+
+msgid "Install"
+msgstr "Установить"
+
+msgid "It did not finish."
+msgstr "Не завершено."
+
+msgid "Restart Windows to finish"
+msgstr "Перезагрузите Windows для завершения"
+
+msgid "Restart the app to finish the update. It stays in Updates until then."
+msgstr "Перезапустите программу, чтобы завершить обновление. До этого она останется в обновлениях."
+
+msgid "Retry for everyone"
+msgstr "Повторить для всех"
+
+msgid "Sample: nothing is run."
+msgstr "Пример: ничего не запускается."
+
+msgid "Stop"
+msgstr "Стоп"
+
+msgid "Confirm uninstall ({})"
+msgstr "Подтвердить удаление ({})"
+
+msgid "Confirm run ({})"
+msgstr "Подтвердить запуск ({})"
+
+msgid "Run"
+msgstr "Выполнить"
+
+msgid "Not on this PC"
+msgstr "Нет на этом ПК"
+
+msgid "To remove"
+msgstr "К удалению"
+
+msgid "Already removed"
+msgstr "Уже удалено"
+
+msgid "Apps"
+msgstr "Программы"
+
+msgid "My collection"
+msgstr "Моя подборка"
+
+msgid "Import…"
+msgstr "Импорт…"
+
+msgid "My apps {}"
+msgstr "Мои программы {}"
+
+msgid "Windows and maker apps {}"
+msgstr "Программы Windows и производителя {}"
+
+msgid "{} of {} picked"
+msgstr "Выбрано {} из {}"
+
+msgid "{} in this backup"
+msgstr "В этой копии: {}"
+
+msgid "install by hand"
+msgstr "установить вручную"
+
+msgid "Your collections could not be read, so nothing is changed."
+msgstr "Не удалось прочитать подборки, ничего не изменено."
+
+msgid "No apps in this collection. Tick packages, then use + New to save them."
+msgstr "В подборке нет программ. Отметьте пакеты и сохраните их через «+ Новая»."
+
+msgid "by hand"
+msgstr "вручную"
+
+msgid "in backup, not on this PC"
+msgstr "есть в копии, нет на этом ПК"
+
+msgid "in backup, install by hand"
+msgstr "есть в копии, установить вручную"
+
+msgid "needed by Windows"
+msgstr "нужно Windows"
+
+msgid "needed by hardware"
+msgstr "нужно оборудованию"
+
+msgid "usual bloat"
+msgstr "обычный балласт"
+
+msgid "not in backup"
+msgstr "нет в копии"
+
+msgid "not in backup · {}"
+msgstr "нет в копии · {}"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "already here"
+msgstr "уже есть"
+
+msgid "After reinstalling Windows, open your backup to put your apps back and to see what came extra."
+msgstr "После переустановки Windows откройте копию, чтобы вернуть программы и увидеть лишнее."
+
+msgid "Looking for backups…"
+msgstr "Поиск копий…"
+
+msgid "No backup in PkgMngrData yet. Make one under Back up, or choose a file."
+msgstr "В PkgMngrData пока нет копий. Создайте её в разделе «Резервная копия» или выберите файл."
+
+msgid "Delete the {} backup?"
+msgstr "Удалить копию от {}?"
+
+msgid "It goes to the Recycle Bin."
+msgstr "Она попадёт в корзину."
+
+msgid " · all on this PC"
+msgstr " · всё на этом ПК"
+
+msgid " · {} missing on this PC"
+msgstr " · нет на этом ПК: {}"
+
+msgid "Choose a backup file…"
+msgstr "Выбрать файл копии…"
+
+msgid "One you saved somewhere else"
+msgstr "Сохранённый в другом месте"
+
+msgid "Waiting for the list of installed apps…"
+msgstr "Ожидание списка установленных программ…"
+
+msgid "Nothing here."
+msgstr "Здесь пусто."
+
+msgid "{} to install · {} to remove"
+msgstr "Установить: {} · удалить: {}"
+
+msgid "Undo removing {}"
+msgstr "Вернуть {}"
+
+msgid "Confirm delete"
+msgstr "Подтвердить удаление"
+
+msgid "Back up {} anyway…"
+msgstr "Всё равно сохранить {}…"
+
+msgid "Back up {}"
+msgstr "Сохранить {}"
+
+msgid "Nothing to do."
+msgstr "Делать нечего."
+
+msgid "{} in the terminal: check them, then press Run."
+msgstr "В терминале: {}. Проверьте и нажмите «Выполнить»."
+
+msgid " {} already done, skipped."
+msgstr " Уже сделано, пропущено: {}."
+
+msgid "at least"
+msgstr "не меньше"
+
+msgid "about"
+msgstr "около"
+
+msgid "‹ Categories"
+msgstr "‹ Категории"
+
+msgid "All sources"
+msgstr "Все источники"
+
+msgid "Ignored {}"
+msgstr "Пропущенные {}"
+
+msgid "Find leftovers of “{}”"
+msgstr "Найти остатки «{}»"
+
+msgid "Get {}…"
+msgstr "Получить {}…"
+
+msgid "Searching GitHub…"
+msgstr "Поиск на GitHub…"
+
+msgid "Find the repo for a folder…"
+msgstr "Найти репозиторий для папки…"
+
+msgid "↑ 1 update"
+msgstr "↑ 1 обновление"
+
+msgid "↑ {} updates"
+msgstr "↑ Обновлений: {}"
+
+msgid "Packages"
+msgstr "Пакеты"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "available"
+msgstr "доступно"
+
+msgid "Admin"
+msgstr "Админ"
+
+msgid "Disk {}"
+msgstr "Диск {}"
+
+msgid "{} GB free"
+msgstr "{} ГБ свободно"
+
+msgid "ready: restart"
+msgstr "готово: перезапуск"
+
+msgid "Checked"
+msgstr "Проверено"
+
+msgid "↓ total"
+msgstr "↓ всего"
+
+msgid "↑ total"
+msgstr "↑ всего"
+
+msgid "yes"
+msgstr "да"
+
+msgid "no"
+msgstr "нет"
+
+msgid "Save pasted commands"
+msgstr "Сохранить вставленные команды"
+
+msgid "Save the {} ticked"
+msgstr "Сохранить отмеченные ({})"
+
+msgid "Wait for the commands to finish."
+msgstr "Дождитесь завершения команд."
+
+msgid "That collection is gone."
+msgstr "Этой подборки больше нет."
+
+msgid "Saved {} apps to {}"
+msgstr "Программ сохранено: {} в {}"
+
+msgid "Saved to {}"
+msgstr "Сохранено в {}"
+
+msgid "No install or uninstall commands found in that text."
+msgstr "В тексте нет команд установки или удаления."
+
+msgid "That link was not understood."
+msgstr "Ссылка не распознана."
+
+msgid "Updates available"
+msgstr "Доступны обновления"
+
+msgid "There is no data folder."
+msgstr "Нет папки данных."
+
+msgid "Skipped: stopped."
+msgstr "Пропущено: остановлено."
+
+msgid "Waiting for {} to close…"
+msgstr "Ожидание закрытия {}…"
+
+msgid "Scoop's installer refuses to run as administrator. Start PkgMngr normally."
+msgstr "Установщик Scoop не работает от администратора. Запустите PkgMngr обычным образом."
+
+msgid "{} is not installed."
+msgstr "{} не установлен."
+
+msgid "Scoop is installed."
+msgstr "Scoop установлен."
+
+msgid "Succeeded."
+msgstr "Успешно."
+
+msgid "Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself."
+msgstr "{} остановлен. Установка, уже переданная Windows (MSI или Store) или идущая от администратора, продолжится сама."
+
+msgid "Could not start {}: {}"
+msgstr "Не удалось запустить {}: {}"
+
+msgid "winget was not found."
+msgstr "winget не найден."
+
+msgid "winget lists no website for this app."
+msgstr "winget не указывает сайт этой программы."
+
+msgid "There is no page for this package."
+msgstr "Для этого пакета нет страницы."
+
+msgid "No release notes listed, so the website was opened"
+msgstr "Примечаний нет, поэтому открыт сайт"
+
+msgid "Commands are already running."
+msgstr "Команды уже выполняются."
+
+msgid "The list has changed, so nothing was removed. Search again."
+msgstr "Список изменился, поэтому ничего не удалено. Повторите поиск."
+
+msgid "Wait for the commands to finish, or stop them first."
+msgstr "Дождитесь завершения команд или сначала остановите их."
+
+msgid "Not restarted: {}"
+msgstr "Не перезапущено: {}"
+
+msgid "{} cannot be read"
+msgstr "Не удаётся прочитать {}"
+
+msgid "{} is not a PkgMngr backup"
+msgstr "{} — не копия PkgMngr"
+
+msgid "{} is not a collection"
+msgstr "{} — не подборка"
+
+msgid "GitHub apps could not be listed."
+msgstr "Не удалось получить список программ GitHub."
+
+msgid "It is not installed."
+msgstr "Не установлено."
+
+msgid "{} not saved: {}"
+msgstr "{} не сохранён: {}"
+
+msgid "The app name cannot hold \\ / : * ? \" < > |"
+msgstr "Название не может содержать \\ / : * ? \" < > |"
+
+msgid "The program file name must be a plain name ending in .exe."
+msgstr "Имя файла программы должно быть простым и оканчиваться на .exe."
+
+msgid "That is not a folder."
+msgstr "Это не папка."
+
+msgid "Choose a new or empty folder."
+msgstr "Выберите новую или пустую папку."
+
+msgid "{} is not on GitHub"
+msgstr "{} нет на GitHub"
+
+msgid "{} has no stable release on GitHub. It may have a pre-release."
+msgstr "У {} нет стабильного релиза на GitHub. Возможно, есть предварительный."
+
+msgid "GitHub's answer for {} could not be read"
+msgstr "Не удалось разобрать ответ GitHub для {}"
+
+msgid "GitHub did not answer for {}"
+msgstr "GitHub не ответил по {}"
+
+msgid "GitHub did not answer. It allows 10 searches a minute; try again shortly."
+msgstr "GitHub не ответил. Разрешено 10 поисков в минуту, повторите чуть позже."
+
+msgid "No program name to search for in that folder."
+msgstr "В папке нет имени программы для поиска."
+
+msgid "github.json cannot be read"
+msgstr "Не удаётся прочитать github.json"
+
+msgid "The folder holds a link to somewhere else, so it cannot be updated safely."
+msgstr "В папке есть ссылка в другое место, безопасно обновить нельзя."
+
+msgid "The folder is too big to be one portable app. Choose the app's own folder."
+msgstr "Папка слишком велика для одной портативной программы. Выберите папку самой программы."
+
+msgid "Choose the folder that holds just this app."
+msgstr "Выберите папку только с этой программой."
+
+msgid "There is no .exe in that folder."
+msgstr "В этой папке нет .exe."
+
+msgid "Choose a folder that holds just this app."
+msgstr "Выберите папку, где только эта программа."
+
+msgid "{} was saved under your name, {}."
+msgstr "{} сохранён под вашим именем {}."
+
+msgid "Could not tell which file {} replaces, so it was added beside yours. Shortcuts to the old file still start the old version."
+msgstr "Неясно, какой файл заменяет {}, поэтому он добавлен рядом. Ярлыки старого файла запускают старую версию."
+
+msgid "An unfinished backup could not be removed: {}"
+msgstr "Не удалось удалить незаконченную копию: {}"
+
+msgid "Not backed up, so not updated: {}"
+msgstr "Копия не создана, поэтому не обновлено: {}"
+
+msgid "The last backup could not be replaced: {}"
+msgstr "Не удалось заменить прошлую копию: {}"
+
+msgid "The new backup could not be put in place: {}"
+msgstr "Не удалось разместить новую копию: {}"
+
+msgid "Downloading {}: {} of {} MB"
+msgstr "Загрузка {}: {} из {} МБ"
+
+msgid "The download did not finish. {}"
+msgstr "Загрузка не завершена. {}"
+
+msgid "The download did not finish."
+msgstr "Загрузка не завершена."
+
+msgid "The file could not be checked."
+msgstr "Не удалось проверить файл."
+
+msgid "The download is not the size GitHub gave."
+msgstr "Размер загрузки не совпадает с указанным GitHub."
+
+msgid "SHA-256 matches"
+msgstr "SHA-256 совпадает"
+
+msgid "The download does not match GitHub's SHA-256. Nothing was installed."
+msgstr "Загрузка не совпадает с SHA-256 от GitHub. Ничего не установлено."
+
+msgid "GitHub gave no checksum; only the size was checked"
+msgstr "GitHub не дал контрольную сумму, проверен только размер"
+
+msgid "The archive could not be unpacked."
+msgstr "Не удалось распаковать архив."
+
+msgid "The archive is empty."
+msgstr "Архив пуст."
+
+msgid "Close the app, then press Run again."
+msgstr "Закройте программу и снова нажмите «Выполнить»."
+
+msgid "{}. The old version could not be put back. It is in {}"
+msgstr "{}. Не удалось вернуть старую версию. Она в {}"
+
+msgid "Could not tell which file is the program, so it was not renamed and has no shortcut."
+msgstr "Неясно, какой файл — программа, поэтому он не переименован и без ярлыка."
+
+msgid "{} was not renamed: {}"
+msgstr "{} не переименован: {}"
+
+msgid "The {} folder was not found."
+msgstr "Папка {} не найдена."
+
+msgid "Added to the {}."
+msgstr "Добавлено: {}."
+
+msgid "This release has no portable Windows file (.zip, .7z or .exe)."
+msgstr "В этом релизе нет портативного файла для Windows (.zip, .7z или .exe)."
+
+msgid "Downloaded {} {} ({}).\n{}"
+msgstr "Скачано: {} {} ({}).\n{}"
+
+msgid "The folder cannot be checked, so nothing was done: {}"
+msgstr "Папку не проверить, ничего не сделано: {}"
+
+msgid "No longer tracked. Your folder was left as it is:\n{}"
+msgstr "Больше не отслеживается. Ваша папка не тронута:\n{}"
+
+msgid "Moved to the Recycle Bin."
+msgstr "Перемещено в корзину."
+
+msgid "The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}"
+msgstr "Папка не найдена, в корзину ничего не перемещено. Больше не отслеживается:\n{}"
+
+msgid "Installed {} {} ({}).\n{}"
+msgstr "Установлено: {} {} ({}).\n{}"
+
+msgid "{} cannot be read, so it is left as it is. Fix or delete it. ({})"
+msgstr "{} не читается и оставлен как есть. Исправьте или удалите его. ({})"
+
+msgid "History not saved: {}"
+msgstr "История не сохранена: {}"
+
+msgid "History not cleared: {}"
+msgstr "История не очищена: {}"
+
+msgid "PkgMngr is already running. Open it from its window or its tray icon."
+msgstr "PkgMngr уже запущен. Откройте его через окно или значок в трее."
+
+msgid "PkgMngr could not start.\n\n{}"
+msgstr "Не удалось запустить PkgMngr.\n\n{}"
+
+msgid "{}: a copy is still installed, so nothing of it is offered."
+msgstr "{}: копия ещё установлена, поэтому ничего не предлагается."
+
+msgid "your settings and data"
+msgstr "ваши настройки и данные"
+
+msgid "no programs inside"
+msgstr "внутри нет программ"
+
+msgid "it is no longer a plain folder"
+msgstr "это уже не обычная папка"
+
+msgid "not removed"
+msgstr "не удалено"
+
+msgid "not removed (code {}); a file may be in use"
+msgstr "не удалено (код {}); возможно, файл занят"
+
+msgid "no backup folder: {}"
+msgstr "нет папки копий: {}"
+
+msgid "not saved, so not deleted: {}"
+msgstr "не сохранено, поэтому не удалено: {}"
+
+msgid "The rest is removed. Windows keeps {}: only Windows itself may delete it."
+msgstr "Остальное удалено. Windows сохраняет {}: удалить это может только сама Windows."
+
+msgid "Windows could not apply the update: {}"
+msgstr "Windows не смогла применить обновление: {}"
+
+msgid "no reason given"
+msgstr "причина не указана"
+
+msgid "It cannot be told which program to reopen: quit it, then press Run again."
+msgstr "Неясно, какую программу открыть снова: закройте её и нажмите «Выполнить»."
+
+msgid "It has no window to close: quit it from the tray, then open it."
+msgstr "Нет окна для закрытия: выйдите через трей и откройте снова."
+
+msgid "It cannot be reopened from here: close and open it yourself."
+msgstr "Отсюда не открыть снова: закройте и откройте сами."
+
+msgid "Stopped while waiting for it to close."
+msgstr "Остановлено во время ожидания закрытия."
+
+msgid "It is still open, so it was left as it is."
+msgstr "Всё ещё открыта, поэтому оставлена как есть."
+
+msgid "updated to {}: open it as usual"
+msgstr "обновлено до {}: откройте как обычно"
+
+msgid "It is not running: open it as usual."
+msgstr "Не запущена: откройте как обычно."
+
+msgid "restarted, now {}"
+msgstr "перезапущено, теперь {}"
+
+msgid "The old exe could not be moved: {}"
+msgstr "Не удалось переместить старый exe: {}"
+
+msgid "The new exe could not be put in place: {}"
+msgstr "Не удалось разместить новый exe: {}"
+
+msgid "The download does not hold PkgMngr."
+msgstr "В загрузке нет PkgMngr."
+
+msgid "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page."
+msgstr "GitHub не дал контрольную сумму для этого релиза, поэтому PkgMngr не обновлён. Повторите позже или скачайте со страницы Releases."
+
+msgid "PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData."
+msgstr "PkgMngr не может удалить себя. Закройте его и удалите exe и PkgMngrData."
+
+msgid "{} is already in place. Restart PkgMngr to use it."
+msgstr "{} уже на месте. Перезапустите PkgMngr."
+
+msgid "PkgMngr is up to date."
+msgstr "PkgMngr обновлён."
+
+msgid "That release has no PkgMngr zip."
+msgstr "В этом релизе нет zip-файла PkgMngr."
+
+msgid "The folder of PkgMngr cannot be written ({}). Restart as administrator, then press Run again."
+msgstr "Нет записи в папку PkgMngr ({}). Перезапустите от администратора и нажмите «Выполнить»."
+
+msgid "Updated PkgMngr to {} ({}).\n{}\nRestart PkgMngr to use it."
+msgstr "PkgMngr обновлён до {} ({}).\n{}\nПерезапустите PkgMngr."
+
+msgid "{} already exists, so it was left as it is."
+msgstr "{} уже существует и оставлен как есть."
+
+msgid "Shortcut not made: {}"
+msgstr "Ярлык не создан: {}"
+
+msgid "Shortcut not made."
+msgstr "Ярлык не создан."
+
+msgid "{} is unavailable: {}"
+msgstr "{} недоступен: {}"
+
+msgid "{} failed (exit {}): {}"
+msgstr "{}: сбой (код {}): {}"
+
+msgid "{} gave no list it could read: {}"
+msgstr "{} не выдал читаемый список: {}"
+
+msgid "cargo is unavailable: {}"
+msgstr "cargo недоступен: {}"
+
+msgid "winget could not list this category."
+msgstr "winget не смог получить эту категорию."
+
+msgid "winget was not found. It comes with App Installer from the Microsoft Store."
+msgstr "winget не найден. Он входит в «Установщик приложений» из Microsoft Store."
+
+msgid "A source stopped unexpectedly."
+msgstr "Источник неожиданно прекратил работу."
+
+msgid "Open PkgMngr"
+msgstr "Открыть PkgMngr"
+
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
+msgid "Exit"
+msgstr "Выход"
+
+msgid "it could not be run without administrator rights"
+msgstr "не удалось запустить без прав администратора"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Shapes, type and accent"
+msgstr "Формы, шрифт и акцент"
+
+msgid "Mode"
+msgstr "Режим"
+
+msgid "Auto follows Windows"
+msgstr "Авто — как в Windows"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Light"
+msgstr "Светлый"
+
+msgid "Dark"
+msgstr "Тёмный"
+
+msgid "Material"
+msgstr "Материал"
+
+msgid "Mica needs Windows 11"
+msgstr "Mica требует Windows 11"
+
+msgid "Acrylic"
+msgstr "Акрил"
+
+msgid "Mica"
+msgstr "Mica"
+
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+msgid "Solid"
+msgstr "Сплошной"
+
+msgid "Row height"
+msgstr "Высота строк"
+
+msgid "How tall each package is in a list"
+msgstr "Высота каждого пакета в списке"
+
+msgid "Compact"
+msgstr "Компактные"
+
+msgid "Normal"
+msgstr "Обычные"
+
+msgid "Comfortable"
+msgstr "Свободные"
+
+msgid "From app makers' websites, which see the request"
+msgstr "С сайтов разработчиков, они видят запрос"
+
+msgid "Download"
+msgstr "Загружать"
+
+msgid "While running"
+msgstr "Во время выполнения"
+
+msgid "How progress looks"
+msgstr "Как показывать ход работы"
+
+msgid "Cards"
+msgstr "Карточки"
+
+msgid "Checklist"
+msgstr "Список"
+
+msgid "Tidy log"
+msgstr "Кратко"
+
+msgid "Full log"
+msgstr "Всё"
+
+msgid "Full, or without the options"
+msgstr "Полностью или без параметров"
+
+msgid "Full"
+msgstr "Полные"
+
+msgid "Short"
+msgstr "Краткие"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Start with Windows"
+msgstr "Запуск с Windows"
+
+msgid "Waits in the tray"
+msgstr "Ждёт в трее"
+
+msgid "Close to tray"
+msgstr "Сворачивать в трей"
+
+msgid "Closing keeps it running"
+msgstr "После закрытия продолжает работать"
+
+msgid "Notifications"
+msgstr "Уведомления"
+
+msgid "When updates appear"
+msgstr "Когда есть обновления"
+
+msgid "Links"
+msgstr "Ссылки"
+
+msgid "Add to PkgMngr"
+msgstr "Добавить в PkgMngr"
+
+msgid "Open such links from web pages"
+msgstr "Открывать такие ссылки с веб-страниц"
+
+msgid "Troubleshooting"
+msgstr "Диагностика"
+
+msgid "Debug"
+msgstr "Отладка"
+
+msgid "Show each command; kept in debug.log"
+msgstr "Показывать команды; пишется в debug.log"
+
+msgid "Collections"
+msgstr "Подборки"
+
+msgid "Restore"
+msgstr "Восстановить"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Missing"
+msgstr "Нет"
+
+msgid "Extra"
+msgstr "Лишние"
+
+msgid "Bloat"
+msgstr "Балласт"
+
+msgid "Already here"
+msgstr "Уже есть"
+
+msgid "Updated"
+msgstr "Обновлено"
+
+msgid "Removed"
+msgstr "Удалено"
+
+msgid "Downloaded"
+msgstr "Скачано"
+
+msgid "January"
+msgstr "января"
+
+msgid "February"
+msgstr "февраля"
+
+msgid "March"
+msgstr "марта"
+
+msgid "April"
+msgstr "апреля"
+
+msgid "May"
+msgstr "мая"
+
+msgid "June"
+msgstr "июня"
+
+msgid "July"
+msgstr "июля"
+
+msgid "August"
+msgstr "августа"
+
+msgid "September"
+msgstr "сентября"
+
+msgid "October"
+msgstr "октября"
+
+msgid "November"
+msgstr "ноября"
+
+msgid "December"
+msgstr "декабря"
+
+msgid "Jan"
+msgstr "янв."
+
+msgid "Feb"
+msgstr "февр."
+
+msgid "Mar"
+msgstr "мар."
+
+msgid "Apr"
+msgstr "апр."
+
+msgid "Jun"
+msgstr "июн."
+
+msgid "Jul"
+msgstr "июл."
+
+msgid "Aug"
+msgstr "авг."
+
+msgid "Sep"
+msgstr "сент."
+
+msgid "Oct"
+msgstr "окт."
+
+msgid "Nov"
+msgstr "нояб."
+
+msgid "Dec"
+msgstr "дек."
+
+msgid "Update"
+msgstr "Обновление"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Cleanup"
+msgstr "Очистка"
+
+msgid "History"
+msgstr "История"
+
+msgid "About"
+msgstr "О программе"
+
+msgid "outside PkgMngr"
+msgstr "вне PkgMngr"
+
+msgid "Faster and lighter"
+msgstr "Быстрее и легче"
+
+msgid "Now drawn with Slint"
+msgstr "Теперь интерфейс на Slint"
+
+msgid "No WebView2 needed"
+msgstr "WebView2 не нужен"
+
+msgid "One small program, one process"
+msgstr "Одна небольшая программа, один процесс"
+
+msgid "Your things stay"
+msgstr "Всё ваше на месте"
+
+msgid "Settings, history, collections and backups"
+msgstr "Настройки, история, подборки и копии"
+
+msgid "New About page"
+msgstr "Новая страница «О программе»"
+
+msgid "A pill for each package source"
+msgstr "Метка для каждого источника пакетов"
+
+msgid "Start, list on screen"
+msgstr "Запуск до списка"
+
+msgid "Memory in use"
+msgstr "Занято памяти"
+
+msgid "CPU while idle"
+msgstr "ЦП в простое"
+
+msgid "under 1%"
+msgstr "меньше 1 %"
+
+msgid "Processes"
+msgstr "Процессы"
+
+msgid "Runs the installer script from get.scoop.sh, for your user only"
+msgstr "Запускает скрипт с get.scoop.sh только для вашего пользователя"
+
+msgid "Installs Node.js with winget"
+msgstr "Устанавливает Node.js через winget"
+
+msgid "Installed with winget; asks for admin rights"
+msgstr "Ставится через winget; запросит права администратора"
+
+msgid "Browsers"
+msgstr "Браузеры"
+
+msgid "PDF and ebooks"
+msgstr "PDF и электронные книги"
+
+msgid "Office"
+msgstr "Офис"
+
+msgid "Notes"
+msgstr "Заметки"
+
+msgid "Audio and video"
+msgstr "Аудио и видео"
+
+msgid "Graphics and 3D"
+msgstr "Графика и 3D"
+
+msgid "Screen capture"
+msgstr "Снимки экрана"
+
+msgid "Compression"
+msgstr "Архиваторы"
+
+msgid "Development"
+msgstr "Разработка"
+
+msgid "Passwords and VPN"
+msgstr "Пароли и VPN"
+
+msgid "Communication"
+msgstr "Общение"
+
+msgid "Open-source web browser from Mozilla"
+msgstr "Браузер Mozilla с открытым кодом"
+
+msgid "Web browser from Google"
+msgstr "Браузер от Google"
+
+msgid "Web browser that blocks ads and trackers"
+msgstr "Браузер с блокировкой рекламы и трекеров"
+
+msgid "Web browser with many layout options"
+msgstr "Браузер с гибкой настройкой вида"
+
+msgid "Web browser with a built-in VPN and sidebar"
+msgstr "Браузер со встроенным VPN и боковой панелью"
+
+msgid "Firefox-based browser tuned for privacy"
+msgstr "Браузер на базе Firefox с упором на приватность"
+
+msgid "Small, fast reader for PDF and ebooks"
+msgstr "Маленькая быстрая читалка PDF и книг"
+
+msgid "Adobe's free PDF reader"
+msgstr "Бесплатная программа Adobe для чтения PDF"
+
+msgid "Views, annotates and edits PDF files"
+msgstr "Просмотр, пометки и правка PDF"
+
+msgid "Creates, merges and converts PDF files"
+msgstr "Создание, объединение и конвертация PDF"
+
+msgid "Ebook library, reader and converter"
+msgstr "Библиотека, читалка и конвертер книг"
+
+msgid "Document viewer for PDF, ebooks and more"
+msgstr "Просмотрщик PDF, книг и другого"
+
+msgid "Free office suite: documents, spreadsheets, slides"
+msgstr "Бесплатный офис: тексты, таблицы, слайды"
+
+msgid "Office suite that works well with Microsoft formats"
+msgstr "Офисный пакет, дружащий с форматами Microsoft"
+
+msgid "Free office suite, the older sibling of LibreOffice"
+msgstr "Свободный офис, старший брат LibreOffice"
+
+msgid "Notes in plain Markdown files, linked together"
+msgstr "Заметки в файлах Markdown со ссылками"
+
+msgid "Notes, wikis and task lists in one workspace"
+msgstr "Заметки, вики и задачи в одном месте"
+
+msgid "Open-source notes with sync and encryption"
+msgstr "Открытые заметки с синхронизацией и шифрованием"
+
+msgid "Outliner for notes and journals, kept on this PC"
+msgstr "Заметки-структура и дневники на этом ПК"
+
+msgid "Text and code editor with tabs"
+msgstr "Редактор текста и кода с вкладками"
+
+msgid "Plays almost any video or audio file"
+msgstr "Воспроизводит почти любое видео и аудио"
+
+msgid "Light, classic video player"
+msgstr "Лёгкий классический видеоплеер"
+
+msgid "Minimal video player run from the keyboard"
+msgstr "Минималистичный плеер с управлением с клавиатуры"
+
+msgid "Music streaming"
+msgstr "Потоковая музыка"
+
+msgid "Music player with an equaliser"
+msgstr "Музыкальный плеер с эквалайзером"
+
+msgid "Records and edits audio"
+msgstr "Запись и обработка звука"
+
+msgid "Records the screen and streams live"
+msgstr "Запись экрана и прямые эфиры"
+
+msgid "Converts and compresses video"
+msgstr "Конвертация и сжатие видео"
+
+msgid "Photo and image editor"
+msgstr "Редактор фото и изображений"
+
+msgid "Digital painting and drawing"
+msgstr "Цифровая живопись и рисунок"
+
+msgid "Vector drawing: logos, icons, diagrams"
+msgstr "Векторная графика: логотипы, значки, схемы"
+
+msgid "Simple photo and image editor"
+msgstr "Простой редактор фото и картинок"
+
+msgid "Fast image viewer and batch converter"
+msgstr "Быстрый просмотрщик и пакетный конвертер"
+
+msgid "3D modelling, animation and rendering"
+msgstr "3D-моделирование, анимация и рендеринг"
+
+msgid "Screenshots, screen recordings and quick uploads"
+msgstr "Снимки, запись экрана и быстрая загрузка"
+
+msgid "Screenshots with arrows and notes"
+msgstr "Снимки со стрелками и заметками"
+
+msgid "Screenshots you can mark up at once"
+msgstr "Снимки с мгновенными пометками"
+
+msgid "Records part of the screen as a GIF"
+msgstr "Записывает часть экрана в GIF"
+
+msgid "Opens and makes ZIP, 7z, RAR and other archives"
+msgstr "Открывает и создаёт ZIP, 7z, RAR и другие"
+
+msgid "7-Zip with a Windows 11 style"
+msgstr "7-Zip в стиле Windows 11"
+
+msgid "Archive manager for many formats"
+msgstr "Архиватор для множества форматов"
+
+msgid "Makes and opens RAR and ZIP archives"
+msgstr "Создаёт и открывает RAR и ZIP"
+
+msgid "Fast archive tool for many formats"
+msgstr "Быстрый архиватор многих форматов"
+
+msgid "Code editor from Microsoft"
+msgstr "Редактор кода от Microsoft"
+
+msgid "Version control for code"
+msgstr "Система контроля версий"
+
+msgid "Tabbed terminal for PowerShell, Command Prompt and WSL"
+msgstr "Терминал с вкладками для PowerShell, cmd и WSL"
+
+msgid "The current PowerShell, newer than the one in Windows"
+msgstr "Современный PowerShell, новее встроенного"
+
+msgid "The Python programming language"
+msgstr "Язык программирования Python"
+
+msgid "JavaScript runtime, long-term support version"
+msgstr "Среда JavaScript с долгой поддержкой"
+
+msgid "Runs apps in containers"
+msgstr "Запуск программ в контейнерах"
+
+msgid "Java and Kotlin IDE, free edition"
+msgstr "Бесплатная IDE для Java и Kotlin"
+
+msgid "Open-source password manager"
+msgstr "Менеджер паролей с открытым кодом"
+
+msgid "Password manager that keeps its vault on this PC"
+msgstr "Менеджер паролей с хранилищем на ПК"
+
+msgid "Password manager (subscription)"
+msgstr "Менеджер паролей (по подписке)"
+
+msgid "VPN from the makers of Proton Mail, with a free plan"
+msgstr "VPN от создателей Proton Mail, есть бесплатный тариф"
+
+msgid "Voice, video and text chat for communities"
+msgstr "Голос, видео и чат для сообществ"
+
+msgid "Team chat for work"
+msgstr "Рабочий чат для команд"
+
+msgid "Messaging app"
+msgstr "Мессенджер"
+
+msgid "End-to-end encrypted messaging"
+msgstr "Мессенджер со сквозным шифрованием"
+
+msgid "Video meetings"
+msgstr "Видеовстречи"
+
+msgid "Chat and meetings from Microsoft"
+msgstr "Чат и встречи от Microsoft"
+
+msgid "Email, calendar and contacts"
+msgstr "Почта, календарь и контакты"
+
+msgid "This app is installed for all users, and the installer only updates it that way."
+msgstr "Программа установлена для всех пользователей, и установщик обновляет её только так."
+
+msgid "The app is open. Close it, then press Run again."
+msgstr "Программа открыта. Закройте её и снова нажмите «Выполнить»."
+
+msgid "The installer needs administrator rights."
+msgstr "Установщику нужны права администратора."
+
+msgid "The installer was cancelled."
+msgstr "Установка отменена."
+
+msgid "Another installation is running. Wait for it to finish, then press Run again."
+msgstr "Идёт другая установка. Дождитесь её и снова нажмите «Выполнить»."
+
+msgid "Another version is already installed. Uninstall it first, then install this one."
+msgstr "Уже установлена другая версия. Сначала удалите её."
+
+msgid "Restart Windows to finish."
+msgstr "Перезагрузите Windows для завершения."
+
+msgid "The installer gave up, and Windows is waiting for a restart. Restart, then press Run again."
+msgstr "Установщик прервался, Windows ждёт перезагрузки. Перезагрузитесь и нажмите «Выполнить»."
+
+msgid "The installer gave up without saying why. Close the app, then try again as administrator."
+msgstr "Установщик прервался без объяснения. Закройте программу и повторите от администратора."
+
+msgid "Only winget and GitHub apps can download an installer."
+msgstr "Скачать установщик можно только для программ winget и GitHub."
+
+msgid "github-pre.json cannot be read. Fix or delete it."
+msgstr "github-pre.json не читается. Исправьте или удалите его."
+
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"

@@ -81,13 +81,13 @@ export component Menu inherits Rectangle {
                 border-color: name.has-focus ? Theme.accent : Theme.edge;
                 border-radius: 6px * Theme.round;
                 background: Theme.pane;
-                if name.text == "": Text { x: 8px; height: parent.height; text: "New collection, then Enter"; color: Theme.muted; vertical-alignment: center; }
+                if name.text == "": Text { x: 8px; height: parent.height; text: @tr("New collection, then Enter"); color: Theme.muted; vertical-alignment: center; }
                 name := TextInput {
                     x: 8px; width: parent.width - 16px; height: parent.height;
                     vertical-alignment: center;
                     single-line: true;
                     color: Theme.text;
-                    accessible-label: "New collection name";
+                    accessible-label: @tr("New collection name");
                     accepted => { root.named(self.text); }
                 }
             }

@@ -1,6 +1,7 @@
 //! The screen the terminal shows while nothing runs: the art, the facts beside it and the
 //! graphs. No Slint here.
 
+use pkgmngr_core::i18n::{tr, trf};
 pub const LOGO: [&str; 5] = ["█▀█ █▄▀ █▀▀", "█▀▀ █ █ █▄█", "", "█▀▄▀█ █▄ █ █▀▀ █▀█", "█ ▀ █ █ ▀█ █▄█ █▀▄"];
 pub const PARCEL: [&str; 8] = [
     " ▄▄▄▄▄▄▄▄▄▄▄▄▄▄",
@@ -52,9 +53,9 @@ pub fn fill(used: u64, total: u64) -> String {
 /// When the lists were last read.
 pub fn since(seconds: u64) -> String {
     match seconds {
-        0..60 => "just now".into(),
-        60..3600 => format!("{} min ago", seconds / 60),
-        _ => format!("{} h ago", seconds / 3600),
+        0..60 => tr("just now"),
+        60..3600 => trf("{} min ago", &[&(seconds / 60)]),
+        _ => trf("{} h ago", &[&(seconds / 3600)]),
     }
 }
 

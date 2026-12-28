@@ -17,34 +17,45 @@ export component HistoryPage inherits VerticalLayout {
     callback retry(int);
     callback open-folder();
     callback scan(int);
+    property <bool> stacked: probe.preferred-width > self.width - 300px;
+
+    // Never drawn: how wide a row's buttons are in this language.
+    Rectangle {
+        height: 0px;
+        probe := HorizontalLayout {
+            visible: false;
+            spacing: 8px;
+            Button { text: @tr("Retry"); }
+            Button { text: @tr("Open folder"); }
+            Button { text: @tr("Find leftovers"); }
+        }
+    }
 
     HorizontalLayout {
         padding-left: 14px; padding-right: 14px; padding-bottom: 6px;
         spacing: 6px;
-        Flickable {
-            height: 28px;
+        FlexboxLayout {
             horizontal-stretch: 1;
-            content-width: chips.preferred-width;
-            chips := HorizontalLayout {
-                x: 0; width: self.preferred-width;
-                alignment: start;
-                spacing: 6px;
-                for name[i] in root.filters: Button {
-                    chip: true;
-                    text: Theme.terminal ? name.to-lowercase() : name;
-                    on: root.filter == i;
-                    clicked => { root.chose-filter(i); }
-                }
+            flex-wrap: wrap;
+            spacing: 6px;
+            for name[i] in root.filters: Button {
+                chip: true;
+                text: Theme.terminal ? name.to-lowercase() : name;
+                on: root.filter == i;
+                clicked => { root.chose-filter(i); }
             }
         }
-        if root.can-clear: Button {
+        if root.can-clear: VerticalLayout {
+            alignment: start;
+            Button {
             chip: true;
             least: 40px;
-            text: root.clearing ? "Confirm clear" : "";
+            text: root.clearing ? @tr("Confirm clear") : "";
             icon: root.clearing ? "" : Icons.trash;
-            label: root.clearing ? "Confirm clear" : "Clear history";
+            label: root.clearing ? @tr("Confirm clear") : @tr("Clear history");
             enabled: !root.running;
             clicked => { root.clear(); }
+            }
         }
     }
     Rectangle {
@@ -61,8 +72,10 @@ export component HistoryPage inherits VerticalLayout {
                         first: past.day != "";
                         last: past.last;
                         height: line.preferred-height;
-                        line := HorizontalLayout {
+                        line := VerticalLayout {
                             padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                            spacing: 6px;
+                            HorizontalLayout {
                             spacing: 8px;
                             Text {
                                 width: 18px;
@@ -70,7 +83,7 @@ export component HistoryPage inherits VerticalLayout {
                                 color: past.ok ? Theme.new : Theme.fail;
                                 font-weight: 700;
                                 vertical-alignment: center;
-                                accessible-label: past.ok ? "Succeeded" : "Failed";
+                                accessible-label: past.ok ? @tr("Succeeded") : @tr("Failed");
                             }
                             VerticalLayout {
                                 alignment: center;
@@ -78,10 +91,23 @@ export component HistoryPage inherits VerticalLayout {
                                 Text { text: past.name; color: Theme.text; font-weight: 700; overflow: elide; }
                                 Text { text: past.said; color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
                             }
-                            if past.retry != "": VerticalLayout { alignment: center; Button { text: past.retry; enabled: past.can-retry; clicked => { root.retry(past.index); } } }
-                            if past.folder: VerticalLayout { alignment: center; Button { text: "Open folder"; clicked => { root.open-folder(); } } }
-                            if past.scan: VerticalLayout { alignment: center; Button { text: "Find leftovers"; enabled: !root.running; clicked => { root.scan(past.index); } } }
+                            if !root.stacked: HorizontalLayout {
+                                spacing: 8px;
+                                if past.retry != "": VerticalLayout { alignment: center; Button { text: past.retry; enabled: past.can-retry; clicked => { root.retry(past.index); } } }
+                                if past.folder: VerticalLayout { alignment: center; Button { text: @tr("Open folder"); clicked => { root.open-folder(); } } }
+                                if past.scan: VerticalLayout { alignment: center; Button { text: @tr("Find leftovers"); enabled: !root.running; clicked => { root.scan(past.index); } } }
+                            }
                             Text { text: past.time; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+                            }
+                            // Under the name, where there is no room beside it.
+                            if root.stacked: HorizontalLayout {
+                                padding-left: 26px;
+                                alignment: start;
+                                spacing: 8px;
+                                if past.retry != "": VerticalLayout { alignment: center; Button { text: past.retry; enabled: past.can-retry; clicked => { root.retry(past.index); } } }
+                                if past.folder: VerticalLayout { alignment: center; Button { text: @tr("Open folder"); clicked => { root.open-folder(); } } }
+                                if past.scan: VerticalLayout { alignment: center; Button { text: @tr("Find leftovers"); enabled: !root.running; clicked => { root.scan(past.index); } } }
+                            }
                         }
                     }
                 }

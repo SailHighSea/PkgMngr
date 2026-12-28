@@ -91,34 +91,34 @@ export component Dialog inherits Rectangle {
                 if root.popup.sub != "": Small { text: root.popup.sub; }
                 if root.popup.path != "": Text { text: root.popup.path; color: Theme.text; font-family: Theme.mono; font-size: 12px; wrap: char-wrap; }
                 if root.popup.kind == "have": Answer {
-                    title: "Yes, use my folder";
-                    note: "Update it where it is. Settings and data stay.";
+                    title: @tr("Yes, use my folder");
+                    note: @tr("Update it where it is. Settings and data stay.");
                     on: root.popup.choice == 0;
                     chosen => { root.answer(0); }
                 }
                 if root.popup.kind == "have": Answer {
-                    title: "No, install a new copy";
-                    note: "Downloads the app from its release.";
+                    title: @tr("No, install a new copy");
+                    note: @tr("Downloads the app from its release.");
                     on: root.popup.choice == 1;
                     chosen => { root.answer(1); }
                 }
                 if root.popup.text != "": Small { text: root.popup.text; }
                 if root.popup.kind == "install": VerticalLayout {
                     spacing: 6px;
-                    Small { text: "Install to"; }
+                    Small { text: @tr("Install to"); }
                     HorizontalLayout {
                         spacing: 6px;
-                        Field { label: "Install to"; text <=> root.dir; }
-                        Button { text: "Browse…"; clicked => { root.press("browse"); } }
+                        Field { label: @tr("Install to"); text <=> root.dir; }
+                        Button { text: @tr("Browse…"); clicked => { root.press("browse"); } }
                     }
-                    Small { text: "App name"; }
-                    Field { label: "App name"; text <=> root.name; }
-                    Small { text: "Program file name"; }
-                    Field { label: "Program file name"; text <=> root.exe; }
-                    Small { text: "Updates keep this name, so shortcuts keep working."; }
-                    Choice { text: "Add to Start menu"; on: root.start-menu; toggled => { root.start-menu = !root.start-menu; } }
-                    Choice { text: "Add a desktop shortcut"; on: root.desktop; toggled => { root.desktop = !root.desktop; } }
-                    Small { text: "Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."; }
+                    Small { text: @tr("App name"); }
+                    Field { label: @tr("App name"); text <=> root.name; }
+                    Small { text: @tr("Program file name"); }
+                    Field { label: @tr("Program file name"); text <=> root.exe; }
+                    Small { text: @tr("Updates keep this name, so shortcuts keep working."); }
+                    Choice { text: @tr("Add to Start menu"); on: root.start-menu; toggled => { root.start-menu = !root.start-menu; } }
+                    Choice { text: @tr("Add a desktop shortcut"); on: root.desktop; toggled => { root.desktop = !root.desktop; } }
+                    Small { text: @tr("Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."); }
                 }
                 if root.popup.problem != "": Text { text: root.popup.problem; color: Theme.fail; wrap: word-wrap; }
                 HorizontalLayout {

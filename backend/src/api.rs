@@ -1,6 +1,7 @@
 //! What the window asks of the rest of PkgMngr. Nothing here knows how the window is drawn,
 //! and everything that takes long is for the caller to put on its own thread.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::os::windows::process::CommandExt;
 use std::{
     cell::RefCell,
@@ -136,7 +137,7 @@ pub fn plan(items: &[Item], data: Option<&std::path::Path>) -> Result<Vec<Planne
                 args.extend(["--custom".into(), "ALLUSERS=1".into()]);
             }
             if i.action == Action::Download {
-                let folder = data.ok_or("There is no data folder.")?.join(INSTALLERS);
+                let folder = data.ok_or(tr("There is no data folder."))?.join(INSTALLERS);
                 args.extend(["--download-directory".into(), folder.display().to_string()]);
             }
             Ok(Planned { github: None, tool, args, setup: false })
@@ -226,14 +227,14 @@ pub fn run_one(
         events(Event { kind, text, index, summary, advice: None });
     };
     if STOP.load(Ordering::SeqCst) {
-        send("fail", "Skipped: stopped.".into());
+        send("fail", tr("Skipped: stopped."));
         return;
     }
     send("command", planned.line());
     let _reopen = if item.reopen {
         let name = item.name.as_deref().unwrap_or(&item.id);
         let folders = folders_of(data, &item.id, name, &item.source, &leftovers::installed());
-        send("screen", format!("Waiting for {name} to close…"));
+        send("screen", trf("Waiting for {} to close…", &[&name]));
         match restart::close(&item.id, &folders, &STOP) {
             Ok(open) => open.map(|(open, _)| Reopen(open)),
             Err(error) => {
@@ -247,7 +248,7 @@ pub fn run_one(
     if let Some((action, id, options)) = &planned.github {
         let done = match data {
             Some(data) => github::run(data, *action, id, options.as_ref(), &STOP, |text| send("screen", text)),
-            None => Err("There is no data folder.".into()),
+            None => Err(tr("There is no data folder.")),
         };
         match done {
             Ok(text) => send("ok", text),
@@ -257,12 +258,12 @@ pub fn run_one(
     }
     let name = planned.tool.name();
     if planned.setup && admin::is_elevated() {
-        send("fail", "Scoop's installer refuses to run as administrator. Start PkgMngr normally.".into());
+        send("fail", tr("Scoop's installer refuses to run as administrator. Start PkgMngr normally."));
         return;
     }
     let launch = if planned.setup { tools::scoop_setup() } else { tools::launch(planned.tool) };
     let Some(launch) = launch else {
-        send("fail", format!("{name} is not installed."));
+        send("fail", trf("{} is not installed.", &[&name]));
         return;
     };
     let mut screen = String::new();
@@ -279,18 +280,19 @@ pub fn run_one(
     }
     match finished {
         // The installer's exit code says little; the installed script says it all.
-        Ok(_) if planned.setup && tools::launch(Tool::Scoop).is_some() => send("ok", "Scoop is installed.".into()),
-        Ok(code) if !planned.setup && planned.tool.succeeded(code, &screen) => send("ok", "Succeeded.".into()),
-        Ok(_) if STOP.load(Ordering::SeqCst) => {
-            send("fail", format!("Stopped {name}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself."))
-        }
+        Ok(_) if planned.setup && tools::launch(Tool::Scoop).is_some() => send("ok", tr("Scoop is installed.")),
+        Ok(code) if !planned.setup && planned.tool.succeeded(code, &screen) => send("ok", tr("Succeeded.")),
+        Ok(_) if STOP.load(Ordering::SeqCst) => send(
+            "fail",
+            trf("Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself.", &[&name]),
+        ),
         Ok(code) => {
             let advice = failure::explain(&screen, &installer_log(&screen).unwrap_or_default());
             let text = format!("Failed (exit {code:#010x}).");
             outcome.replace(Some((false, advice.as_ref().map_or_else(|| text.clone(), |a| a.text.to_string()))));
             events(Event { kind: "fail", text, index, summary: None, advice });
         }
-        Err(e) => send("fail", format!("Could not start {name}: {e}")),
+        Err(e) => send("fail", trf("Could not start {}: {}", &[&name, &e])),
     }
 }
 
@@ -323,18 +325,18 @@ pub fn open_page(id: String, source: String, news: bool) -> Result<Option<String
         let (url, asked_for) = match source.as_str() {
             "winget" => {
                 winget::action_args(Action::Install, &id, "winget")?; // refuses an unusable id
-                let program = tools::winget_path().ok_or("winget was not found.")?;
+                let program = tools::winget_path().ok_or(tr("winget was not found."))?;
                 let shown = std::process::Command::new(program)
                     .args(["show", "--id", &id, "--exact", "--source", "winget", "--accept-source-agreements", "--disable-interactivity"])
                     .creation_flags(tools::CREATE_NO_WINDOW)
                     .output()
                     .map_err(|e| e.to_string())?;
-                pkgmngr_core::pages::from_show(&String::from_utf8_lossy(&shown.stdout), news).ok_or("winget lists no website for this app.")?
+                pkgmngr_core::pages::from_show(&String::from_utf8_lossy(&shown.stdout), news).ok_or(tr("winget lists no website for this app."))?
             }
-            _ => (pkgmngr_core::pages::page(&source, &id, news).ok_or("There is no page for this package.")?, true),
+            _ => (pkgmngr_core::pages::page(&source, &id, news).ok_or(tr("There is no page for this package."))?, true),
         };
         open_url(&url)?;
-        Ok((!asked_for).then(|| "No release notes listed, so the website was opened".to_string()))
+        Ok((!asked_for).then(|| tr("No release notes listed, so the website was opened").to_string()))
     })
     .map_err(|e| e.to_string())?
 }
@@ -361,7 +363,7 @@ pub fn clear_history() -> Result<(), String> {
 }
 
 pub fn open_installers() -> Result<(), String> {
-    let dir = data_dir().ok_or("There is no data folder.")?.join(INSTALLERS);
+    let dir = data_dir().ok_or(tr("There is no data folder."))?.join(INSTALLERS);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
@@ -387,7 +389,7 @@ pub fn execute(items: Vec<Item>, events: &dyn Fn(Event)) -> Result<(), String> {
     let data = data_dir();
     let commands = plan(&items, data.as_deref())?; // all checked before any runs
     if RUNNING.swap(true, Ordering::SeqCst) {
-        return Err("Commands are already running.".into());
+        return Err(tr("Commands are already running."));
     }
     STOP.store(false, Ordering::SeqCst);
     let result = blocking(move || {
@@ -461,13 +463,13 @@ pub fn picked<'a>(found: &'a [leftovers::Leftover], picks: &[Pick]) -> Result<Ve
         .iter()
         .map(|p| found.get(p.index).filter(|l| l.path == p.path).map(|l| (p.index, l)))
         .collect::<Option<_>>()
-        .ok_or_else(|| "The list has changed, so nothing was removed. Search again.".into())
+        .ok_or_else(|| tr("The list has changed, so nothing was removed. Search again."))
 }
 
 /// Removes entries of the last search; `None` for each one that went.
 pub fn remove_leftovers(picks: Vec<Pick>) -> Result<Vec<(usize, Option<String>)>, String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish.".into());
+        return Err(tr("Wait for the commands to finish."));
     }
     let backups = data_dir().ok_or("no folder for the backup")?.join("backups");
     blocking(move || {
@@ -507,7 +509,7 @@ pub fn data_info() -> Option<data::Contents> {
 }
 
 pub fn open_data_folder() -> Result<(), String> {
-    let dir = data_dir().ok_or("There is no data folder.")?;
+    let dir = data_dir().ok_or(tr("There is no data folder."))?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
@@ -557,9 +559,9 @@ pub fn versions() -> Result<Vec<(&'static str, Option<String>)>, String> {
 /// Starts an elevated copy and closes this one.
 pub fn restart_as_admin() -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish, or stop them first.".into());
+        return Err(tr("Wait for the commands to finish, or stop them first."));
     }
-    admin::start_elevated().map_err(|e| format!("Not restarted: {e}"))?;
+    admin::start_elevated().map_err(|e| trf("Not restarted: {}", &[&e]))?;
     Ok(())
 }
 
@@ -622,7 +624,7 @@ pub fn scan_cleanup() -> Result<Vec<leftovers::Leftover>, String> {
 /// Removes entries of the last Cleanup scan; `None` for each one that went.
 pub fn clean_leftovers(picks: Vec<Pick>) -> Result<Vec<(usize, Option<String>)>, String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish.".into());
+        return Err(tr("Wait for the commands to finish."));
     }
     let backups = data_dir().ok_or("no folder for the backup")?.join("backups");
     blocking(move || {
@@ -647,7 +649,7 @@ pub fn load_collections() -> Result<Vec<collections::Collection>, String> {
         return Ok(Vec::new());
     }
     // Saving an empty list over a file that did not read would lose it.
-    collections::read(&file).ok_or_else(|| format!("{} cannot be read", file.display()))
+    collections::read(&file).ok_or_else(|| trf("{} cannot be read", &[&file.display()]))
 }
 
 pub fn save_collections(lists: Vec<collections::Collection>) -> Result<(), String> {
@@ -719,7 +721,7 @@ pub fn open_backup(owner: isize, name: Option<String>) -> Result<Option<(String,
         None => blocking(move || collections::pick(owner, None)).map_err(|e| e.to_string())?,
     };
     let Some(file) = file else { return Ok(None) };
-    let backup = collections::read_backup(&file).ok_or_else(|| format!("{} is not a PkgMngr backup", file.display()))?;
+    let backup = collections::read_backup(&file).ok_or_else(|| trf("{} is not a PkgMngr backup", &[&file.display()]))?;
     Ok(Some((file.display().to_string(), backup)))
 }
 
@@ -734,7 +736,7 @@ pub fn export_collection(owner: isize, list: collections::Collection) -> Result<
 pub fn import_collection(owner: isize) -> Result<Option<collections::Collection>, String> {
     let file = blocking(move || collections::pick(owner, None)).map_err(|e| e.to_string())?;
     let Some(file) = file else { return Ok(None) };
-    collections::read(&file).map(Some).ok_or_else(|| format!("{} is not a collection", file.display()))
+    collections::read(&file).map(Some).ok_or_else(|| trf("{} is not a collection", &[&file.display()]))
 }
 
 pub fn to_query(kind: &str, text: String) -> Result<Query, String> {
@@ -803,7 +805,7 @@ pub fn query(kind: String, text: String, off: Vec<String>, mut answered: impl Fn
         if let Some(data) = &data {
             let (packages, errors) = match github.map(std::thread::JoinHandle::join) {
                 Some(Ok(found)) => found,
-                _ => (Vec::new(), vec!["GitHub apps could not be listed.".to_string()]),
+                _ => (Vec::new(), vec![tr("GitHub apps could not be listed.").to_string()]),
             };
             listing.packages.extend(packages);
             listing.errors.extend(errors);
@@ -850,7 +852,7 @@ pub fn open_github(id: String) -> Result<(), String> {
         github::app_dir(&data_dir().ok_or("no data folder")?, &id)?
     };
     if !dir.is_dir() {
-        return Err("It is not installed.".into());
+        return Err(tr("It is not installed."));
     }
     tools::explorer()?.arg(dir).spawn().map(drop).map_err(|e| e.to_string())
 }
@@ -863,10 +865,10 @@ pub fn self_status() -> selfupdate::Status {
 /// Starts the exe again, which after an update is the new one, and closes this copy.
 pub fn restart_self() -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish, or stop them first.".into());
+        return Err(tr("Wait for the commands to finish, or stop them first."));
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    std::process::Command::new(exe).arg("--restart").spawn().map_err(|e| format!("Not restarted: {e}"))?;
+    std::process::Command::new(exe).arg("--restart").spawn().map_err(|e| trf("Not restarted: {}", &[&e]))?;
     Ok(())
 }
 
@@ -898,7 +900,7 @@ pub fn tracked_apps() -> Vec<github::Place> {
 
 pub fn forget_app(id: String) -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish.".into());
+        return Err(tr("Wait for the commands to finish."));
     }
     github::forget(&data_dir().ok_or("no data folder")?, &id)
 }
@@ -911,7 +913,7 @@ pub fn check_folder(path: String) -> Result<github::Contents, String> {
 /// Tracks a chosen folder. It is checked again here, not taken on trust from the page.
 pub fn track_app(id: String, path: String) -> Result<Option<std::path::PathBuf>, String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("Wait for the commands to finish.".into());
+        return Err(tr("Wait for the commands to finish."));
     }
     let data = data_dir().ok_or("no data folder")?;
     blocking(move || github::adopt(&data, &id, std::path::Path::new(&path))).map_err(|e| e.to_string())?
@@ -1001,7 +1003,8 @@ mod tests {
 
     #[test]
     fn a_pick_from_an_older_list_removes_nothing() {
-        let row = |path: &str| leftovers::Leftover { app: "A".into(), kind: "folder", path: path.into(), size: None, sure: false, note: "", admin: false };
+        let row =
+            |path: &str| leftovers::Leftover { app: "A".into(), kind: "folder", path: path.into(), size: None, sure: false, note: String::new(), admin: false };
         let found = [row(r"C:\a"), row(r"C:\b")];
         let pick = |index, path: &str| Pick { index, path: path.into() };
         assert_eq!(picked(&found, &[pick(1, r"C:\b")]).unwrap()[0].0, 1);

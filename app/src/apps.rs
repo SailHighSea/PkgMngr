@@ -1,6 +1,7 @@
 //! Apps from GitHub: getting one (new, or a folder already here), saying where each lives,
 //! and what is asked about them.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -142,9 +143,9 @@ impl Ui {
                 row.retry = !fresh;
             } else if let Some(place) = place {
                 row.r#where = match tab {
-                    Page::Installed if place.own => format!("Your folder · {}", place.dir),
-                    Page::Installed => format!("Installed by PkgMngr · {}", place.dir),
-                    Page::Updates => format!("Replaces files in {} · backup first", place.dir),
+                    Page::Installed if place.own => trf("Your folder · {}", &[&place.dir]),
+                    Page::Installed => trf("Installed by PkgMngr · {}", &[&place.dir]),
+                    Page::Updates => trf("Replaces files in {} · backup first", &[&place.dir]),
                     _ => String::new(),
                 }
                 .into();
@@ -156,11 +157,11 @@ impl Ui {
             if fresh {
                 let picked = state.picked.iter().any(|(k, _)| *k == state::key(p));
                 row.get = if picked {
-                    "In terminal ×"
+                    tr("In terminal ×")
                 } else if failed.is_some() {
-                    "Retry"
+                    tr("Retry")
                 } else {
-                    "Get"
+                    tr("Get")
                 }
                 .into();
             }
@@ -169,7 +170,7 @@ impl Ui {
             }
             row.more = tab == Page::Installed && place.is_some();
             row.tip = if cut {
-                "winget shortened this id, so it cannot be selected".into()
+                tr("winget shortened this id, so it cannot be selected").into()
             } else {
                 [p.name.as_str(), &p.about, &p.id, &p.version].iter().filter(|part| !part.is_empty()).copied().collect::<Vec<_>>().join("\n").into()
             };
@@ -189,7 +190,7 @@ impl Ui {
                 Row {
                     key: format!("{}\n{}", e.source, e.id).into(),
                     detail: format!("{} · {}", e.id, e.source).into(),
-                    ignored: if e.skip.is_empty() { "all updates".into() } else { format!("skips {}", e.skip).into() },
+                    ignored: if e.skip.is_empty() { tr("all updates").into() } else { trf("skips {}", &[&e.skip]).into() },
                     name: e.name.into(),
                     has_picture: pictures.contains_key(&e.id),
                     picture: pictures.get(&e.id).cloned().unwrap_or_default(),
@@ -217,9 +218,9 @@ impl Ui {
             found
                 .map_or_else(String::new, |f| {
                     if f.repos.is_empty() {
-                        format!("GitHub has nothing named {}", f.name)
+                        trf("GitHub has nothing named {}", &[&f.name])
                     } else {
-                        format!("Which one is in {}? Check before choosing.", f.path)
+                        trf("Which one is in {}? Check before choosing.", &[&f.path])
                     }
                 })
                 .into(),
@@ -240,11 +241,11 @@ impl Ui {
         let more = search && listed && self.screen.borrow().genre.is_some() && !apps.widened;
         app.set_more_label(
             if !more {
-                ""
+                String::new()
             } else if apps.widening {
-                "Asking winget…"
+                tr("Asking winget…")
             } else {
-                "Show more from winget"
+                tr("Show more from winget")
             }
             .into(),
         );
@@ -295,8 +296,14 @@ pub fn get(ui: &Rc<Ui>, app: Wanted) {
     if ui.run.borrow().active() {
         return;
     }
-    let shown =
-        popup("have", format!("Do you already have {}?", app.name), &app.id, "", "", vec![act("close", "Cancel", false), act("go", "Choose folder…", true)]);
+    let shown = popup(
+        "have",
+        trf("Do you already have {}?", &[&app.name]),
+        &app.id,
+        "",
+        "",
+        vec![act("close", &tr("Cancel"), false), act("go", &tr("Choose folder…"), true)],
+    );
     ui.ask(Question::Have { app, mine: true }, shown);
 }
 
@@ -307,8 +314,8 @@ pub fn answer(ui: &Rc<Ui>, choice: i32) {
         *mine = choice == 0;
     }
     shown.choice = choice;
-    let go = if choice == 0 { "Choose folder…" } else { "Install a new copy" };
-    shown.buttons = slint::ModelRc::new(slint::VecModel::from(vec![act("close", "Cancel", false), act("go", go, true)]));
+    let go = if choice == 0 { tr("Choose folder…") } else { tr("Install a new copy") };
+    shown.buttons = slint::ModelRc::new(slint::VecModel::from(vec![act("close", &tr("Cancel"), false), act("go", &go, true)]));
     app.set_popup(shown);
 }
 
@@ -346,9 +353,9 @@ pub fn confirm_folder(_ui: &Rc<Ui>, app: Wanted, path: String) {
                 Err(error) => return ui.fail(error),
             };
             let tracked = ui.apps.borrow().places.contains_key(&app.id.to_lowercase());
-            let text = format!("✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update", found.programs.join(", "), idle::bytes(found.bytes));
-            let add = if tracked { "Use this folder" } else { "Add this app" };
-            let shown = popup("folder", "Is this the right folder?".into(), &app.id, &path, &text, vec![act("back", "Back", false), act("go", add, true)]);
+            let text = trf("✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update", &[&found.programs.join(", "), &idle::bytes(found.bytes)]);
+            let add = if tracked { tr("Use this folder") } else { tr("Add this app") };
+            let shown = popup("folder", tr("Is this the right folder?"), &app.id, &path, &text, vec![act("back", &tr("Back"), false), act("go", &add, true)]);
             ui.ask(Question::Folder { app, path }, shown);
         });
     });
@@ -366,7 +373,7 @@ fn track(_ui: &Rc<Ui>, app: Wanted, path: String) {
 
 fn added(ui: &Rc<Ui>, app: Wanted, path: String, left: Option<&Path>) {
     if let Some(left) = left {
-        ui.fail(format!("PkgMngr's own copy is no longer tracked. Its files are still in {}.", left.display()));
+        ui.fail(trf("PkgMngr's own copy is no longer tracked. Its files are still in {}.", &[&left.display()]));
     }
     {
         let mut apps = ui.apps.borrow_mut();
@@ -377,11 +384,11 @@ fn added(ui: &Rc<Ui>, app: Wanted, path: String, left: Option<&Path>) {
     ui.load(Page::Updates);
     let shown = popup(
         "added",
-        format!("{} is added", app.name),
+        trf("{} is added", &[&app.name]),
         "",
         &path,
-        "Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup.",
-        vec![act("close", "Later", false), act("go", "Update now", true)],
+        &tr("Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup."),
+        vec![act("close", &tr("Later"), false), act("go", &tr("Update now"), true)],
     );
     ui.ask(Question::Added { app }, shown);
     ui.redraw();
@@ -402,8 +409,8 @@ fn ask_where(ui: &Rc<Ui>, item: Item) {
     app.set_form_exe(start.exe.into());
     app.set_form_start(start.start_menu);
     app.set_form_desktop(start.desktop);
-    let title = format!("Install {}", item.name.as_deref().unwrap_or(&item.id));
-    let shown = popup("install", title, &item.id, "", "", vec![act("close", "Cancel", false), act("go", "Add to terminal", true)]);
+    let title = trf("Install {}", &[&item.name.as_deref().unwrap_or(&item.id)]);
+    let shown = popup("install", title, &item.id, "", "", vec![act("close", &tr("Cancel"), false), act("go", &tr("Add to terminal"), true)]);
     ui.ask(Question::Install { item }, shown);
 }
 
@@ -513,7 +520,7 @@ pub fn set_channel(ui: &Rc<Ui>, id: &str, pre: bool) {
             apps.pre.remove(&lower);
         }
     }
-    ui.flash(&format!("{id}: {}", if pre { "pre-releases too" } else { "stable releases only" }));
+    ui.flash(&format!("{id}: {}", if pre { tr("pre-releases too") } else { tr("stable releases only") }));
     ui.state.borrow_mut().picked.retain(|(k, _)| *k != key_of(id));
     ui.run.borrow_mut().changed();
     if ui.state.borrow().tab == Page::Search {
@@ -530,8 +537,8 @@ pub fn stop_tracking(ui: &Rc<Ui>, id: &str) {
     ui.state.borrow_mut().picked.retain(|(k, _)| *k != key_of(id));
     ui.run.borrow_mut().changed();
     let place = ui.apps.borrow_mut().places.remove(&id.to_lowercase());
-    let files = place.map_or_else(String::new, |p| format!(" Its files are still in {}.", p.dir));
-    ui.fail(format!("{id} is no longer tracked.{files}"));
+    let files = place.map_or_else(String::new, |p| trf(" Its files are still in {}.", &[&p.dir]));
+    ui.fail(trf("{} is no longer tracked.{}", &[&id, &files]));
     ui.load(Page::Installed);
     ui.load(Page::Updates);
     ui.redraw();

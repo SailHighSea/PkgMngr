@@ -1,6 +1,7 @@
 //! One PkgMngr per user, whichever folder it is started from: the copy holding a named
 //! mutex is the one.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     ptr::{null, null_mut},
@@ -104,11 +105,11 @@ fn say(text: &str, icon: u32) {
 
 /// For when the running copy cannot be asked to show itself.
 pub fn say_already_running() {
-    say("PkgMngr is already running. Open it from its window or its tray icon.", MB_ICONINFORMATION);
+    say(&tr("PkgMngr is already running. Open it from its window or its tray icon."), MB_ICONINFORMATION);
 }
 
 pub fn say_cannot_start(why: &str) {
-    say(&format!("PkgMngr could not start.\n\n{why}"), MB_ICONERROR);
+    say(&trf("PkgMngr could not start.\n\n{}", &[&why]), MB_ICONERROR);
 }
 
 #[cfg(test)]

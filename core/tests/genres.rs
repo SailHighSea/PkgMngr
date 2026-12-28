@@ -30,3 +30,12 @@ fn tag_results_are_merged_by_name_and_listed_as_winget() {
     let ids: Vec<_> = all.iter().map(|p| (p.id.as_str(), p.source.as_str())).collect();
     assert_eq!(ids, [("b.Alpha", "winget"), ("a.Zed", "winget")]);
 }
+
+#[test]
+fn a_category_lists_its_picked_apps_in_order() {
+    for genre in GENRES {
+        let picked = genre.picked();
+        assert_eq!(picked.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), genre.apps.iter().map(|a| a.0).collect::<Vec<_>>());
+        assert!(picked.iter().all(|p| p.source == "winget" && !p.name.is_empty() && !p.about.is_empty()));
+    }
+}

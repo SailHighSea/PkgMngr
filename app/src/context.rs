@@ -1,5 +1,6 @@
 //! Opens the right-click menu and does what is chosen from it.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{rc::Rc, time::Duration};
 
 use pkgmngr_backend::api;
@@ -72,26 +73,26 @@ fn entries(ui: &Ui, app: &App, subject: &Subject) -> Vec<Entry> {
             menu::package(tab, p, about(ui, p))
         }
         Subject::Folder(_) => {
-            let mut list = vec![entry("folder", "Open folder", true)];
+            let mut list = vec![entry("folder", tr("Open folder"), true)];
             list.extend(menu::folder(ui.run.borrow().active()));
             list
         }
         Subject::Found { open, .. } => {
             let mut list = Vec::new();
             if *open {
-                list.push(entry("open-found", "Open folder", true));
+                list.push(entry("open-found", tr("Open folder"), true));
             }
-            list.push(entry("path", "Copy path", true));
+            list.push(entry("path", tr("Copy path"), true));
             list
         }
         Subject::Terminal => {
-            vec![entry("copy", "Copy commands", !app.get_command().is_empty()), entry("clear", "Clear", app.get_can_clear())]
+            vec![entry("copy", tr("Copy commands"), !app.get_command().is_empty()), entry("clear", tr("Clear"), app.get_can_clear())]
         }
         Subject::Page => {
             let state = ui.state.borrow();
             let tab = state.tab;
             match state.list(tab).filter(|_| tab != Page::Search) {
-                Some(list) => vec![entry("refresh", "Refresh", !list.busy)],
+                Some(list) => vec![entry("refresh", tr("Refresh"), !list.busy)],
                 None => Vec::new(),
             }
         }
@@ -145,7 +146,7 @@ fn collections(ui: &Rc<Ui>, p: Package) {
         Ok(lists) => lists,
         Err(error) => {
             close(ui);
-            ui.flash("Collections could not be read, so nothing was added");
+            ui.flash(&tr("Collections could not be read, so nothing was added"));
             ui.run.borrow_mut().say(error);
             ui.terminal();
             return;
@@ -156,7 +157,7 @@ fn collections(ui: &Rc<Ui>, p: Package) {
         let has = c.items.iter().any(|s| s.action == "install" && s.app.id == p.id && s.app.source == p.source);
         let mut made = entry(format!("add:{i}"), if has { format!("✓ {}", c.name) } else { c.name.clone() }, !has);
         if has {
-            made.note = "Already in this collection".into();
+            made.note = tr("Already in this collection");
         }
         made
     }));
@@ -170,9 +171,9 @@ fn step(p: &Package) -> Step {
 
 fn added(ui: &Rc<Ui>, result: Result<String, String>) {
     match result {
-        Ok(name) => ui.flash(&format!("✓ Added to {name}")),
+        Ok(name) => ui.flash(&trf("✓ Added to {}", &[&name])),
         Err(error) => {
-            ui.flash("Not added");
+            ui.flash(&tr("Not added"));
             ui.run.borrow_mut().say(error);
             ui.terminal();
         }
@@ -197,7 +198,7 @@ fn copy(ui: &Rc<Ui>, text: &str) {
 }
 
 fn open_page(ui: &Rc<Ui>, p: &Package, news: bool) {
-    ui.flash("Opening in the browser…");
+    ui.flash(&tr("Opening in the browser…"));
     let (id, source) = (p.id.clone(), p.source.clone());
     std::thread::spawn(move || {
         let result = api::open_page(id, source, news);

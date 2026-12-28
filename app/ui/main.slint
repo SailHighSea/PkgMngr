@@ -1,6 +1,6 @@
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Button, Icon, Icons, Segments, Tip } from "parts.slint";
+import { Button, Icon, Icons, Segments, Tip, Hover } from "parts.slint";
 import { Row, Tab, Chip, Category, Pref, SourceRow, Past, JobView, Left, Held, Fact, Gauge, Line, Act, Entry, Popup, Suggestion, Note, Bench } from "types.slint";
 import { PackageList } from "list.slint";
 import { SettingsPage } from "settings.slint";
@@ -40,6 +40,8 @@ export component App inherits Window {
     in property <int> tab;
     in property <[Row]> rows;
     in property <string> heading;
+    // The heading as it is read; `heading` itself names the page to the code.
+    in property <string> title-shown;
     in property <string> status;
     in property <bool> failed;
     in property <string> empty;
@@ -227,6 +229,9 @@ export component App inherits Window {
     background: Theme.window;
 
     // The standard scroll bars follow the theme chosen here.
+    // A new list under the pointer leaves no old box behind.
+    changed rows => { Hover.text = ""; }
+    changed tab => { Hover.text = ""; }
     changed applied-dark => { Palette.color-scheme = self.applied-dark ? ColorScheme.dark : ColorScheme.light; }
     property <bool> applied-dark: Theme.dark;
 
@@ -259,18 +264,18 @@ export component App inherits Window {
                 Text { x: 50px; height: parent.height; text: Theme.terminal ? "PkgMngr_" : "PkgMngr"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 if root.admin: Icon { x: 128px; y: 13px; commands: Icons.shield; ink: Theme.new; }
             }
-            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.minimize; label: "Minimise"; clicked => { root.minimize(); } } }
-            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.maximize; label: "Maximise or restore"; clicked => { root.maximize(); } } }
+            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.minimize; label: @tr("Minimise"); clicked => { root.minimize(); } } }
+            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.maximize; label: @tr("Maximise or restore"); clicked => { root.maximize(); } } }
             VerticalLayout {
                 alignment: start;
                 Rectangle {
                     width: 44px; height: 34px;
                     background: shut.has-hover ? Theme.close : transparent;
                     accessible-role: button;
-                    accessible-label: "Close";
+                    accessible-label: @tr("Close");
                     accessible-action-default => { root.quit(); }
                     Icon { x: 14px; y: 9px; commands: Icons.closewin; ink: shut.has-hover ? #ffffff : Theme.text; }
-                    shut := TouchArea { clicked => { root.quit(); } Tooltip { Tip { text: "Close"; } } }
+                    shut := TouchArea { clicked => { root.quit(); } Tooltip { Tip { text: @tr("Close"); } } }
                 }
             }
         }
@@ -310,7 +315,7 @@ export component App inherits Window {
                     if !root.admin: Button {
                         height: 36px; least: 38px;
                         icon: Icons.shield;
-                        label: "Restart as admin";
+                        label: @tr("Restart as admin");
                         enabled: !root.running;
                         clicked => { root.restart-admin(); }
                     }
@@ -350,7 +355,7 @@ export component App inherits Window {
                         VerticalLayout {
                             horizontal-stretch: 1;
                             alignment: center;
-                            Text { text: Theme.terminal ? "~/" + root.heading.to-lowercase() : root.heading; font-size: 17px; font-weight: 700; color: Theme.text; }
+                            Text { text: Theme.terminal ? "~/" + root.title-shown.to-lowercase() : root.title-shown; font-size: 17px; font-weight: 700; color: Theme.text; }
                             Text { text: root.status; font-size: 12px; color: root.failed ? Theme.fail : Theme.muted; overflow: elide; }
                         }
                         if root.has-list: VerticalLayout {
@@ -358,7 +363,7 @@ export component App inherits Window {
                             Button {
                                 least: 40px;
                                 icon: root.heading == "Search" ? Icons.search : Icons.updates;
-                                label: root.heading == "Search" ? "Search (Enter)" : "Refresh (F5)";
+                                label: root.heading == "Search" ? @tr("Search (Enter)") : @tr("Refresh (F5)");
                                 enabled: !root.busy;
                                 clicked => { if (root.heading == "Search") { root.search(root.filter); } else { root.refresh(); } }
                             }
@@ -366,7 +371,7 @@ export component App inherits Window {
                         // The first scan is offered in the page; later ones sit here.
                         if root.heading == "Cleanup" && root.can-rescan: VerticalLayout {
                             alignment: center;
-                            Button { least: 40px; icon: Icons.updates; label: "Scan again"; clicked => { root.rescan(); } }
+                            Button { least: 40px; icon: Icons.updates; label: @tr("Scan again"); clicked => { root.rescan(); } }
                         }
                     }
                     HorizontalLayout {
@@ -383,7 +388,7 @@ export component App inherits Window {
                             if Theme.terminal: Text { x: 14px; text: "/"; color: Theme.accent; font-weight: 700; vertical-alignment: center; height: parent.height; }
                             if root.filter == "": Text {
                                 x: 40px; height: parent.height; vertical-alignment: center; color: Theme.muted;
-                                text: root.heading == "Search" ? "Package name or GitHub owner/repo, then Enter" : "Filter packages";
+                                text: root.heading == "Search" ? @tr("Package name or GitHub owner/repo, then Enter") : @tr("Filter packages");
                                 width: parent.width - 52px; overflow: elide;
                             }
                             box := TextInput {
@@ -393,7 +398,7 @@ export component App inherits Window {
                                 single-line: true;
                                 color: Theme.text;
                                 text <=> root.filter;
-                                accessible-label: "Search packages";
+                                accessible-label: @tr("Search packages");
                                 edited => { root.typed(self.text); }
                                 accepted => { root.search(self.text); }
                             }
@@ -403,31 +408,26 @@ export component App inherits Window {
                     if root.chips.length > 0: HorizontalLayout {
                         padding-left: 14px; padding-right: 14px; padding-bottom: 6px;
                         spacing: 6px;
-                        Flickable {
-                            height: root.channel >= 0 ? 32px : 28px;
+                        FlexboxLayout {
                             horizontal-stretch: 1;
-                            content-width: strip.preferred-width;
-                            strip := HorizontalLayout {
-                                x: 0; width: self.preferred-width;
-                                alignment: start;
-                                spacing: 6px;
-                                for chip[i] in root.chips: Button {
-                                    chip: true;
-                                    text: chip.text;
-                                    on: chip.on;
-                                    hint: chip.id == "find" ? "Searches GitHub for the program's name" : "";
-                                    enabled: !root.running || (chip.id != "find" && chip.id != "get");
-                                    clicked => { root.chose-chip(i); }
-                                }
-                                if root.channel >= 0: Segments {
-                                    names: ["Stable", "Pre-release"];
-                                    current: root.channel;
-                                    chosen(i) => { root.chose-channel(i); }
-                                }
+                            flex-wrap: wrap;
+                            spacing: 6px;
+                            for chip[i] in root.chips: Button {
+                                chip: true;
+                                text: chip.text;
+                                on: chip.on;
+                                hint: chip.id == "find" ? @tr("Searches GitHub for the program's name") : "";
+                                enabled: !root.running || (chip.id != "find" && chip.id != "get");
+                                clicked => { root.chose-chip(i); }
+                            }
+                            if root.channel >= 0: Segments {
+                                names: [@tr("Stable"), @tr("Pre-release")];
+                                current: root.channel;
+                                chosen(i) => { root.chose-channel(i); }
                             }
                         }
-                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-all; label: "Select all"; enabled: !root.running; clicked => { root.select-all(true); } }
-                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-none; label: "Unselect all"; enabled: !root.running; clicked => { root.select-all(false); } }
+                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-all; label: @tr("Select all"); enabled: !root.running; clicked => { root.select-all(true); } }
+                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-none; label: @tr("Unselect all"); enabled: !root.running; clicked => { root.select-all(false); } }
                     }
 
                     if root.linked != "": HorizontalLayout {
@@ -442,10 +442,10 @@ export component App inherits Window {
                                 VerticalLayout { alignment: center; Icon { commands: Icons.shield; ink: Theme.fail; } }
                                 VerticalLayout {
                                     horizontal-stretch: 1;
-                                    Text { text: "A web link opened " + root.linked; color: Theme.text; font-weight: 700; wrap: word-wrap; }
-                                    Text { text: "Anyone can publish an app. Check the owner before you install."; color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
+                                    Text { text: @tr("A web link opened {}", root.linked); color: Theme.text; font-weight: 700; wrap: word-wrap; }
+                                    Text { text: @tr("Anyone can publish an app. Check the owner before you install."); color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
                                 }
-                                VerticalLayout { alignment: center; Button { text: "Copy GitHub address"; hint: ""; clicked => { root.copy-address(); } } }
+                                VerticalLayout { alignment: center; Button { text: @tr("Copy GitHub address"); hint: ""; clicked => { root.copy-address(); } } }
                             }
                         }
                     }
@@ -467,7 +467,7 @@ export component App inherits Window {
                                     Text { text: repo.id; color: Theme.text; font-weight: 600; overflow: elide; }
                                     Text { text: repo.note; color: Theme.muted; font-size: 12px; overflow: elide; }
                                 }
-                                VerticalLayout { alignment: center; Button { text: "Use this"; hint: ""; enabled: !root.running; clicked => { root.use-repo(repo.id); } } }
+                                VerticalLayout { alignment: center; Button { text: @tr("Use this"); hint: ""; enabled: !root.running; clicked => { root.use-repo(repo.id); } } }
                             }
                         }
                     }
@@ -575,7 +575,7 @@ export component App inherits Window {
                     facts: root.facts; gauges: root.gauges; picking: root.picking; folded: body.folded;
                     run => { root.run(); }
                     clear => { root.clear(); }
-                    copied => { root.copied("Commands copied"); }
+                    copied => { root.copied(@tr("Commands copied")); }
                     close-and-update => { root.close-and-update(); }
                     update-anyway => { root.update-anyway(); }
                     cancel-run => { root.cancel-run(); }
@@ -606,12 +606,12 @@ export component App inherits Window {
             Rectangle { y: 0; height: 1px; background: Theme.edge; }
             HorizontalLayout {
                 padding-top: 1px;
-                Segment { text: root.notice != "" ? root.notice : (root.running ? "Running" : root.busy ? "Checking" : "Ready").to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
+                Segment { text: root.notice != "" ? root.notice : (root.running ? @tr("Running") : root.busy ? @tr("Checking") : @tr("Ready")).to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
                 Segment { text: root.installed-total; }
                 Segment { text: root.updates-total; ink: Theme.fail; }
                 Rectangle { horizontal-stretch: 1; Rectangle { x: parent.width - 1px; width: 1px; background: Theme.edge; } }
                 for version in (root.width >= 1100px ? root.found-versions : []): Segment { name: version.name; text: version.value; }
-                Segment { text: root.admin ? "Administrator" : "Standard user"; ink: root.admin ? Theme.new : Theme.muted; }
+                Segment { text: root.admin ? @tr("Administrator") : @tr("Standard user"); ink: root.admin ? Theme.new : Theme.muted; }
                 Segment { text: root.wide ? root.version : ""; fill: Theme.accent; ink: Theme.ink; weight: 700; }
             }
         }
@@ -661,16 +661,27 @@ export component App inherits Window {
             question := VerticalLayout {
                 padding: 16px;
                 spacing: 10px;
-                Text { text: "Keep PkgMngr in the tray?"; color: Theme.text; font-size: 16px; font-weight: 700; wrap: word-wrap; }
-                Text { text: "In the tray it goes on checking for updates. You can change this in Settings."; color: Theme.muted; wrap: word-wrap; }
+                Text { text: @tr("Keep PkgMngr in the tray?"); color: Theme.text; font-size: 16px; font-weight: 700; wrap: word-wrap; }
+                Text { text: @tr("In the tray it goes on checking for updates. You can change this in Settings."); color: Theme.muted; wrap: word-wrap; }
                 HorizontalLayout {
                     alignment: end;
                     spacing: 6px;
-                    Button { text: "Cancel"; clicked => { root.tray-answer(0); } }
-                    Button { text: "Close"; clicked => { root.tray-answer(1); } }
-                    Button { primary: true; text: "Keep in tray"; clicked => { root.tray-answer(2); } }
+                    Button { text: @tr("Cancel"); clicked => { root.tray-answer(0); } }
+                    Button { text: @tr("Close"); clicked => { root.tray-answer(1); } }
+                    Button { primary: true; text: @tr("Keep in tray"); clicked => { root.tray-answer(2); } }
                 }
             }
+        }
+    }
+
+    // The hovered row's box: under the row, or above it where the window ends.
+    if Hover.text != "": Rectangle {
+        property <bool> due;
+        Timer { interval: 400ms; running: !parent.due; triggered => { parent.due = true; } }
+        if self.due: Tip {
+            text: Hover.text;
+            x: max(4px, min(Hover.middle - self.width / 2, root.width - self.width - 4px));
+            y: Hover.bottom + 6px + self.height > root.height ? Hover.top - self.height - 6px : Hover.bottom + 6px;
         }
     }
 }

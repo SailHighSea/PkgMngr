@@ -1,5 +1,6 @@
 //! The icon beside the clock, its menu, and the "updates available" notification.
 
+use pkgmngr_core::i18n::tr;
 use std::{
     sync::{
         atomic::{AtomicIsize, AtomicU32, Ordering},
@@ -101,16 +102,16 @@ pub fn notify(title: &str, text: &str) {
 }
 
 fn menu(window: HWND) -> Option<Ask> {
-    let entries = [(1, "Open PkgMngr", Ask::Open), (2, "Check for updates", Ask::Check), (3, "Exit", Ask::Exit)];
+    let entries = [(1, tr("Open PkgMngr"), Ask::Open), (2, tr("Check for updates"), Ask::Check), (3, tr("Exit"), Ask::Exit)];
     // SAFETY: the texts are NUL-terminated and copied by Windows; the menu is destroyed here.
     unsafe {
         let menu = CreatePopupMenu();
-        for (number, title, ask) in entries {
-            if ask == Ask::Exit {
+        for (number, title, ask) in &entries {
+            if *ask == Ask::Exit {
                 AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
             }
             let title: Vec<u16> = title.encode_utf16().chain([0]).collect();
-            AppendMenuW(menu, MF_STRING, number, title.as_ptr());
+            AppendMenuW(menu, MF_STRING, *number, title.as_ptr());
         }
         let mut at = POINT { x: 0, y: 0 };
         GetCursorPos(&mut at);

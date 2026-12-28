@@ -1,5 +1,6 @@
 //! Start menu and desktop shortcuts for apps installed from GitHub.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::path::{Path, PathBuf};
 
 use windows::{
@@ -29,7 +30,7 @@ pub fn desktop() -> Option<PathBuf> {
 /// Makes `link` open `target`. A file already there is never written over.
 pub fn create(link: &Path, target: &Path) -> Result<(), String> {
     if link.exists() {
-        return Err(format!("{} already exists, so it was left as it is.", link.display()));
+        return Err(trf("{} already exists, so it was left as it is.", &[&link.display()]));
     }
     let (file, program) = (link.to_path_buf(), target.to_path_buf());
     // COM of this kind needs a thread of its own.
@@ -49,9 +50,9 @@ pub fn create(link: &Path, target: &Path) -> Result<(), String> {
             if started {
                 CoUninitialize();
             }
-            saved.map_err(|e| format!("Shortcut not made: {e}"))
+            saved.map_err(|e| trf("Shortcut not made: {}", &[&e]))
         }
     })
     .join()
-    .map_err(|_| "Shortcut not made.".to_string())?
+    .map_err(|_| tr("Shortcut not made.").to_string())?
 }

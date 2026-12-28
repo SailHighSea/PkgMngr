@@ -86,13 +86,13 @@ component Entry inherits Rectangle {
             overflow: elide;
         }
         if root.line.kind == 3: Text { text: root.line.note; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
-        if root.line.kind == 3 && root.line.open: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: "Open " + root.line.text; clicked => { root.press(root.line.index, "open"); } } }
+        if root.line.kind == 3 && root.line.open: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: @tr("Open {}", root.line.text); clicked => { root.press(root.line.index, "open"); } } }
         if root.line.kind == 5 || root.line.kind == 6 || root.line.kind == 8: VerticalLayout {
             alignment: center;
             Tile { has-picture: root.line.has-picture; picture: root.line.picture; letter: root.line.letter; tint: root.line.tile; }
         }
         if root.line.kind == 5 || root.line.kind == 6 || root.line.kind == 8: Two { text: root.line.text; sub: root.line.sub; }
-        if root.line.kind == 5: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.close; ink: Theme.muted; label: "Remove " + root.line.text + " from this collection"; clicked => { root.press(root.line.index, "remove"); } } }
+        if root.line.kind == 5: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.close; ink: Theme.muted; label: @tr("Remove {} from this collection", root.line.text); clicked => { root.press(root.line.index, "remove"); } } }
         if root.line.kind == 8 && root.line.enabled: VerticalLayout {
             alignment: center;
             Button { text: root.line.act; on: root.line.act-on; line: root.line.act-on ? Theme.accent : Theme.edge; label: root.line.act + " " + root.line.text; clicked => { root.press(root.line.index, "act"); } }
@@ -100,20 +100,20 @@ component Entry inherits Rectangle {
         if root.line.kind == 8 && !root.line.enabled: Text { text: root.line.act; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
         // A card: a backup, the file to choose, the question before deleting.
         if root.line.kind == 7: Two { text: root.line.text; sub: root.line.sub; }
-        if root.line.kind == 7 && root.line.latest: VerticalLayout { alignment: center; Text { text: "Latest"; color: Theme.new; font-size: 12px; font-weight: 700; } }
-        if root.line.kind == 7 && root.line.act == "scan": VerticalLayout { alignment: center; Button { primary: true; text: "Scan"; enabled: root.line.enabled; clicked => { root.press(root.line.index, "scan"); } } }
+        if root.line.kind == 7 && root.line.latest: VerticalLayout { alignment: center; Text { text: @tr("Latest"); color: Theme.new; font-size: 12px; font-weight: 700; } }
+        if root.line.kind == 7 && root.line.act == "scan": VerticalLayout { alignment: center; Button { primary: true; text: @tr("Scan"); enabled: root.line.enabled; clicked => { root.press(root.line.index, "scan"); } } }
         if root.line.kind == 7 && root.line.act == "file": VerticalLayout { alignment: center; Button { plain: true; icon: Icons.arrow; label: root.line.text; clicked => { root.press(root.line.index, "file"); } } }
-        if root.line.kind == 7 && root.line.act == "back": VerticalLayout { alignment: center; Button { plain: true; icon: Icons.backups; label: "All backups"; clicked => { root.press(root.line.index, "back"); } } }
+        if root.line.kind == 7 && root.line.act == "back": VerticalLayout { alignment: center; Button { plain: true; icon: Icons.backups; label: @tr("All backups"); clicked => { root.press(root.line.index, "back"); } } }
         if root.line.kind == 7 && root.line.act == "backup": HorizontalLayout {
             spacing: 2px;
-            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.arrow; label: "Open this backup"; clicked => { root.press(root.line.index, "open"); } } }
-            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: "Show the file"; clicked => { root.press(root.line.index, "show"); } } }
-            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.trash; label: "Delete this backup"; clicked => { root.press(root.line.index, "delete"); } } }
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.arrow; label: @tr("Open this backup"); clicked => { root.press(root.line.index, "open"); } } }
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: @tr("Show the file"); clicked => { root.press(root.line.index, "show"); } } }
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.trash; label: @tr("Delete this backup"); clicked => { root.press(root.line.index, "delete"); } } }
         }
         if root.line.kind == 7 && root.line.act == "confirm": HorizontalLayout {
             spacing: 6px;
-            VerticalLayout { alignment: center; Button { text: "Cancel"; clicked => { root.press(root.line.index, "keep"); } } }
-            VerticalLayout { alignment: center; Button { text: "Delete"; ink: Theme.fail; line: Theme.fail; clicked => { root.press(root.line.index, "confirm"); } } }
+            VerticalLayout { alignment: center; Button { text: @tr("Cancel"); clicked => { root.press(root.line.index, "keep"); } } }
+            VerticalLayout { alignment: center; Button { text: @tr("Delete"); ink: Theme.fail; line: Theme.fail; clicked => { root.press(root.line.index, "confirm"); } } }
         }
     }
 }
@@ -164,13 +164,13 @@ export component SheetPage inherits VerticalLayout {
                 for chip[i] in root.chips: Button { chip: true; text: chip.text; on: chip.on; dashed: chip.dashed; clicked => { root.chose-chip(i); } }
             }
         }
-        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-all; label: "Select all"; clicked => { root.select-all(true); } }
-        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-none; label: "Unselect all"; clicked => { root.select-all(false); } }
+        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-all; label: @tr("Select all"); clicked => { root.select-all(true); } }
+        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-none; label: @tr("Unselect all"); clicked => { root.select-all(false); } }
     }
     if root.pasting: VerticalLayout {
         spacing: 8px;
-        Field { placeholder: "Name, e.g. Fresh Windows install"; label: "Collection name"; text <=> root.name; }
-        Area { placeholder: "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"; label: "Commands"; text <=> root.paste; }
+        Field { placeholder: @tr("Name, e.g. Fresh Windows install"); label: @tr("Collection name"); text <=> root.name; }
+        Area { placeholder: @tr("Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"); label: @tr("Commands"); text <=> root.paste; }
     }
     // The lines, in a bordered box no taller than they need.
     if !root.pasting && root.lines.length > 0: Rectangle {
@@ -193,14 +193,17 @@ export component SheetPage inherits VerticalLayout {
         }
     }
     if root.hint != "": Hint { text: root.hint; max-height: self.preferred-height; }
-    if root.acts.length > 0: HorizontalLayout {
-        height: 32px;
-        alignment: start;
+    // They wrap: in a longer language they do not fit one line.
+    if root.acts.length > 0: FlexboxLayout {
+        flex-wrap: wrap;
         spacing: 8px;
+        // No taller than its lines of buttons.
+        max-height: self.preferred-height;
         for act in root.acts: Button {
+            height: 32px;
             text: act.text;
             icon: act.icon == "" ? "" : Icons.named(act.icon);
-            label: act.text == "" ? (act.id == "export" ? "Export to a file" : act.id == "delete" ? "Delete this collection" : act.id == "save-as" ? "Save to another folder" : act.id == "choose" ? "Choose a backup file" : "Tick the usual bloat") : act.text;
+            label: act.text == "" ? (act.id == "export" ? @tr("Export to a file") : act.id == "delete" ? @tr("Delete this collection") : act.id == "save-as" ? @tr("Save to another folder") : act.id == "choose" ? @tr("Choose a backup file") : @tr("Tick the usual bloat")) : act.text;
             least: 40px;
             primary: act.primary;
             ink: act.danger ? Theme.fail : act.primary && act.enabled ? Theme.ink : Theme.text;

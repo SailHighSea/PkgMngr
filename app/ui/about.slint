@@ -5,6 +5,7 @@ import { Held } from "types.slint";
 import { CardRow } from "card.slint";
 
 component Card inherits CardRow {
+    out property <length> need: inner.preferred-height;
     first: true;
     last: true;
     height: inner.preferred-height;
@@ -50,14 +51,16 @@ component Feature inherits Card {
     in property <string> icon;
     in property <string> title;
     in property <string> note;
-    height: 100px;
     horizontal-stretch: 1;
+    preferred-width: 100px;
     HorizontalLayout { alignment: start; Icon { commands: root.icon; ink: Theme.accent; size: 15px; } }
     Text { text: root.title; color: Theme.text; font-weight: 700; font-size: 12.5px; wrap: word-wrap; }
     Line { text: root.note; }
 }
 
 export component AboutPage inherits ScrollView {
+    // The three cards are as tall as the one with the most to say.
+    property <length> tallest: max(100px, one.need, two.need, three.need);
     in property <string> version;
     in property <string> folder;
     in property <[Held]> held;
@@ -90,12 +93,12 @@ export component AboutPage inherits ScrollView {
                 }
             }
             Text { text: "PkgMngr"; color: Theme.text; font-size: 20px; font-weight: 700; horizontal-alignment: center; }
-            Line { text: "A light package manager for Windows"; horizontal-alignment: center; }
+            Line { text: @tr("A light package manager for Windows"); horizontal-alignment: center; }
             HorizontalLayout {
                 alignment: center;
                 spacing: 6px;
                 Pill { text: root.version; }
-                Pill { text: "Portable"; }
+                Pill { text: @tr("Portable"); }
                 Tag { text: "Rust + Slint"; dot: Theme.built; line: Theme.edge; }
             }
             // One line of sources, or two where the page is narrow.
@@ -120,9 +123,9 @@ export component AboutPage inherits ScrollView {
         }
         HorizontalLayout {
             spacing: 10px;
-            Feature { icon: Icons.commands; title: "See every command"; note: "Nothing runs until you press Run"; }
-            Feature { icon: Icons.trash; title: "Clean uninstall"; note: "Cleanup finds old leftovers too"; }
-            Feature { icon: Icons.restore; title: "Back up"; note: "Restore after reinstalling Windows"; }
+            one := Feature { height: root.tallest; icon: Icons.commands; title: @tr("See every command"); note: @tr("Nothing runs until you press Run"); }
+            two := Feature { height: root.tallest; icon: Icons.trash; title: @tr("Clean uninstall"); note: @tr("Cleanup finds old leftovers too"); }
+            three := Feature { height: root.tallest; icon: Icons.restore; title: @tr("Back up"); note: @tr("Restore after reinstalling Windows"); }
         }
         if root.folder != "": VerticalLayout {
             CardRow {
@@ -135,11 +138,11 @@ export component AboutPage inherits ScrollView {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         alignment: center;
-                        Text { text: "App data folder"; color: Theme.text; font-weight: 700; }
+                        Text { text: @tr("App data folder"); color: Theme.text; font-weight: 700; }
                         Line { text: root.folder; wrap: char-wrap; }
                     }
-                    Button { least: 40px; icon: Icons.folder; label: "Open the folder"; clicked => { root.open-folder(); } }
-                    Button { least: 40px; icon: Icons.copy; label: "Copy the folder path"; clicked => { clip.select-all(); clip.copy(); root.copied("Path copied"); } }
+                    Button { least: 40px; icon: Icons.folder; label: @tr("Open the folder"); clicked => { root.open-folder(); } }
+                    Button { least: 40px; icon: Icons.copy; label: @tr("Copy the folder path"); clicked => { clip.select-all(); clip.copy(); root.copied(@tr("Path copied")); } }
                 }
             }
             for item[i] in root.held: VerticalLayout {
@@ -157,9 +160,9 @@ export component AboutPage inherits ScrollView {
         }
         // Slint copies text only out of a text box.
         clip := TextInput { text: root.folder; height: 0px; visible: false; }
-        Line { text: "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."; }
-        Line { text: "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."; }
-        Line { text: "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."; }
-        Line { text: "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."; }
+        Line { text: @tr("History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."); }
+        Line { text: @tr("Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."); }
+        Line { text: @tr("A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."); }
+        Line { text: @tr("With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."); }
     }
 }

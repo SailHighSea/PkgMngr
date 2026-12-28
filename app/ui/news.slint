@@ -48,7 +48,7 @@ export component WhatsNew inherits Rectangle {
                 padding: 16px;
                 spacing: 10px;
                 VerticalLayout {
-                    Text { text: "What's new"; color: Theme.text; font-size: 16px; font-weight: 700; }
+                    Text { text: @tr("What's new"); color: Theme.text; font-size: 16px; font-weight: 700; }
                     Text { text: root.version; color: Theme.muted; font-size: 12.5px; }
                 }
                 for note in root.notes: HorizontalLayout {
@@ -67,16 +67,16 @@ export component WhatsNew inherits Rectangle {
                 if root.measures.length > 0: Rectangle { height: 1px; background: Theme.edge; }
                 if root.measures.length > 0: VerticalLayout {
                     spacing: 3px;
-                    Measure { head: true; before: "Web view"; now: "Now"; }
+                    Measure { head: true; before: @tr("Web view"); now: @tr("Now"); }
                     for m in root.measures: Measure { name: m.name; before: m.before; now: m.now; }
-                    Text { text: "Measured on one PC."; color: Theme.muted; font-size: 11.5px; }
+                    Text { text: @tr("Measured on one PC."); color: Theme.muted; font-size: 11.5px; }
                 }
                 HorizontalLayout {
                     padding-top: 4px;
                     spacing: 6px;
-                    Button { text: "All release notes"; clicked => { root.all(); } }
+                    Button { text: @tr("All release notes"); clicked => { root.all(); } }
                     Rectangle { horizontal-stretch: 1; }
-                    Button { text: "Got it"; primary: true; clicked => { root.close(); } }
+                    Button { text: @tr("Got it"); primary: true; clicked => { root.close(); } }
                 }
             }
         }

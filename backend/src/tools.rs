@@ -1,5 +1,6 @@
 //! Finds each package manager and runs its list commands.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     fs,
     os::windows::process::CommandExt,
@@ -252,7 +253,7 @@ fn scoop_root() -> Option<std::path::PathBuf> {
 
 fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Vec<Package>, String> {
     let name = tool.name();
-    let output = launch.output(args).map_err(|e| format!("{name} is unavailable: {e}"))?;
+    let output = launch.output(args).map_err(|e| trf("{} is unavailable: {}", &[&name, &e]))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let errors = String::from_utf8_lossy(&output.stderr);
     let mut packages = tool.parse(query, &text);
@@ -275,12 +276,12 @@ fn run(tool: Tool, launch: &Launch, query: &Query, args: &[String]) -> Result<Ve
         // npm prints its error as JSON; the plain words are on the other stream.
         let said = if text.trim().is_empty() || tool == Tool::Npm { &errors } else { &text };
         let last = said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
-        return Err(format!("{name} failed (exit {code:#010x}): {}", last.trim()));
+        return Err(trf("{} failed (exit {}): {}", &[&name, &format!("{code:#010x}"), &last.trim()]));
     }
     // Scoop can exit 0 and still print no list: that is not "nothing installed".
     if tool == Tool::Scoop && *query == Query::Installed && packages.is_empty() && !scoop::export_readable(&text) {
         let last = text.lines().chain(errors.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("no output");
-        return Err(format!("{name} gave no list it could read: {}", last.trim()));
+        return Err(trf("{} gave no list it could read: {}", &[&name, &last.trim()]));
     }
     if tool == Tool::Cargo && *query == Query::Updates {
         return cargo_updates(launch, packages);
@@ -314,7 +315,7 @@ pub fn in_parallel<T: Sync, R: Send>(items: &[T], workers: usize, work: impl Fn(
 fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package>, String> {
     let found = in_parallel(&installed, AT_ONCE, |package| {
         let Some(args) = Tool::Cargo.query_args(&Query::Search(package.name.clone())) else { return Ok(None) };
-        let output = launch.output(&args).map_err(|e| format!("cargo is unavailable: {e}"))?;
+        let output = launch.output(&args).map_err(|e| trf("cargo is unavailable: {}", &[&e]))?;
         if !output.status.success() {
             return Err(format!("cargo could not look up {}", package.name));
         }
@@ -326,12 +327,12 @@ fn cargo_updates(launch: &Launch, installed: Vec<Package>) -> Result<Vec<Package
 
 /// Everything winget has in one category, asked tag by tag, side by side.
 pub fn browse(genre: &genres::Genre) -> Result<Vec<Package>, String> {
-    let winget = winget_path().ok_or("winget was not found.")?;
+    let winget = winget_path().ok_or(tr("winget was not found."))?;
     let answers = in_parallel(genre.tags, AT_ONCE, |tag| {
         let output = Command::new(&winget).args(genres::args(tag)).creation_flags(CREATE_NO_WINDOW).output().map_err(|e| e.to_string())?;
         match output.status.code() {
             Some(0 | winget::NO_MATCH_EXIT) => Ok(String::from_utf8_lossy(&output.stdout).into_owned()),
-            _ => Err("winget could not list this category.".to_string()),
+            _ => Err(tr("winget could not list this category.").to_string()),
         }
     });
     Ok(genres::found(&answers.into_iter().collect::<Result<Vec<_>, _>>()?))
@@ -361,7 +362,7 @@ pub fn list(query: &Query, off: &[String], mut answered: impl FnMut(Answered)) -
     let mut listing = Listing { packages: Vec::new(), errors: Vec::new() };
     // Said, so that a list without it is not taken for the whole of this computer.
     if !Tool::Winget.skipped(query, off) && winget_path().is_none() {
-        listing.errors.push("winget was not found. It comes with App Installer from the Microsoft Store.".into());
+        listing.errors.push(tr("winget was not found. It comes with App Installer from the Microsoft Store."));
     }
     let mut heard = 0;
     // Ends when every worker has answered or stopped.
@@ -376,7 +377,7 @@ pub fn list(query: &Query, off: &[String], mut answered: impl FnMut(Answered)) -
         }
     }
     for _ in heard..asked {
-        listing.errors.push("A source stopped unexpectedly.".into());
+        listing.errors.push(tr("A source stopped unexpectedly."));
     }
     listing
 }

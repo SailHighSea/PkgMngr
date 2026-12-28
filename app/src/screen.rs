@@ -1,5 +1,6 @@
 //! The frame around the pages: the rail, the chips, the status bar and the idle terminal.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{rc::Rc, time::Instant};
 
 use pkgmngr_backend::api;
@@ -49,7 +50,7 @@ impl Screen {
         }
         match total {
             0 => String::new(),
-            total => format!(" · {} {}", if unknown { "at least" } else { "about" }, idle::bytes(total)),
+            total => format!(" · {} {}", if unknown { tr("at least") } else { tr("about") }, idle::bytes(total)),
         }
     }
 
@@ -87,7 +88,7 @@ impl Ui {
                 .zip(TAB_ICONS.iter().zip(GLYPHS))
                 .map(|(t, (icon, glyph))| {
                     let badge = updates.filter(|n| *t == Page::Updates && *n > 0).map_or_else(SharedString::new, |n| n.to_string().into());
-                    Tab { title: t.title().into(), icon: icons.invoke_named((*icon).into()), glyph: glyph.into(), badge }
+                    Tab { title: tr(t.title()).into(), icon: icons.invoke_named((*icon).into()), glyph: glyph.into(), badge }
                 })
                 .collect()
         );
@@ -97,15 +98,15 @@ impl Ui {
         let searched = state.list(Page::Search).is_some_and(|l| l.rows.is_some() || l.busy);
         let mut chips = Vec::new();
         if let (Page::Search, Some((_, title))) = (tab, screen.genre) {
-            chips = vec![chip("‹ Categories".into(), false), chip(title.into(), true)];
+            chips = vec![chip(tr("‹ Categories"), false), chip(tr(title), true)];
         } else if tab.list().is_some() && (tab != Page::Search || searched) {
             if tab == Page::Search {
-                chips.push(chip("‹ Categories".into(), false));
+                chips.push(chip(tr("‹ Categories"), false));
             }
             let sources = state.sources_of(tab);
             let chosen = if sources.contains(&state.source) { state.source.as_str() } else { "" };
             if !sources.is_empty() {
-                chips.push(chip("All sources".into(), chosen.is_empty()));
+                chips.push(chip(tr("All sources"), chosen.is_empty()));
                 chips.extend(sources.iter().map(|s| chip(s.clone(), s == chosen)));
             }
         }
@@ -118,12 +119,12 @@ impl Ui {
             chips.iter_mut().for_each(|c| c.on = false);
         }
         if hidden > 0 {
-            chips.push(special("ignored", format!("Ignored {hidden}"), showing));
+            chips.push(special("ignored", trf("Ignored {}", &[&hidden]), showing));
         }
         // Nothing installed matches what was typed: offer to look for what it left behind.
         let typed = state.filter.trim();
         if tab == Page::Installed && typed.chars().count() >= 3 && state.list(tab).is_some_and(|l| l.rows.is_some()) && state.shown().is_empty() {
-            chips.push(special("leftovers", format!("Find leftovers of “{typed}”"), false));
+            chips.push(special("leftovers", trf("Find leftovers of “{}”", &[&typed]), false));
         }
         if tab == Page::Search {
             let typed = menu::typed_repo(typed);
@@ -134,9 +135,9 @@ impl Ui {
             // A repository with no release to list still has a way in, for a folder already here.
             let busy = state.list(tab).is_some_and(|l| l.busy);
             if let (Some(typed), None, false) = (&typed, &found, busy) {
-                chips.push(special("get", format!("Get {typed}…"), false));
+                chips.push(special("get", trf("Get {}…", &[&typed]), false));
             }
-            chips.push(special("find", if apps.finding { "Searching GitHub…" } else { "Find the repo for a folder…" }.into(), false));
+            chips.push(special("find", if apps.finding { tr("Searching GitHub…") } else { tr("Find the repo for a folder…") }, false));
         }
         drop(apps);
         show!(app, get_chips, set_chips, chips);
@@ -145,14 +146,14 @@ impl Ui {
 
         let browsing = tab == Page::Search && !searched && state.list(tab).is_some_and(|l| l.error.is_empty());
         let categories: Vec<Category> = if browsing && !state.off_sources().iter().any(|o| o == "winget") {
-            api::categories().iter().map(|g| Category { id: g.id.into(), title: g.title.into(), icon: icons.invoke_named(g.icon.into()) }).collect()
+            api::categories().iter().map(|g| Category { id: g.id.into(), title: tr(g.title).into(), icon: icons.invoke_named(g.icon.into()) }).collect()
         } else {
             Vec::new()
         };
         show!(app, get_categories, set_categories, categories);
 
-        app.set_installed_total(installed.map_or_else(String::new, |n| format!("{n} installed")).into());
-        app.set_updates_total(updates.map_or_else(String::new, |n| format!("↑ {n} update{}", if n == 1 { "" } else { "s" })).into());
+        app.set_installed_total(installed.map_or_else(String::new, |n| trf("{} installed", &[&n])).into());
+        app.set_updates_total(updates.map_or_else(String::new, |n| if n == 1 { tr("↑ 1 update") } else { trf("↑ {} updates", &[&n]) }).into());
 
         let versions = self.versions.borrow();
         let found: Vec<Fact> = self
@@ -175,22 +176,22 @@ impl Ui {
         let count = |n: Option<usize>, word: &str| n.map_or_else(|| "…".into(), |n| format!("{n} {word}"));
         let mut facts = vec![fact("PkgMngr", api::version().to_string(), 0), fact("OS", system("os"), 0)];
         facts.extend(found);
-        facts.push(fact("Packages", count(installed, "installed"), 0));
-        facts.push(fact("Updates", count(updates, "available"), i32::from(updates.is_some_and(|n| n > 0))));
-        facts.push(fact("Admin", if api::is_admin() { "yes" } else { "no" }.into(), 0));
-        facts.push(fact(&format!("Disk {}", system("drive")), free.map_or_else(|| "–".into(), |n| format!("{n} GB free")), 0));
+        facts.push(fact(&tr("Packages"), count(installed, "installed"), 0));
+        facts.push(fact(&tr("Updates"), count(updates, &tr("available")), i32::from(updates.is_some_and(|n| n > 0))));
+        facts.push(fact(&tr("Admin"), tr(if api::is_admin() { "yes" } else { "no" }), 0));
+        facts.push(fact(&trf("Disk {}", &[&system("drive")]), free.map_or_else(|| "–".into(), |n| trf("{} GB free", &[&n])), 0));
         let status = pkgmngr_backend::api::self_status();
         // Under PkgMngr's own version.
         let said = match status.state {
-            "available" => Some(("available", 1)),
-            "updated" => Some(("ready: restart", 2)),
+            "available" => Some((tr("available"), 1)),
+            "updated" => Some((tr("ready: restart"), 2)),
             _ => None,
         };
         if let (Some((text, colour)), Some(at)) = (said, facts.iter().position(|f| f.name == "PkgMngr")) {
             facts.insert(at + 1, fact("", status.detail, colour));
-            facts.insert(at + 2, fact("", text.into(), colour));
+            facts.insert(at + 2, fact("", text, colour));
         }
-        facts.push(fact("Checked", screen.read.map_or_else(|| "…".into(), |at| idle::since(at.elapsed().as_secs())), 0));
+        facts.push(fact(&tr("Checked"), screen.read.map_or_else(|| "…".into(), |at| idle::since(at.elapsed().as_secs())), 0));
         show!(app, get_facts, set_facts, facts);
     }
 
@@ -263,8 +264,8 @@ pub fn tick(ui: &Rc<Ui>) {
                 gauge("ram", format!("{:.1}/{:.0} GB", used as f64 / gib, total as f64 / gib), idle::fill(used, total), 0),
                 gauge("↓", format!("{}/s", idle::bytes(n("down"))), screen.down.add(n("down"), 0), 0),
                 gauge("↑", format!("{}/s", idle::bytes(n("up"))), screen.up.add(n("up"), 0), 2),
-                gauge("↓ total", idle::bytes(n("received")), String::new(), 1),
-                gauge("↑ total", idle::bytes(n("sent")), String::new(), 1),
+                gauge(&tr("↓ total"), idle::bytes(n("received")), String::new(), 1),
+                gauge(&tr("↑ total"), idle::bytes(n("sent")), String::new(), 1),
             ];
             show!(app, get_gauges, set_gauges, gauges);
         });
@@ -324,29 +325,11 @@ pub fn browse(ui: &Rc<Ui>, id: String) {
         if list.busy {
             return;
         }
-        list.busy = true;
-        list.rows = None;
+        // The picked apps; "Show more from winget" asks for the rest.
+        list.rows = Some(genre.picked());
         list.error.clear();
     }
     ui.screen.borrow_mut().genre = Some((genre.id, genre.title));
     ui.apps.borrow_mut().widened = false;
     ui.redraw();
-    std::thread::spawn(move || {
-        let result = api::browse(id);
-        on_ui(move |ui| {
-            {
-                let mut state = ui.state.borrow_mut();
-                let Some(list) = state.list_mut(Page::Search) else { return };
-                list.busy = false;
-                // Left for something else meanwhile.
-                if ui.screen.borrow().genre.map(|g| g.0) == Some(genre.id) {
-                    match result {
-                        Ok(rows) => list.rows = Some(rows),
-                        Err(error) => list.error = error,
-                    }
-                }
-            }
-            ui.redraw();
-        });
-    });
 }

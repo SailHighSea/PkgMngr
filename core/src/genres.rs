@@ -176,6 +176,23 @@ pub fn args(tag: &str) -> Vec<String> {
     ["search", "--tag", tag, "--source", "winget", "--count", "200", "--accept-source-agreements", "--disable-interactivity"].map(String::from).to_vec()
 }
 
+impl Genre {
+    /// The well-known apps, listed at once, before winget is asked for the rest.
+    pub fn picked(&self) -> Vec<Package> {
+        self.apps
+            .iter()
+            .map(|&(id, name, about)| Package {
+                name: name.into(),
+                id: id.into(),
+                version: String::new(),
+                available: None,
+                source: "winget".into(),
+                about: about.into(),
+            })
+            .collect()
+    }
+}
+
 /// One list from what each tag found: every app once, by name.
 pub fn found(outputs: &[String]) -> Vec<Package> {
     let query = Query::Search(String::new());

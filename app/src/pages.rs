@@ -1,5 +1,6 @@
 //! Settings, History, About and the leftovers list: what they show and what their controls do.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     rc::Rc,
     time::{SystemTime, UNIX_EPOCH},
@@ -64,10 +65,10 @@ impl Ui {
             .enumerate()
             .map(|(at, p)| Pref {
                 key: p.key.into(),
-                group: p.group.into(),
-                title: p.title.into(),
-                note: p.note.into(),
-                options: had.row_data(at).map_or_else(|| model(p.options.iter().map(|(_, words)| SharedString::from(*words)).collect()), |old| old.options),
+                group: tr(p.group).into(),
+                title: tr(p.title).into(),
+                note: tr(p.note).into(),
+                options: had.row_data(at).map_or_else(|| model(p.options.iter().map(|(_, words)| SharedString::from(tr(words))).collect()), |old| old.options),
                 current: prefs::chosen(&state.settings, p) as i32,
                 last: prefs::ALL.get(at + 1).is_none_or(|next| !next.group.is_empty()),
             })
@@ -88,9 +89,9 @@ impl Ui {
                     let setup = prefs::setup(name).filter(|_| !found);
                     let picked = setup.is_some_and(|(id, source, _)| state.picked.iter().any(|(k, _)| *k == format!("{source}\n{id}")));
                     let note = if found {
-                        versions.get(name).cloned().flatten().unwrap_or_else(|| "Installed".into())
+                        versions.get(name).cloned().flatten().unwrap_or_else(|| tr("Installed"))
                     } else {
-                        setup.map_or_else(|| "Not installed".into(), |(_, _, how)| format!("Not installed · {how}"))
+                        setup.map_or_else(|| tr("Not installed"), |(_, _, how)| trf("Not installed · {}", &[&tr(how)]))
                     };
                     SourceRow {
                         name: name.into(),
@@ -98,7 +99,7 @@ impl Ui {
                         note: note.into(),
                         found,
                         on: !off.iter().any(|o| o == name),
-                        setup: setup.map_or("", |_| if picked { "Press Run" } else { "Install" }).into(),
+                        setup: setup.map_or_else(String::new, |_| tr(if picked { "Press Run" } else { "Install" })).into(),
                         can_setup: !picked && !running,
                         first: at == 0,
                         last: at + 1 == self.sources.borrow().len(),
@@ -137,11 +138,11 @@ impl Ui {
                     said: history::said(e).into(),
                     time: format!("{hour:02}:{minute:02}").into(),
                     retry: if !retry {
-                        ""
+                        String::new()
                     } else if picked {
-                        "Press Run"
+                        tr("Press Run")
                     } else {
-                        "Retry"
+                        tr("Retry")
                     }
                     .into(),
                     can_retry: !picked && !running,
@@ -157,14 +158,12 @@ impl Ui {
         }
         let empty = match (&log.entries, rows.is_empty()) {
             _ if !log.error.is_empty() => log.error.clone(),
-            (None, _) => "Reading…".into(),
-            (Some(e), true) if e.is_empty() => {
-                "Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way.".into()
-            }
-            (_, true) => "Nothing of this kind.".into(),
+            (None, _) => tr("Reading…"),
+            (Some(e), true) if e.is_empty() => tr("Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way."),
+            (_, true) => tr("Nothing of this kind."),
             _ => String::new(),
         };
-        show!(app, get_past_filters, set_past_filters, history::FILTERS.iter().map(|f| SharedString::from(*f)).collect());
+        show!(app, get_past_filters, set_past_filters, history::FILTERS.iter().map(|f| SharedString::from(tr(f))).collect());
         app.set_past_filter(log.filter as i32);
         app.set_can_clear_past(!all.is_empty());
         app.set_clearing_past(log.clearing);
@@ -211,9 +210,9 @@ impl Ui {
                 let logos = if data.logos == 0 { "none".into() } else { format!("{} · {}", counted(data.logos, "logo"), left::size(data.logo_bytes)) };
                 app.set_data_folder(data.path.into());
                 app.set_held(model(vec![
-                    held("Settings", left::size(data.settings_bytes)),
-                    held("Backups", format!("{} · {}", counted(data.backups, "app backup"), counted(data.registry_files, "registry file"))),
-                    held("Logos", logos),
+                    held(&tr("Settings"), left::size(data.settings_bytes)),
+                    held(&tr("Backups"), format!("{} · {}", counted(data.backups, &tr("app backup")), counted(data.registry_files, &tr("registry file")))),
+                    held(&tr("Logos"), logos),
                 ]));
             });
         });
@@ -244,7 +243,7 @@ impl Ui {
         let gone = gone.as_ref();
         let count = gone.map_or(0, |g| g.picks().len());
         let busy = gone.is_some_and(|g| g.busy);
-        app.set_remove_label(if busy { "Removing…".into() } else { format!("Remove {count}").into() });
+        app.set_remove_label(if busy { tr("Removing…").into() } else { trf("Remove {}", &[&count]).into() });
         app.set_can_remove(count > 0 && !busy && !running);
         app.set_leftovers_waiting(gone.is_some_and(left::Gone::waiting));
         app.set_leftovers_busy(busy);
@@ -259,7 +258,7 @@ pub fn find_leftovers(apps: Vec<Gone>) {
         on_ui(move |ui| {
             match result {
                 Ok(found) => *ui.gone.borrow_mut() = Some(left::Gone::new(found, names)),
-                Err(error) => ui.run.borrow_mut().say(format!("Leftovers could not be searched: {error}")),
+                Err(error) => ui.run.borrow_mut().say(trf("Leftovers could not be searched: {}", &[&error])),
             }
             ui.terminal();
         });
@@ -277,7 +276,7 @@ pub fn find_leftovers_named(ui: &Rc<Ui>, text: String) {
         on_ui(move |ui| {
             match result {
                 Ok(found) => *ui.gone.borrow_mut() = Some(left::Gone::new(found, vec![name])),
-                Err(error) => ui.run.borrow_mut().say(format!("Leftovers could not be searched: {error}")),
+                Err(error) => ui.run.borrow_mut().say(trf("Leftovers could not be searched: {}", &[&error])),
             }
             ui.terminal();
         });
@@ -290,8 +289,8 @@ pub fn chose(ui: &Rc<Ui>, key: &str, index: usize) {
     let on = *value == "on";
     // Windows first: a choice it refused is not saved.
     let done = match key {
-        "startup" => shell::autostart(on).map_err(|e| format!("Start with Windows not set: {e}")),
-        "links" => api::set_links(on).map_err(|e| format!("Links not set up: {e}")),
+        "startup" => shell::autostart(on).map_err(|e| trf("Start with Windows not set: {}", &[&e])),
+        "links" => api::set_links(on).map_err(|e| trf("Links not set up: {}", &[&e])),
         "debug" => {
             shell::set_debug(on);
             Ok(())

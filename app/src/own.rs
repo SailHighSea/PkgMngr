@@ -1,5 +1,6 @@
 //! PkgMngr updating itself: what the About page and the idle screen say, and the button.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::rc::Rc;
 
 use pkgmngr_backend::api::{self, Item};
@@ -12,7 +13,7 @@ pub struct Card {
     pub title: String,
     pub detail: String,
     /// Empty for no button.
-    pub button: &'static str,
+    pub button: String,
     pub enabled: bool,
 }
 
@@ -20,28 +21,28 @@ pub struct Card {
 /// terminal already.
 pub fn card(state: &str, detail: &str, picked: bool, running: bool) -> Card {
     let (title, under) = match state {
-        "current" => ("PkgMngr is up to date".into(), ""),
-        "available" => (format!("Update available: {detail}"), ""),
-        "updated" => (format!("Updated to {detail}"), "Restart to use it"),
-        "failed" => ("Could not check for updates".into(), detail),
-        _ => ("Checking for updates…".into(), ""),
+        "current" => (tr("PkgMngr is up to date"), String::new()),
+        "available" => (trf("Update available: {}", &[&detail]), String::new()),
+        "updated" => (trf("Updated to {}", &[&detail]), tr("Restart to use it")),
+        "failed" => (tr("Could not check for updates"), detail.to_string()),
+        _ => (tr("Checking for updates…"), String::new()),
     };
     let (button, enabled) = match state {
-        "available" if picked => ("Press Run to update", false),
-        "available" => ("Update PkgMngr", !running),
-        "updated" => ("Restart PkgMngr", !running),
-        _ => ("Check again", !running),
+        "available" if picked => (tr("Press Run to update"), false),
+        "available" => (tr("Update PkgMngr"), !running),
+        "updated" => (tr("Restart PkgMngr"), !running),
+        _ => (tr("Check again"), !running),
     };
-    Card { title, detail: under.into(), button, enabled }
+    Card { title, detail: under, button, enabled }
 }
 
 /// The notification's text: PkgMngr's own update is named apart from the packages'.
 pub fn notice(own: Option<&str>, others: usize) -> String {
     let mut parts: Vec<String> = own.map(|v| format!("PkgMngr {v}")).into_iter().collect();
     if others > 0 {
-        parts.push(format!("{others} package update{}", if others == 1 { "" } else { "s" }));
+        parts.push(if others == 1 { tr("1 package update") } else { trf("{} package updates", &[&others]) });
     }
-    format!("{}. Click to see them.", parts.join(" and "))
+    trf("{}. Click to see them.", &[&parts.join(&tr(" and "))])
 }
 
 fn item() -> Item {
@@ -70,10 +71,10 @@ impl Ui {
         app.set_update_note(card.title.into());
         app.set_update_detail(card.detail.into());
         app.set_update_new(state == "available");
-        app.set_update_button(card.button.into());
+        app.set_update_button(card.button.as_str().into());
         app.set_update_enabled(card.enabled);
         // The idle screen only has the button while there is something to do.
-        app.set_idle_update(if matches!(state, "available" | "updated") { card.button } else { "" }.into());
+        app.set_idle_update(if matches!(state, "available" | "updated") { card.button.into() } else { Default::default() });
     }
 }
 
@@ -106,7 +107,7 @@ mod tests {
     #[test]
     fn the_card_says_what_was_found() {
         let found = card("available", "v2", false, false);
-        assert_eq!((found.title.as_str(), found.button, found.enabled), ("Update available: v2", "Update PkgMngr", true));
+        assert_eq!((found.title.as_str(), found.button.as_str(), found.enabled), ("Update available: v2", "Update PkgMngr", true));
         assert_eq!(card("available", "v2", true, false).button, "Press Run to update");
         assert!(!card("available", "v2", false, true).enabled, "not while commands run");
         assert_eq!(card("updated", "v2", false, false).button, "Restart PkgMngr");

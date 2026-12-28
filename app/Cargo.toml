@@ -8,13 +8,13 @@ description = "Package manager front end for Windows"
 [dependencies]
 # The software renderer: it starts in a tenth of a second, uses little memory and still
 # lets the Windows backdrop through. The graphics renderers were slower, or lost it.
-slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-software", "software-renderer-path", "raw-window-handle-06", "unstable-winit-030"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-software", "software-renderer-path", "raw-window-handle-06", "unstable-winit-030", "unstable-fontique-012"] }
 pkgmngr-core = { path = "../core" }
 pkgmngr-backend = { path = "../backend" }
 serde_json = "1"
 base64 = "0.23"
 image = { version = "0.25", default-features = false, features = ["png", "ico", "gif", "webp", "jpeg"] }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Time", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_System_Time", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

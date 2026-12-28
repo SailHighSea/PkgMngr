@@ -1,0 +1,1877 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A light package manager for Windows"
+msgstr "Ein schlanker Paketmanager für Windows"
+
+msgid "Portable"
+msgstr "Portabel"
+
+msgid "See every command"
+msgstr "Jeden Befehl sehen"
+
+msgid "Nothing runs until you press Run"
+msgstr "Nichts läuft, bevor du auf Ausführen drückst"
+
+msgid "Clean uninstall"
+msgstr "Saubere Deinstallation"
+
+msgid "Cleanup finds old leftovers too"
+msgstr "Die Bereinigung findet auch alte Reste"
+
+msgid "Back up"
+msgstr "Sichern"
+
+msgid "Restore after reinstalling Windows"
+msgstr "Nach einer Windows-Neuinstallation wiederherstellen"
+
+msgid "App data folder"
+msgstr "App-Datenordner"
+
+msgid "Open the folder"
+msgstr "Ordner öffnen"
+
+msgid "Copy the folder path"
+msgstr "Ordnerpfad kopieren"
+
+msgid "Path copied"
+msgstr "Pfad kopiert"
+
+msgid "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."
+msgstr "Der Verlauf listet die letzten 500 Installationen, Updates und Deinstallationen aus PkgMngr. Er liegt im App-Datenordner."
+
+msgid "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."
+msgstr "Tasten: Strg+F sucht, F5 aktualisiert, Strg+Enter drückt Ausführen."
+
+msgid "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."
+msgstr "Ein Schild markiert Apps, die für alle Benutzer installiert sind; sie zu ändern erfordert meist Adminrechte. Ausführen akzeptiert Paket- und Quellvereinbarungen, wie jeder Befehl zeigt."
+
+msgid "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."
+msgstr "Steht Logos auf Herunterladen, werden Logos für Apps ohne Bild auf diesem PC von den Websites der Hersteller geholt, sodass jeder Hersteller sehen kann, dass dieser PC seine App angezeigt hat."
+
+msgid "Confirm clear"
+msgstr "Leeren bestätigen"
+
+msgid "Clear history"
+msgstr "Verlauf leeren"
+
+msgid "Succeeded"
+msgstr "Erfolgreich"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "Find leftovers"
+msgstr "Reste suchen"
+
+msgid "Stop ignoring"
+msgstr "Nicht mehr ignorieren"
+
+msgid "Stop ignoring updates of {}"
+msgstr "Updates von {} nicht mehr ignorieren"
+
+msgid "Retry"
+msgstr "Wiederholen"
+
+msgid "Download the installer of {}"
+msgstr "Installer von {} herunterladen"
+
+msgid "Folder of {}"
+msgstr "Ordner von {}"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Uninstall {}"
+msgstr "{} deinstallieren"
+
+msgid "Minimise"
+msgstr "Minimieren"
+
+msgid "Maximise or restore"
+msgstr "Maximieren oder wiederherstellen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Restart as admin"
+msgstr "Als Admin neu starten"
+
+msgid "Search (Enter)"
+msgstr "Suchen (Enter)"
+
+msgid "Refresh (F5)"
+msgstr "Aktualisieren (F5)"
+
+msgid "Scan again"
+msgstr "Erneut scannen"
+
+msgid "Package name or GitHub owner/repo, then Enter"
+msgstr "Paketname oder GitHub owner/repo, dann Enter"
+
+msgid "Filter packages"
+msgstr "Pakete filtern"
+
+msgid "Search packages"
+msgstr "Pakete suchen"
+
+msgid "Searches GitHub for the program's name"
+msgstr "Sucht auf GitHub nach dem Programmnamen"
+
+msgid "Stable"
+msgstr "Stabil"
+
+msgid "Pre-release"
+msgstr "Vorabversion"
+
+msgid "Select all"
+msgstr "Alle auswählen"
+
+msgid "Unselect all"
+msgstr "Auswahl aufheben"
+
+msgid "A web link opened {}"
+msgstr "Ein Weblink hat {} geöffnet"
+
+msgid "Anyone can publish an app. Check the owner before you install."
+msgstr "Jeder kann eine App veröffentlichen. Prüfe den Eigentümer, bevor du installierst."
+
+msgid "Copy GitHub address"
+msgstr "GitHub-Adresse kopieren"
+
+msgid "Use this"
+msgstr "Verwenden"
+
+msgid "Commands copied"
+msgstr "Befehle kopiert"
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Checking"
+msgstr "Prüfen"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Standard user"
+msgstr "Standardbenutzer"
+
+msgid "Keep PkgMngr in the tray?"
+msgstr "PkgMngr im Infobereich behalten?"
+
+msgid "In the tray it goes on checking for updates. You can change this in Settings."
+msgstr "Im Infobereich sucht es weiter nach Updates. Du kannst das in den Einstellungen ändern."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Keep in tray"
+msgstr "Im Infobereich behalten"
+
+msgid "New collection, then Enter"
+msgstr "Neue Sammlung, dann Enter"
+
+msgid "New collection name"
+msgstr "Name der neuen Sammlung"
+
+msgid "What's new"
+msgstr "Neuigkeiten"
+
+msgid "Web view"
+msgstr "Webansicht"
+
+msgid "Now"
+msgstr "Jetzt"
+
+msgid "Measured on one PC."
+msgstr "Auf einem PC gemessen."
+
+msgid "All release notes"
+msgstr "Alle Versionshinweise"
+
+msgid "Got it"
+msgstr "Verstanden"
+
+msgid "Yes, use my folder"
+msgstr "Ja, meinen Ordner nutzen"
+
+msgid "Update it where it is. Settings and data stay."
+msgstr "Dort aktualisieren, wo es liegt. Einstellungen und Daten bleiben."
+
+msgid "No, install a new copy"
+msgstr "Nein, neu installieren"
+
+msgid "Downloads the app from its release."
+msgstr "Lädt die App aus ihrem Release herunter."
+
+msgid "Install to"
+msgstr "Installieren nach"
+
+msgid "Browse…"
+msgstr "Durchsuchen…"
+
+msgid "App name"
+msgstr "App-Name"
+
+msgid "Program file name"
+msgstr "Name der Programmdatei"
+
+msgid "Updates keep this name, so shortcuts keep working."
+msgstr "Updates behalten diesen Namen, damit Verknüpfungen weiter funktionieren."
+
+msgid "Add to Start menu"
+msgstr "Zum Startmenü hinzufügen"
+
+msgid "Add a desktop shortcut"
+msgstr "Desktopverknüpfung erstellen"
+
+msgid "Windows doesn't let apps pin to the taskbar. Right-click the app in Start and choose Pin to taskbar."
+msgstr "Windows erlaubt Apps nicht, sich an die Taskleiste anzuheften. Klicke die App im Startmenü mit der rechten Maustaste an und wähle „An Taskleiste anheften“."
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "SOURCES"
+msgstr "QUELLEN"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled."
+msgstr "Aus blendet eine Quelle in Suche, Installiert, Updates und beim Zähler aus. Nichts wird deinstalliert."
+
+msgid "Open {}"
+msgstr "{} öffnen"
+
+msgid "Remove {} from this collection"
+msgstr "{} aus dieser Sammlung entfernen"
+
+msgid "Latest"
+msgstr "Neueste"
+
+msgid "Scan"
+msgstr "Scannen"
+
+msgid "All backups"
+msgstr "Alle Sicherungen"
+
+msgid "Open this backup"
+msgstr "Diese Sicherung öffnen"
+
+msgid "Show the file"
+msgstr "Datei anzeigen"
+
+msgid "Delete this backup"
+msgstr "Diese Sicherung löschen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Name, e.g. Fresh Windows install"
+msgstr "Name, z. B. Frische Windows-Installation"
+
+msgid "Collection name"
+msgstr "Name der Sammlung"
+
+msgid "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+msgstr "Befehle einfügen, z. B.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"
+
+msgid "Commands"
+msgstr "Befehle"
+
+msgid "Export to a file"
+msgstr "In Datei exportieren"
+
+msgid "Delete this collection"
+msgstr "Diese Sammlung löschen"
+
+msgid "Save to another folder"
+msgstr "In anderen Ordner speichern"
+
+msgid "Choose a backup file"
+msgstr "Sicherungsdatei wählen"
+
+msgid "Tick the usual bloat"
+msgstr "Übliche Bloatware ankreuzen"
+
+msgid "Tick packages to build a command."
+msgstr "Kreuze Pakete an, um einen Befehl zu erstellen."
+
+msgid "Show or hide the full output of {}"
+msgstr "Vollständige Ausgabe von {} ein- oder ausblenden"
+
+msgid "Remove {}"
+msgstr "{} entfernen"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Keep all"
+msgstr "Alle behalten"
+
+msgid "Folders go to the Recycle Bin. Registry keys are saved to a .reg file first."
+msgstr "Ordner kommen in den Papierkorb. Registrierungsschlüssel werden vorher in eine .reg-Datei gesichert."
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Open now: {}. An app which only hides in the tray is ended."
+msgstr "Noch offen: {}. Eine App, die sich nur im Infobereich versteckt, wird beendet."
+
+msgid "Close, update and reopen"
+msgstr "Schließen, aktualisieren, neu öffnen"
+
+msgid "Update anyway"
+msgstr "Trotzdem aktualisieren"
+
+msgid "Your folder · {}"
+msgstr "Dein Ordner · {}"
+
+msgid "Installed by PkgMngr · {}"
+msgstr "Von PkgMngr installiert · {}"
+
+msgid "Replaces files in {} · backup first"
+msgstr "Ersetzt Dateien in {} · zuerst Sicherung"
+
+msgid "In terminal ×"
+msgstr "Im Terminal ×"
+
+msgid "Get"
+msgstr "Holen"
+
+msgid "winget shortened this id, so it cannot be selected"
+msgstr "winget hat diese ID gekürzt, daher ist sie nicht auswählbar"
+
+msgid "all updates"
+msgstr "alle Updates"
+
+msgid "skips {}"
+msgstr "überspringt {}"
+
+msgid "GitHub has nothing named {}"
+msgstr "GitHub hat nichts namens {}"
+
+msgid "Which one is in {}? Check before choosing."
+msgstr "Welches liegt in {}? Vor der Wahl prüfen."
+
+msgid "Asking winget…"
+msgstr "winget wird gefragt…"
+
+msgid "Show more from winget"
+msgstr "Mehr von winget anzeigen"
+
+msgid "Do you already have {}?"
+msgstr "Hast du {} schon?"
+
+msgid "Choose folder…"
+msgstr "Ordner wählen…"
+
+msgid "Install a new copy"
+msgstr "Neu installieren"
+
+msgid "✓ {} found\n✓ {} in the folder\n✓ A backup is kept before every update"
+msgstr "✓ {} gefunden\n✓ {} im Ordner\n✓ Vor jedem Update wird gesichert"
+
+msgid "Use this folder"
+msgstr "Diesen Ordner nutzen"
+
+msgid "Add this app"
+msgstr "App hinzufügen"
+
+msgid "Is this the right folder?"
+msgstr "Ist das der richtige Ordner?"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "PkgMngr's own copy is no longer tracked. Its files are still in {}."
+msgstr "PkgMngrs eigene Kopie wird nicht mehr verfolgt. Ihre Dateien liegen noch in {}."
+
+msgid "{} is added"
+msgstr "{} wurde hinzugefügt"
+
+msgid "Nothing in the folder has changed yet. Update now replaces it with the latest release, after a backup."
+msgstr "Im Ordner wurde noch nichts geändert. „Jetzt aktualisieren“ ersetzt es nach einer Sicherung durch das neueste Release."
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "Install {}"
+msgstr "{} installieren"
+
+msgid "Add to terminal"
+msgstr "Zum Terminal hinzufügen"
+
+msgid "pre-releases too"
+msgstr "auch Vorabversionen"
+
+msgid "stable releases only"
+msgstr "nur stabile Versionen"
+
+msgid " Its files are still in {}."
+msgstr " Die Dateien liegen noch in {}."
+
+msgid "{} is no longer tracked.{}"
+msgstr "{} wird nicht mehr verfolgt.{}"
+
+msgid "Could not scan: {}"
+msgstr "Scan nicht möglich: {}"
+
+msgid "Scanning… · This can take a minute."
+msgstr "Scan läuft… · Das kann eine Minute dauern."
+
+msgid "Find what removed apps left behind"
+msgstr "Finde, was deinstallierte Apps zurückgelassen haben"
+
+msgid "Nothing left behind"
+msgstr "Keine Reste vorhanden"
+
+msgid "{} left things behind"
+msgstr "{} mit Resten"
+
+msgid "{} · Last scan {}{}"
+msgstr "{} · Letzter Scan {}{}"
+
+msgid "Scanning…"
+msgstr "Scan läuft…"
+
+msgid "This can take a minute."
+msgstr "Das kann eine Minute dauern."
+
+msgid "Folders, registry keys and program folders with no program in them."
+msgstr "Ordner, Registrierungsschlüssel und Programmordner ohne Programm darin."
+
+msgid "needs admin"
+msgstr "benötigt Admin"
+
+msgid "Removing…"
+msgstr "Wird entfernt…"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+msgid "Copy commands"
+msgstr "Befehle kopieren"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Collections could not be read, so nothing was added"
+msgstr "Sammlungen nicht lesbar, nichts hinzugefügt"
+
+msgid "Already in this collection"
+msgstr "Schon in dieser Sammlung"
+
+msgid "✓ Added to {}"
+msgstr "✓ Zu {} hinzugefügt"
+
+msgid "Not added"
+msgstr "Nicht hinzugefügt"
+
+msgid "Opening in the browser…"
+msgstr "Wird im Browser geöffnet…"
+
+msgid " {} to {}"
+msgstr " {} auf {}"
+
+msgid "{} failed: {}"
+msgstr "{} fehlgeschlagen: {}"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "just now"
+msgstr "gerade eben"
+
+msgid "{} min ago"
+msgstr "vor {} Min."
+
+msgid "{} h ago"
+msgstr "vor {} Std."
+
+msgid "No leftovers found."
+msgstr "Keine Reste gefunden."
+
+msgid "Leftovers found: {}"
+msgstr "Gefundene Reste: {}"
+
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+msgid "Checking…"
+msgstr "Prüfen…"
+
+msgid "1 package"
+msgstr "1 Paket"
+
+msgid "{} packages"
+msgstr "{} Pakete"
+
+msgid ", checking…"
+msgstr ", wird geprüft…"
+
+msgid "Nothing to show."
+msgstr "Nichts anzuzeigen."
+
+msgid "Changes are saved at once."
+msgstr "Änderungen werden sofort gespeichert."
+
+msgid "What PkgMngr has run, and apps it saw removed"
+msgstr "Was PkgMngr ausgeführt hat und welche Apps es verschwinden sah"
+
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "Type a name and press Enter, or pick a category."
+msgstr "Namen eingeben und Enter drücken oder eine Kategorie wählen."
+
+msgid "{} ignored"
+msgstr "{} ignoriert"
+
+msgid "{} installed"
+msgstr "{} installiert"
+
+msgid "{} to update"
+msgstr "{} zu aktualisieren"
+
+msgid "Settings not saved: {}"
+msgstr "Einstellungen nicht gespeichert: {}"
+
+msgid "{} ticked before the restart. Check the commands, then confirm Run."
+msgstr "{} vor dem Neustart angekreuzt. Befehle prüfen, dann Ausführen bestätigen."
+
+msgid "Get…"
+msgstr "Holen…"
+
+msgid "Select to install"
+msgstr "Zum Installieren auswählen"
+
+msgid "Do not install"
+msgstr "Nicht installieren"
+
+msgid "Select to update"
+msgstr "Zum Aktualisieren auswählen"
+
+msgid "Do not update"
+msgstr "Nicht aktualisieren"
+
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+msgid "Cancel uninstall"
+msgstr "Deinstallation abbrechen"
+
+msgid "Skip version {}"
+msgstr "Version {} überspringen"
+
+msgid "The next release is offered again"
+msgstr "Die nächste Version wird wieder angeboten"
+
+msgid "Ignore all updates"
+msgstr "Alle Updates ignorieren"
+
+msgid "Until you stop ignoring it"
+msgstr "Bis du es nicht mehr ignorierst"
+
+msgid "No package manager can install this app"
+msgstr "Kein Paketmanager kann diese App installieren"
+
+msgid "Add to collection ›"
+msgstr "Zu Sammlung hinzufügen ›"
+
+msgid "Use stable releases only"
+msgstr "Nur stabile Versionen"
+
+msgid "Include pre-releases"
+msgstr "Vorabversionen einbeziehen"
+
+msgid "What’s new"
+msgstr "Neuigkeiten"
+
+msgid "Open website"
+msgstr "Website öffnen"
+
+msgid "Copy \"Add to PkgMngr\" badge"
+msgstr "„Zu PkgMngr hinzufügen“-Badge kopieren"
+
+msgid "Copy name"
+msgstr "Name kopieren"
+
+msgid "Copy ID"
+msgstr "ID kopieren"
+
+msgid "Change folder…"
+msgstr "Ordner ändern…"
+
+msgid "Stop tracking"
+msgstr "Nicht mehr verfolgen"
+
+msgid "The files stay where they are"
+msgstr "Die Dateien bleiben, wo sie sind"
+
+msgid "The version is marked \"{}\""
+msgstr "Die Version ist als „{}“ markiert"
+
+msgid "Takes pre-releases too"
+msgstr "Nimmt auch Vorabversionen"
+
+msgid "Takes stable releases only"
+msgstr "Nimmt nur stabile Versionen"
+
+msgid "PkgMngr is up to date"
+msgstr "PkgMngr ist aktuell"
+
+msgid "Update available: {}"
+msgstr "Update verfügbar: {}"
+
+msgid "Updated to {}"
+msgstr "Aktualisiert auf {}"
+
+msgid "Restart to use it"
+msgstr "Neu starten, um es zu nutzen"
+
+msgid "Could not check for updates"
+msgstr "Update-Suche nicht möglich"
+
+msgid "Checking for updates…"
+msgstr "Suche nach Updates…"
+
+msgid "Press Run to update"
+msgstr "Zum Aktualisieren Ausführen drücken"
+
+msgid "Update PkgMngr"
+msgstr "PkgMngr aktualisieren"
+
+msgid "Restart PkgMngr"
+msgstr "PkgMngr neu starten"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "1 package update"
+msgstr "1 Paket-Update"
+
+msgid "{} package updates"
+msgstr "{} Paket-Updates"
+
+msgid "{}. Click to see them."
+msgstr "{}. Zum Anzeigen klicken."
+
+msgid " and "
+msgstr " und "
+
+msgid "Installed"
+msgstr "Installiert"
+
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+msgid "Not installed · {}"
+msgstr "Nicht installiert · {}"
+
+msgid "Press Run"
+msgstr "Ausführen drücken"
+
+msgid "Reading…"
+msgstr "Wird gelesen…"
+
+msgid "Nothing yet. What you install, update or remove with Run is listed here, as is an app removed another way."
+msgstr "Noch nichts. Was du mit Ausführen installierst, aktualisierst oder entfernst, erscheint hier, ebenso anders entfernte Apps."
+
+msgid "Nothing of this kind."
+msgstr "Nichts dieser Art."
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Backups"
+msgstr "Sicherungen"
+
+msgid "app backup"
+msgstr "App-Sicherung"
+
+msgid "registry file"
+msgstr "Registrierungsdatei"
+
+msgid "Logos"
+msgstr "Logos"
+
+msgid "Leftovers could not be searched: {}"
+msgstr "Reste konnten nicht gesucht werden: {}"
+
+msgid "Start with Windows not set: {}"
+msgstr "Start mit Windows nicht eingerichtet: {}"
+
+msgid "Links not set up: {}"
+msgstr "Links nicht eingerichtet: {}"
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "It did not finish."
+msgstr "Wurde nicht beendet."
+
+msgid "Restart Windows to finish"
+msgstr "Zum Abschließen Windows neu starten"
+
+msgid "Restart the app to finish the update. It stays in Updates until then."
+msgstr "App neu starten, um das Update abzuschließen. Bis dahin bleibt es unter Updates."
+
+msgid "Retry for everyone"
+msgstr "Für alle wiederholen"
+
+msgid "Sample: nothing is run."
+msgstr "Beispiel: Nichts wird ausgeführt."
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Confirm uninstall ({})"
+msgstr "Deinstallation bestätigen ({})"
+
+msgid "Confirm run ({})"
+msgstr "Ausführen bestätigen ({})"
+
+msgid "Run"
+msgstr "Ausführen"
+
+msgid "Not on this PC"
+msgstr "Nicht auf diesem PC"
+
+msgid "To remove"
+msgstr "Zu entfernen"
+
+msgid "Already removed"
+msgstr "Schon entfernt"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "My collection"
+msgstr "Meine Sammlung"
+
+msgid "Import…"
+msgstr "Importieren…"
+
+msgid "My apps {}"
+msgstr "Meine Apps {}"
+
+msgid "Windows and maker apps {}"
+msgstr "Windows- und Hersteller-Apps {}"
+
+msgid "{} of {} picked"
+msgstr "{} von {} ausgewählt"
+
+msgid "{} in this backup"
+msgstr "{} in dieser Sicherung"
+
+msgid "install by hand"
+msgstr "von Hand installieren"
+
+msgid "Your collections could not be read, so nothing is changed."
+msgstr "Deine Sammlungen sind nicht lesbar, daher wird nichts geändert."
+
+msgid "No apps in this collection. Tick packages, then use + New to save them."
+msgstr "Keine Apps in dieser Sammlung. Pakete ankreuzen und mit + Neu speichern."
+
+msgid "by hand"
+msgstr "von Hand"
+
+msgid "in backup, not on this PC"
+msgstr "in der Sicherung, nicht auf diesem PC"
+
+msgid "in backup, install by hand"
+msgstr "in der Sicherung, von Hand installieren"
+
+msgid "needed by Windows"
+msgstr "von Windows benötigt"
+
+msgid "needed by hardware"
+msgstr "von der Hardware benötigt"
+
+msgid "usual bloat"
+msgstr "übliche Bloatware"
+
+msgid "not in backup"
+msgstr "nicht in der Sicherung"
+
+msgid "not in backup · {}"
+msgstr "nicht in der Sicherung · {}"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "already here"
+msgstr "schon vorhanden"
+
+msgid "After reinstalling Windows, open your backup to put your apps back and to see what came extra."
+msgstr "Nach einer Windows-Neuinstallation die Sicherung öffnen, um Apps zurückzuholen und Zusätzliches zu sehen."
+
+msgid "Looking for backups…"
+msgstr "Sicherungen werden gesucht…"
+
+msgid "No backup in PkgMngrData yet. Make one under Back up, or choose a file."
+msgstr "Noch keine Sicherung in PkgMngrData. Erstelle eine unter Sichern oder wähle eine Datei."
+
+msgid "Delete the {} backup?"
+msgstr "Sicherung vom {} löschen?"
+
+msgid "It goes to the Recycle Bin."
+msgstr "Sie kommt in den Papierkorb."
+
+msgid " · all on this PC"
+msgstr " · alles auf diesem PC"
+
+msgid " · {} missing on this PC"
+msgstr " · {} fehlen auf diesem PC"
+
+msgid "Choose a backup file…"
+msgstr "Sicherungsdatei wählen…"
+
+msgid "One you saved somewhere else"
+msgstr "Eine, die du anderswo gespeichert hast"
+
+msgid "Waiting for the list of installed apps…"
+msgstr "Warten auf die Liste der installierten Apps…"
+
+msgid "Nothing here."
+msgstr "Hier ist nichts."
+
+msgid "{} to install · {} to remove"
+msgstr "{} zu installieren · {} zu entfernen"
+
+msgid "Undo removing {}"
+msgstr "Entfernen von {} rückgängig machen"
+
+msgid "Confirm delete"
+msgstr "Löschen bestätigen"
+
+msgid "Back up {} anyway…"
+msgstr "Trotzdem {} sichern…"
+
+msgid "Back up {}"
+msgstr "{} sichern"
+
+msgid "Nothing to do."
+msgstr "Nichts zu tun."
+
+msgid "{} in the terminal: check them, then press Run."
+msgstr "{} im Terminal: prüfen, dann Ausführen drücken."
+
+msgid " {} already done, skipped."
+msgstr " {} bereits erledigt, übersprungen."
+
+msgid "at least"
+msgstr "mindestens"
+
+msgid "about"
+msgstr "etwa"
+
+msgid "‹ Categories"
+msgstr "‹ Kategorien"
+
+msgid "All sources"
+msgstr "Alle Quellen"
+
+msgid "Ignored {}"
+msgstr "Ignoriert {}"
+
+msgid "Find leftovers of “{}”"
+msgstr "Reste von „{}“ suchen"
+
+msgid "Get {}…"
+msgstr "{} holen…"
+
+msgid "Searching GitHub…"
+msgstr "GitHub wird durchsucht…"
+
+msgid "Find the repo for a folder…"
+msgstr "Repo zu einem Ordner finden…"
+
+msgid "↑ 1 update"
+msgstr "↑ 1 Update"
+
+msgid "↑ {} updates"
+msgstr "↑ {} Updates"
+
+msgid "Packages"
+msgstr "Pakete"
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "available"
+msgstr "verfügbar"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Disk {}"
+msgstr "Disk {}"
+
+msgid "{} GB free"
+msgstr "{} GB frei"
+
+msgid "ready: restart"
+msgstr "bereit: Neustart"
+
+msgid "Checked"
+msgstr "Geprüft"
+
+msgid "↓ total"
+msgstr "↓ gesamt"
+
+msgid "↑ total"
+msgstr "↑ gesamt"
+
+msgid "yes"
+msgstr "ja"
+
+msgid "no"
+msgstr "nein"
+
+msgid "Save pasted commands"
+msgstr "Eingefügte Befehle speichern"
+
+msgid "Save the {} ticked"
+msgstr "Die {} Angekreuzten speichern"
+
+msgid "Wait for the commands to finish."
+msgstr "Warte, bis die Befehle fertig sind."
+
+msgid "That collection is gone."
+msgstr "Diese Sammlung gibt es nicht mehr."
+
+msgid "Saved {} apps to {}"
+msgstr "{} Apps in {} gespeichert"
+
+msgid "Saved to {}"
+msgstr "Gespeichert in {}"
+
+msgid "No install or uninstall commands found in that text."
+msgstr "Keine Installations- oder Deinstallationsbefehle im Text gefunden."
+
+msgid "That link was not understood."
+msgstr "Dieser Link wurde nicht verstanden."
+
+msgid "Updates available"
+msgstr "Updates verfügbar"
+
+msgid "There is no data folder."
+msgstr "Es gibt keinen Datenordner."
+
+msgid "Skipped: stopped."
+msgstr "Übersprungen: gestoppt."
+
+msgid "Waiting for {} to close…"
+msgstr "Warten, bis {} geschlossen ist…"
+
+msgid "Scoop's installer refuses to run as administrator. Start PkgMngr normally."
+msgstr "Scoops Installer läuft nicht als Administrator. Starte PkgMngr normal."
+
+msgid "{} is not installed."
+msgstr "{} ist nicht installiert."
+
+msgid "Scoop is installed."
+msgstr "Scoop ist installiert."
+
+msgid "Succeeded."
+msgstr "Erfolgreich."
+
+msgid "Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself."
+msgstr "{} gestoppt. Eine bereits an Windows übergebene Installation (MSI oder Store) oder eine als Administrator laufende läuft von selbst weiter."
+
+msgid "Could not start {}: {}"
+msgstr "{} konnte nicht gestartet werden: {}"
+
+msgid "winget was not found."
+msgstr "winget wurde nicht gefunden."
+
+msgid "winget lists no website for this app."
+msgstr "winget nennt keine Website für diese App."
+
+msgid "There is no page for this package."
+msgstr "Für dieses Paket gibt es keine Seite."
+
+msgid "No release notes listed, so the website was opened"
+msgstr "Keine Versionshinweise angegeben, daher wurde die Website geöffnet"
+
+msgid "Commands are already running."
+msgstr "Es laufen bereits Befehle."
+
+msgid "The list has changed, so nothing was removed. Search again."
+msgstr "Die Liste hat sich geändert, daher wurde nichts entfernt. Suche erneut."
+
+msgid "Wait for the commands to finish, or stop them first."
+msgstr "Warte auf das Ende der Befehle oder stoppe sie zuerst."
+
+msgid "Not restarted: {}"
+msgstr "Nicht neu gestartet: {}"
+
+msgid "{} cannot be read"
+msgstr "{} ist nicht lesbar"
+
+msgid "{} is not a PkgMngr backup"
+msgstr "{} ist keine PkgMngr-Sicherung"
+
+msgid "{} is not a collection"
+msgstr "{} ist keine Sammlung"
+
+msgid "GitHub apps could not be listed."
+msgstr "GitHub-Apps konnten nicht aufgelistet werden."
+
+msgid "It is not installed."
+msgstr "Es ist nicht installiert."
+
+msgid "{} not saved: {}"
+msgstr "{} nicht gespeichert: {}"
+
+msgid "The app name cannot hold \\ / : * ? \" < > |"
+msgstr "Der App-Name darf \\ / : * ? \" < > | nicht enthalten"
+
+msgid "The program file name must be a plain name ending in .exe."
+msgstr "Der Programmdateiname muss ein einfacher Name mit .exe am Ende sein."
+
+msgid "That is not a folder."
+msgstr "Das ist kein Ordner."
+
+msgid "Choose a new or empty folder."
+msgstr "Wähle einen neuen oder leeren Ordner."
+
+msgid "{} is not on GitHub"
+msgstr "{} gibt es nicht auf GitHub"
+
+msgid "{} has no stable release on GitHub. It may have a pre-release."
+msgstr "{} hat kein stabiles Release auf GitHub. Vielleicht gibt es eine Vorabversion."
+
+msgid "GitHub's answer for {} could not be read"
+msgstr "GitHubs Antwort zu {} ist nicht lesbar"
+
+msgid "GitHub did not answer for {}"
+msgstr "GitHub hat zu {} nicht geantwortet"
+
+msgid "GitHub did not answer. It allows 10 searches a minute; try again shortly."
+msgstr "GitHub hat nicht geantwortet. Es erlaubt 10 Suchen pro Minute; versuche es gleich erneut."
+
+msgid "No program name to search for in that folder."
+msgstr "In diesem Ordner gibt es keinen Programmnamen zum Suchen."
+
+msgid "github.json cannot be read"
+msgstr "github.json ist nicht lesbar"
+
+msgid "The folder holds a link to somewhere else, so it cannot be updated safely."
+msgstr "Der Ordner enthält eine Verknüpfung nach außen und kann nicht sicher aktualisiert werden."
+
+msgid "The folder is too big to be one portable app. Choose the app's own folder."
+msgstr "Der Ordner ist zu groß für eine portable App. Wähle den Ordner der App."
+
+msgid "Choose the folder that holds just this app."
+msgstr "Wähle den Ordner, der nur diese App enthält."
+
+msgid "There is no .exe in that folder."
+msgstr "In diesem Ordner ist keine .exe."
+
+msgid "Choose a folder that holds just this app."
+msgstr "Wähle einen Ordner, der nur diese App enthält."
+
+msgid "{} was saved under your name, {}."
+msgstr "{} wurde unter deinem Namen {} gespeichert."
+
+msgid "Could not tell which file {} replaces, so it was added beside yours. Shortcuts to the old file still start the old version."
+msgstr "Unklar, welche Datei {} ersetzt, daher wurde sie daneben gelegt. Verknüpfungen zur alten Datei starten weiter die alte Version."
+
+msgid "An unfinished backup could not be removed: {}"
+msgstr "Eine unfertige Sicherung konnte nicht entfernt werden: {}"
+
+msgid "Not backed up, so not updated: {}"
+msgstr "Nicht gesichert, daher nicht aktualisiert: {}"
+
+msgid "The last backup could not be replaced: {}"
+msgstr "Die letzte Sicherung konnte nicht ersetzt werden: {}"
+
+msgid "The new backup could not be put in place: {}"
+msgstr "Die neue Sicherung konnte nicht abgelegt werden: {}"
+
+msgid "Downloading {}: {} of {} MB"
+msgstr "{} wird geladen: {} von {} MB"
+
+msgid "The download did not finish. {}"
+msgstr "Der Download wurde nicht abgeschlossen. {}"
+
+msgid "The download did not finish."
+msgstr "Der Download wurde nicht abgeschlossen."
+
+msgid "The file could not be checked."
+msgstr "Die Datei konnte nicht geprüft werden."
+
+msgid "The download is not the size GitHub gave."
+msgstr "Der Download hat nicht die von GitHub genannte Größe."
+
+msgid "SHA-256 matches"
+msgstr "SHA-256 stimmt überein"
+
+msgid "The download does not match GitHub's SHA-256. Nothing was installed."
+msgstr "Der Download passt nicht zum SHA-256 von GitHub. Nichts wurde installiert."
+
+msgid "GitHub gave no checksum; only the size was checked"
+msgstr "GitHub gab keine Prüfsumme an; nur die Größe wurde geprüft"
+
+msgid "The archive could not be unpacked."
+msgstr "Das Archiv konnte nicht entpackt werden."
+
+msgid "The archive is empty."
+msgstr "Das Archiv ist leer."
+
+msgid "Close the app, then press Run again."
+msgstr "Schließe die App und drücke erneut Ausführen."
+
+msgid "{}. The old version could not be put back. It is in {}"
+msgstr "{}. Die alte Version konnte nicht zurückgelegt werden. Sie liegt in {}"
+
+msgid "Could not tell which file is the program, so it was not renamed and has no shortcut."
+msgstr "Unklar, welche Datei das Programm ist, daher nicht umbenannt und ohne Verknüpfung."
+
+msgid "{} was not renamed: {}"
+msgstr "{} wurde nicht umbenannt: {}"
+
+msgid "The {} folder was not found."
+msgstr "Der Ordner {} wurde nicht gefunden."
+
+msgid "Added to the {}."
+msgstr "Hinzugefügt: {}."
+
+msgid "This release has no portable Windows file (.zip, .7z or .exe)."
+msgstr "Dieses Release hat keine portable Windows-Datei (.zip, .7z oder .exe)."
+
+msgid "Downloaded {} {} ({}).\n{}"
+msgstr "{} {} heruntergeladen ({}).\n{}"
+
+msgid "The folder cannot be checked, so nothing was done: {}"
+msgstr "Der Ordner kann nicht geprüft werden, daher wurde nichts getan: {}"
+
+msgid "No longer tracked. Your folder was left as it is:\n{}"
+msgstr "Wird nicht mehr verfolgt. Dein Ordner blieb unverändert:\n{}"
+
+msgid "Moved to the Recycle Bin."
+msgstr "In den Papierkorb verschoben."
+
+msgid "The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}"
+msgstr "Ordner nicht gefunden, daher nichts in den Papierkorb verschoben. Nicht mehr verfolgt:\n{}"
+
+msgid "Installed {} {} ({}).\n{}"
+msgstr "{} {} installiert ({}).\n{}"
+
+msgid "{} cannot be read, so it is left as it is. Fix or delete it. ({})"
+msgstr "{} ist nicht lesbar und bleibt unverändert. Repariere oder lösche die Datei. ({})"
+
+msgid "History not saved: {}"
+msgstr "Verlauf nicht gespeichert: {}"
+
+msgid "History not cleared: {}"
+msgstr "Verlauf nicht geleert: {}"
+
+msgid "PkgMngr is already running. Open it from its window or its tray icon."
+msgstr "PkgMngr läuft bereits. Öffne es über sein Fenster oder das Symbol im Infobereich."
+
+msgid "PkgMngr could not start.\n\n{}"
+msgstr "PkgMngr konnte nicht starten.\n\n{}"
+
+msgid "{}: a copy is still installed, so nothing of it is offered."
+msgstr "{}: Eine Kopie ist noch installiert, daher wird davon nichts angeboten."
+
+msgid "your settings and data"
+msgstr "deine Einstellungen und Daten"
+
+msgid "no programs inside"
+msgstr "keine Programme darin"
+
+msgid "it is no longer a plain folder"
+msgstr "ist kein normaler Ordner mehr"
+
+msgid "not removed"
+msgstr "nicht entfernt"
+
+msgid "not removed (code {}); a file may be in use"
+msgstr "nicht entfernt (Code {}); eine Datei wird vielleicht verwendet"
+
+msgid "no backup folder: {}"
+msgstr "kein Sicherungsordner: {}"
+
+msgid "not saved, so not deleted: {}"
+msgstr "nicht gesichert, daher nicht gelöscht: {}"
+
+msgid "The rest is removed. Windows keeps {}: only Windows itself may delete it."
+msgstr "Der Rest ist entfernt. Windows behält {}: Nur Windows selbst darf das löschen."
+
+msgid "Windows could not apply the update: {}"
+msgstr "Windows konnte das Update nicht anwenden: {}"
+
+msgid "no reason given"
+msgstr "kein Grund angegeben"
+
+msgid "It cannot be told which program to reopen: quit it, then press Run again."
+msgstr "Unklar, welches Programm neu zu öffnen ist: beende es und drücke erneut Ausführen."
+
+msgid "It has no window to close: quit it from the tray, then open it."
+msgstr "Es gibt kein Fenster zum Schließen: beende es im Infobereich und öffne es."
+
+msgid "It cannot be reopened from here: close and open it yourself."
+msgstr "Kann von hier nicht neu geöffnet werden: schließe und öffne es selbst."
+
+msgid "Stopped while waiting for it to close."
+msgstr "Beim Warten auf das Schließen gestoppt."
+
+msgid "It is still open, so it was left as it is."
+msgstr "Es ist noch offen und wurde so belassen."
+
+msgid "updated to {}: open it as usual"
+msgstr "auf {} aktualisiert: wie gewohnt öffnen"
+
+msgid "It is not running: open it as usual."
+msgstr "Läuft nicht: wie gewohnt öffnen."
+
+msgid "restarted, now {}"
+msgstr "neu gestartet, jetzt {}"
+
+msgid "The old exe could not be moved: {}"
+msgstr "Die alte .exe konnte nicht verschoben werden: {}"
+
+msgid "The new exe could not be put in place: {}"
+msgstr "Die neue .exe konnte nicht abgelegt werden: {}"
+
+msgid "The download does not hold PkgMngr."
+msgstr "Der Download enthält kein PkgMngr."
+
+msgid "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page."
+msgstr "GitHub gab für dieses Release keine Prüfsumme an, daher wurde PkgMngr nicht aktualisiert. Versuche es später oder lade es von der Releases-Seite."
+
+msgid "PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData."
+msgstr "PkgMngr kann sich nicht selbst entfernen. Schließe es und lösche dann die .exe und PkgMngrData."
+
+msgid "{} is already in place. Restart PkgMngr to use it."
+msgstr "{} ist schon vorhanden. Starte PkgMngr neu, um es zu nutzen."
+
+msgid "PkgMngr is up to date."
+msgstr "PkgMngr ist aktuell."
+
+msgid "That release has no PkgMngr zip."
+msgstr "Dieses Release hat keine PkgMngr-Zip."
+
+msgid "The folder of PkgMngr cannot be written ({}). Restart as administrator, then press Run again."
+msgstr "In den PkgMngr-Ordner kann nicht geschrieben werden ({}). Als Administrator neu starten und erneut Ausführen drücken."
+
+msgid "Updated PkgMngr to {} ({}).\n{}\nRestart PkgMngr to use it."
+msgstr "PkgMngr auf {} aktualisiert ({}).\n{}\nStarte PkgMngr neu, um es zu nutzen."
+
+msgid "{} already exists, so it was left as it is."
+msgstr "{} gibt es schon und blieb unverändert."
+
+msgid "Shortcut not made: {}"
+msgstr "Verknüpfung nicht erstellt: {}"
+
+msgid "Shortcut not made."
+msgstr "Verknüpfung nicht erstellt."
+
+msgid "{} is unavailable: {}"
+msgstr "{} ist nicht verfügbar: {}"
+
+msgid "{} failed (exit {}): {}"
+msgstr "{} fehlgeschlagen (Exit {}): {}"
+
+msgid "{} gave no list it could read: {}"
+msgstr "{} lieferte keine lesbare Liste: {}"
+
+msgid "cargo is unavailable: {}"
+msgstr "cargo ist nicht verfügbar: {}"
+
+msgid "winget could not list this category."
+msgstr "winget konnte diese Kategorie nicht auflisten."
+
+msgid "winget was not found. It comes with App Installer from the Microsoft Store."
+msgstr "winget wurde nicht gefunden. Es kommt mit dem App-Installer aus dem Microsoft Store."
+
+msgid "A source stopped unexpectedly."
+msgstr "Eine Quelle wurde unerwartet beendet."
+
+msgid "Open PkgMngr"
+msgstr "PkgMngr öffnen"
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Exit"
+msgstr "Beenden"
+
+msgid "it could not be run without administrator rights"
+msgstr "konnte nicht ohne Administratorrechte ausgeführt werden"
+
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgid "Theme"
+msgstr "Design"
+
+msgid "Shapes, type and accent"
+msgstr "Formen, Schrift und Akzent"
+
+msgid "Mode"
+msgstr "Modus"
+
+msgid "Auto follows Windows"
+msgstr "Auto folgt Windows"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Material"
+msgstr "Material"
+
+msgid "Mica needs Windows 11"
+msgstr "Mica braucht Windows 11"
+
+msgid "Acrylic"
+msgstr "Acryl"
+
+msgid "Mica"
+msgstr "Mica"
+
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+msgid "Solid"
+msgstr "Deckend"
+
+msgid "Row height"
+msgstr "Zeilenhöhe"
+
+msgid "How tall each package is in a list"
+msgstr "Wie hoch jedes Paket in der Liste ist"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Comfortable"
+msgstr "Großzügig"
+
+msgid "From app makers' websites, which see the request"
+msgstr "Von den Websites der Hersteller, die die Anfrage sehen"
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "While running"
+msgstr "Beim Ausführen"
+
+msgid "How progress looks"
+msgstr "Wie der Fortschritt aussieht"
+
+msgid "Cards"
+msgstr "Karten"
+
+msgid "Checklist"
+msgstr "Checkliste"
+
+msgid "Tidy log"
+msgstr "Kurzes Log"
+
+msgid "Full log"
+msgstr "Volles Log"
+
+msgid "Full, or without the options"
+msgstr "Vollständig oder ohne Optionen"
+
+msgid "Full"
+msgstr "Voll"
+
+msgid "Short"
+msgstr "Kurz"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Start with Windows"
+msgstr "Mit Windows starten"
+
+msgid "Waits in the tray"
+msgstr "Wartet im Infobereich"
+
+msgid "Close to tray"
+msgstr "In Infobereich schließen"
+
+msgid "Closing keeps it running"
+msgstr "Schließen lässt es weiterlaufen"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "When updates appear"
+msgstr "Wenn Updates erscheinen"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Add to PkgMngr"
+msgstr "Zu PkgMngr hinzufügen"
+
+msgid "Open such links from web pages"
+msgstr "Solche Links von Webseiten öffnen"
+
+msgid "Troubleshooting"
+msgstr "Fehlersuche"
+
+msgid "Debug"
+msgstr "Debug"
+
+msgid "Show each command; kept in debug.log"
+msgstr "Jeden Befehl zeigen; in debug.log"
+
+msgid "Collections"
+msgstr "Sammlungen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Missing"
+msgstr "Fehlt"
+
+msgid "Extra"
+msgstr "Zusätzlich"
+
+msgid "Bloat"
+msgstr "Bloatware"
+
+msgid "Already here"
+msgstr "Schon da"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Removed"
+msgstr "Entfernt"
+
+msgid "Downloaded"
+msgstr "Heruntergeladen"
+
+msgid "January"
+msgstr "Januar"
+
+msgid "February"
+msgstr "Februar"
+
+msgid "March"
+msgstr "März"
+
+msgid "April"
+msgstr "April"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juni"
+
+msgid "July"
+msgstr "Juli"
+
+msgid "August"
+msgstr "August"
+
+msgid "September"
+msgstr "September"
+
+msgid "October"
+msgstr "Oktober"
+
+msgid "November"
+msgstr "November"
+
+msgid "December"
+msgstr "Dezember"
+
+msgid "Jan"
+msgstr "Jan."
+
+msgid "Feb"
+msgstr "Feb."
+
+msgid "Mar"
+msgstr "März"
+
+msgid "Apr"
+msgstr "Apr."
+
+msgid "Jun"
+msgstr "Juni"
+
+msgid "Jul"
+msgstr "Juli"
+
+msgid "Aug"
+msgstr "Aug."
+
+msgid "Sep"
+msgstr "Sept."
+
+msgid "Oct"
+msgstr "Okt."
+
+msgid "Nov"
+msgstr "Nov."
+
+msgid "Dec"
+msgstr "Dez."
+
+msgid "Update"
+msgstr "Update"
+
+msgid "Search"
+msgstr "Suche"
+
+msgid "Cleanup"
+msgstr "Bereinigen"
+
+msgid "History"
+msgstr "Verlauf"
+
+msgid "About"
+msgstr "Info"
+
+msgid "outside PkgMngr"
+msgstr "außerhalb von PkgMngr"
+
+msgid "Faster and lighter"
+msgstr "Schneller und leichter"
+
+msgid "Now drawn with Slint"
+msgstr "Jetzt mit Slint gezeichnet"
+
+msgid "No WebView2 needed"
+msgstr "Kein WebView2 nötig"
+
+msgid "One small program, one process"
+msgstr "Ein kleines Programm, ein Prozess"
+
+msgid "Your things stay"
+msgstr "Deine Sachen bleiben"
+
+msgid "Settings, history, collections and backups"
+msgstr "Einstellungen, Verlauf, Sammlungen und Sicherungen"
+
+msgid "New About page"
+msgstr "Neue Info-Seite"
+
+msgid "A pill for each package source"
+msgstr "Ein Etikett für jede Paketquelle"
+
+msgid "Start, list on screen"
+msgstr "Start, Liste sichtbar"
+
+msgid "Memory in use"
+msgstr "Belegter Speicher"
+
+msgid "CPU while idle"
+msgstr "CPU im Leerlauf"
+
+msgid "under 1%"
+msgstr "unter 1 %"
+
+msgid "Processes"
+msgstr "Prozesse"
+
+msgid "Runs the installer script from get.scoop.sh, for your user only"
+msgstr "Führt das Installationsskript von get.scoop.sh aus, nur für deinen Benutzer"
+
+msgid "Installs Node.js with winget"
+msgstr "Installiert Node.js mit winget"
+
+msgid "Installed with winget; asks for admin rights"
+msgstr "Mit winget installiert; fragt nach Adminrechten"
+
+msgid "Browsers"
+msgstr "Browser"
+
+msgid "PDF and ebooks"
+msgstr "PDF und E-Books"
+
+msgid "Office"
+msgstr "Office"
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Audio and video"
+msgstr "Audio und Video"
+
+msgid "Graphics and 3D"
+msgstr "Grafik und 3D"
+
+msgid "Screen capture"
+msgstr "Bildschirmaufnahme"
+
+msgid "Compression"
+msgstr "Komprimierung"
+
+msgid "Development"
+msgstr "Entwicklung"
+
+msgid "Passwords and VPN"
+msgstr "Passwörter und VPN"
+
+msgid "Communication"
+msgstr "Kommunikation"
+
+msgid "Open-source web browser from Mozilla"
+msgstr "Open-Source-Webbrowser von Mozilla"
+
+msgid "Web browser from Google"
+msgstr "Webbrowser von Google"
+
+msgid "Web browser that blocks ads and trackers"
+msgstr "Webbrowser, der Werbung und Tracker blockiert"
+
+msgid "Web browser with many layout options"
+msgstr "Webbrowser mit vielen Layout-Optionen"
+
+msgid "Web browser with a built-in VPN and sidebar"
+msgstr "Webbrowser mit integriertem VPN und Seitenleiste"
+
+msgid "Firefox-based browser tuned for privacy"
+msgstr "Auf Firefox basierender Browser mit Fokus auf Privatsphäre"
+
+msgid "Small, fast reader for PDF and ebooks"
+msgstr "Kleiner, schneller Reader für PDF und E-Books"
+
+msgid "Adobe's free PDF reader"
+msgstr "Adobes kostenloser PDF-Reader"
+
+msgid "Views, annotates and edits PDF files"
+msgstr "PDF-Dateien ansehen, kommentieren und bearbeiten"
+
+msgid "Creates, merges and converts PDF files"
+msgstr "PDF-Dateien erstellen, zusammenfügen und umwandeln"
+
+msgid "Ebook library, reader and converter"
+msgstr "E-Book-Bibliothek, Reader und Konverter"
+
+msgid "Document viewer for PDF, ebooks and more"
+msgstr "Dokumentbetrachter für PDF, E-Books und mehr"
+
+msgid "Free office suite: documents, spreadsheets, slides"
+msgstr "Freie Office-Suite: Texte, Tabellen, Präsentationen"
+
+msgid "Office suite that works well with Microsoft formats"
+msgstr "Office-Suite, die gut mit Microsoft-Formaten arbeitet"
+
+msgid "Free office suite, the older sibling of LibreOffice"
+msgstr "Freie Office-Suite, das ältere Geschwister von LibreOffice"
+
+msgid "Notes in plain Markdown files, linked together"
+msgstr "Notizen in einfachen Markdown-Dateien, miteinander verlinkt"
+
+msgid "Notes, wikis and task lists in one workspace"
+msgstr "Notizen, Wikis und Aufgabenlisten an einem Ort"
+
+msgid "Open-source notes with sync and encryption"
+msgstr "Open-Source-Notizen mit Synchronisierung und Verschlüsselung"
+
+msgid "Outliner for notes and journals, kept on this PC"
+msgstr "Gliederungs-App für Notizen und Journale, lokal auf diesem PC"
+
+msgid "Text and code editor with tabs"
+msgstr "Text- und Code-Editor mit Tabs"
+
+msgid "Plays almost any video or audio file"
+msgstr "Spielt fast jede Video- oder Audiodatei ab"
+
+msgid "Light, classic video player"
+msgstr "Leichter, klassischer Videoplayer"
+
+msgid "Minimal video player run from the keyboard"
+msgstr "Minimalistischer Videoplayer, per Tastatur bedient"
+
+msgid "Music streaming"
+msgstr "Musik-Streaming"
+
+msgid "Music player with an equaliser"
+msgstr "Musikplayer mit Equalizer"
+
+msgid "Records and edits audio"
+msgstr "Audio aufnehmen und bearbeiten"
+
+msgid "Records the screen and streams live"
+msgstr "Bildschirm aufnehmen und live streamen"
+
+msgid "Converts and compresses video"
+msgstr "Videos umwandeln und komprimieren"
+
+msgid "Photo and image editor"
+msgstr "Foto- und Bildbearbeitung"
+
+msgid "Digital painting and drawing"
+msgstr "Digitales Malen und Zeichnen"
+
+msgid "Vector drawing: logos, icons, diagrams"
+msgstr "Vektorzeichnen: Logos, Symbole, Diagramme"
+
+msgid "Simple photo and image editor"
+msgstr "Einfache Foto- und Bildbearbeitung"
+
+msgid "Fast image viewer and batch converter"
+msgstr "Schneller Bildbetrachter und Stapelkonverter"
+
+msgid "3D modelling, animation and rendering"
+msgstr "3D-Modellierung, Animation und Rendering"
+
+msgid "Screenshots, screen recordings and quick uploads"
+msgstr "Screenshots, Bildschirmaufnahmen und schnelle Uploads"
+
+msgid "Screenshots with arrows and notes"
+msgstr "Screenshots mit Pfeilen und Notizen"
+
+msgid "Screenshots you can mark up at once"
+msgstr "Screenshots, die man sofort markieren kann"
+
+msgid "Records part of the screen as a GIF"
+msgstr "Nimmt einen Teil des Bildschirms als GIF auf"
+
+msgid "Opens and makes ZIP, 7z, RAR and other archives"
+msgstr "ZIP-, 7z-, RAR- und andere Archive öffnen und erstellen"
+
+msgid "7-Zip with a Windows 11 style"
+msgstr "7-Zip im Stil von Windows 11"
+
+msgid "Archive manager for many formats"
+msgstr "Archivverwaltung für viele Formate"
+
+msgid "Makes and opens RAR and ZIP archives"
+msgstr "RAR- und ZIP-Archive erstellen und öffnen"
+
+msgid "Fast archive tool for many formats"
+msgstr "Schnelles Archivprogramm für viele Formate"
+
+msgid "Code editor from Microsoft"
+msgstr "Code-Editor von Microsoft"
+
+msgid "Version control for code"
+msgstr "Versionsverwaltung für Code"
+
+msgid "Tabbed terminal for PowerShell, Command Prompt and WSL"
+msgstr "Terminal mit Tabs für PowerShell, Eingabeaufforderung und WSL"
+
+msgid "The current PowerShell, newer than the one in Windows"
+msgstr "Die aktuelle PowerShell, neuer als die in Windows"
+
+msgid "The Python programming language"
+msgstr "Die Programmiersprache Python"
+
+msgid "JavaScript runtime, long-term support version"
+msgstr "JavaScript-Laufzeit, Langzeitversion"
+
+msgid "Runs apps in containers"
+msgstr "Führt Apps in Containern aus"
+
+msgid "Java and Kotlin IDE, free edition"
+msgstr "Java- und Kotlin-IDE, kostenlose Edition"
+
+msgid "Open-source password manager"
+msgstr "Open-Source-Passwortmanager"
+
+msgid "Password manager that keeps its vault on this PC"
+msgstr "Passwortmanager mit Tresor auf diesem PC"
+
+msgid "Password manager (subscription)"
+msgstr "Passwortmanager (Abonnement)"
+
+msgid "VPN from the makers of Proton Mail, with a free plan"
+msgstr "VPN der Macher von Proton Mail, mit Gratistarif"
+
+msgid "Voice, video and text chat for communities"
+msgstr "Sprach-, Video- und Textchat für Communitys"
+
+msgid "Team chat for work"
+msgstr "Teamchat für die Arbeit"
+
+msgid "Messaging app"
+msgstr "Messenger"
+
+msgid "End-to-end encrypted messaging"
+msgstr "Ende-zu-Ende-verschlüsselter Messenger"
+
+msgid "Video meetings"
+msgstr "Videokonferenzen"
+
+msgid "Chat and meetings from Microsoft"
+msgstr "Chat und Besprechungen von Microsoft"
+
+msgid "Email, calendar and contacts"
+msgstr "E-Mail, Kalender und Kontakte"
+
+msgid "This app is installed for all users, and the installer only updates it that way."
+msgstr "Diese App ist für alle Benutzer installiert, und der Installer aktualisiert sie nur so."
+
+msgid "The app is open. Close it, then press Run again."
+msgstr "Die App ist geöffnet. Schließe sie und drücke erneut Ausführen."
+
+msgid "The installer needs administrator rights."
+msgstr "Der Installer benötigt Administratorrechte."
+
+msgid "The installer was cancelled."
+msgstr "Die Installation wurde abgebrochen."
+
+msgid "Another installation is running. Wait for it to finish, then press Run again."
+msgstr "Eine andere Installation läuft. Warte, bis sie fertig ist, und drücke erneut Ausführen."
+
+msgid "Another version is already installed. Uninstall it first, then install this one."
+msgstr "Eine andere Version ist bereits installiert. Deinstalliere sie zuerst."
+
+msgid "Restart Windows to finish."
+msgstr "Zum Abschließen Windows neu starten."
+
+msgid "The installer gave up, and Windows is waiting for a restart. Restart, then press Run again."
+msgstr "Der Installer hat abgebrochen, Windows wartet auf einen Neustart. Neu starten und erneut Ausführen drücken."
+
+msgid "The installer gave up without saying why. Close the app, then try again as administrator."
+msgstr "Der Installer hat ohne Angabe von Gründen abgebrochen. Schließe die App und versuche es als Administrator."
+
+msgid "Only winget and GitHub apps can download an installer."
+msgstr "Nur winget- und GitHub-Apps können einen Installer herunterladen."
+
+msgid "github-pre.json cannot be read. Fix or delete it."
+msgstr "github-pre.json ist nicht lesbar. Repariere oder lösche die Datei."
+
+msgid "{0} {1} {2}"
+msgstr "{0}. {1} {2}"

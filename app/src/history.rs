@@ -1,5 +1,6 @@
 //! What the History page says about what was run, and what may be done about it. No Slint.
 
+use pkgmngr_core::i18n::{tr, trf};
 use pkgmngr_core::{developer, history::Entry, Action};
 
 pub const FILTERS: [&str; 6] = ["All", "Installed", "Updated", "Removed", "Downloaded", "Failed"];
@@ -26,15 +27,15 @@ pub fn said(entry: &Entry) -> String {
     let what = if entry.ok {
         let versions = match (entry.action, entry.from.is_empty(), entry.to.is_empty()) {
             (Action::Uninstall, ..) => String::new(),
-            (_, false, false) => format!(" {} to {}", entry.from, entry.to),
+            (_, false, false) => trf(" {} to {}", &[&entry.from, &entry.to]),
             (_, _, false) => format!(" {}", entry.to),
             _ => String::new(),
         };
         // A successful entry has a note only when the removal was noticed, not run.
-        let how = if entry.note.is_empty() { String::new() } else { format!(" {}", entry.note) };
-        format!("{past}{versions}{how}")
+        let how = if entry.note.is_empty() { String::new() } else { format!(" {}", tr(&entry.note)) };
+        format!("{}{versions}{how}", tr(past))
     } else {
-        format!("{noun} failed: {}", entry.note)
+        trf("{} failed: {}", &[&tr(noun), &entry.note])
     };
     format!("{what} · {}", if entry.source == "setup" { &entry.id } else { &entry.source })
 }
@@ -61,11 +62,11 @@ pub type Date = (u16, u16, u16);
 pub fn day(date: Date, today: Date, yesterday: Date) -> String {
     const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     if date == today {
-        "Today".into()
+        tr("Today")
     } else if date == yesterday {
-        "Yesterday".into()
+        tr("Yesterday")
     } else {
-        format!("{} {} {}", date.2, MONTHS[usize::from(date.1.clamp(1, 12) - 1)], date.0)
+        trf("{0} {1} {2}", &[&date.2, &tr(MONTHS[usize::from(date.1.clamp(1, 12) - 1)]), &date.0])
     }
 }
 

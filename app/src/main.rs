@@ -6,9 +6,11 @@
 mod apps;
 mod cleanup;
 mod context;
+mod fonts;
 mod history;
 mod idle;
 mod jobs;
+mod language;
 mod left;
 mod menu;
 mod models;
@@ -27,6 +29,7 @@ mod state;
 mod term;
 mod window;
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     cell::RefCell,
     collections::{HashMap, HashSet},
@@ -144,7 +147,7 @@ fn row(state: &State, pictures: &HashMap<String, slint::Image>, size: Option<u64
         key: state::key(p).into(),
         name: p.name.as_str().into(),
         detail: format!("{} · {}", p.id, p.source).into(),
-        about: p.about.as_str().into(),
+        about: tr(&p.about).into(),
         version: p.version.as_str().into(),
         available: match (p.available.as_deref(), size) {
             (Some(new), Some(size)) => format!("{new} · {}", idle::bytes(size)).into(),
@@ -233,32 +236,34 @@ impl Ui {
         let status = if !error.is_empty() {
             error.clone()
         } else if busy && !known {
-            "Checking…".into()
+            tr("Checking…")
         } else if list.is_none() || !known {
             String::new()
         } else {
-            format!("{} {}{}", shown.len(), if shown.len() == 1 { "package" } else { "packages" }, if busy { ", checking…" } else { "" })
+            let count = if shown.len() == 1 { tr("1 package") } else { trf("{} packages", &[&shown.len()]) };
+            format!("{count}{}", if busy { tr(", checking…") } else { String::new() })
         };
         let empty = match (tab, list) {
             (_, None) => "",
             (Page::Search, _) if !known && !busy => "",
-            (_, _) if !known => "Checking…",
-            (_, _) if listed == 0 => "Nothing to show.",
+            (_, _) if !known => &tr("Checking…"),
+            (_, _) if listed == 0 => &tr("Nothing to show."),
             _ => "",
         };
         app.set_tab(Page::ALL.iter().position(|t| *t == tab).unwrap_or(0) as i32);
         app.set_heading(tab.title().into());
+        app.set_title_shown(tr(tab.title()).into());
         app.set_has_list(list.is_some());
         app.set_busy(busy);
         app.set_failed(!error.is_empty());
         let status = match tab {
-            Page::Settings => "Changes are saved at once.".into(),
-            Page::History => "What PkgMngr has run, and apps it saw removed".into(),
-            Page::About => format!("Version {}", api::version()),
+            Page::Settings => tr("Changes are saved at once."),
+            Page::History => tr("What PkgMngr has run, and apps it saw removed"),
+            Page::About => trf("Version {}", &[&api::version()]),
             Page::Cleanup => self.cleanup.borrow().status(),
             Page::Collections => self.saves.borrow().status(),
-            Page::Search if !known && !busy && error.is_empty() => "Type a name and press Enter, or pick a category.".into(),
-            Page::Updates if hidden => format!("{listed} ignored"),
+            Page::Search if !known && !busy && error.is_empty() => tr("Type a name and press Enter, or pick a category."),
+            Page::Updates if hidden => trf("{} ignored", &[&listed]),
             _ => status,
         };
         app.set_status(status.into());
@@ -272,8 +277,8 @@ impl Ui {
 
         let installed = state.list(Page::Installed).and_then(|l| l.rows.as_ref()).map(|_| state.offered(Page::Installed).len());
         let updates = state.list(Page::Updates).and_then(|l| l.rows.as_ref()).map(|_| state.offered(Page::Updates).len());
-        app.set_installed_total(installed.map_or_else(String::new, |n| format!("{n} installed")).into());
-        app.set_updates_total(updates.map_or_else(String::new, |n| format!("{n} to update")).into());
+        app.set_installed_total(installed.map_or_else(String::new, |n| trf("{} installed", &[&n])).into());
+        app.set_updates_total(updates.map_or_else(String::new, |n| trf("{} to update", &[&n])).into());
         drop(state);
         self.chrome(&app);
         self.banners(&app);
@@ -424,7 +429,7 @@ impl Ui {
         state.settings.insert(name.into(), value.into());
         if let Err(error) = api::save_settings(state.settings.clone()) {
             drop(state);
-            self.run.borrow_mut().say(format!("Settings not saved: {error}"));
+            self.run.borrow_mut().say(trf("Settings not saved: {}", &[&error]));
         }
     }
 }
@@ -658,6 +663,8 @@ fn wire(app: &App, ui: &Rc<Ui>) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    // Before anything is said, the elevated helper included.
+    let language = language::choose();
     // Started by an elevated copy, only to run winget without its rights.
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let [flag, report, rest @ ..] = &args[..] {
@@ -684,6 +691,12 @@ fn main() -> Result<(), slint::PlatformError> {
     slint::BackendSelector::new().backend_name("winit".into()).renderer_name("software".into()).select()?;
     // A window that cannot be made would otherwise fail without a word.
     let app = App::new().inspect_err(|e| pkgmngr_backend::instance::say_cannot_start(&e.to_string()))?;
+    // Needs the window to exist: the fonts belong to it.
+    fonts::cover_han(&mut slint::fontique_012::shared_collection(), language);
+    if let Some(code) = language {
+        // The files are built in, so this only fails if one was left out; English then.
+        let _ = slint::select_bundled_translation(code);
+    }
 
     let mut state = State::default();
     let mut run = run::Run::default();
@@ -702,10 +715,10 @@ fn main() -> Result<(), slint::PlatformError> {
         }
         if !state.picked.is_empty() {
             run.restored = true;
-            run.say(format!("{} ticked before the restart. Check the commands, then confirm Run.", state.picked.len()));
+            run.say(trf("{} ticked before the restart. Check the commands, then confirm Run.", &[&state.picked.len()]));
         }
         if let Err(error) = api::save_settings(state.settings.clone()) {
-            run.say(format!("Settings not saved: {error}"));
+            run.say(trf("Settings not saved: {}", &[&error]));
         }
     }
     // Someone who has used PkgMngr before has settings or kept lists.
@@ -716,14 +729,14 @@ fn main() -> Result<(), slint::PlatformError> {
     if !used_before {
         state.settings.insert(news::SEEN.into(), news::mark());
         if let Err(error) = api::save_settings(state.settings.clone()) {
-            run.say(format!("Settings not saved: {error}"));
+            run.say(trf("Settings not saved: {}", &[&error]));
         }
     }
     if show_news {
-        let notes: Vec<Note> = news::NOTES.iter().map(|&(title, text)| Note { title: title.into(), text: text.into() }).collect();
+        let notes: Vec<Note> = news::NOTES.iter().map(|&(title, text)| Note { title: tr(title).into(), text: tr(text).into() }).collect();
         app.set_news(ModelRc::new(VecModel::from(notes)));
         let measures: Vec<Bench> =
-            news::MEASURES.iter().map(|&(name, before, now)| Bench { name: name.into(), before: before.into(), now: now.into() }).collect();
+            news::MEASURES.iter().map(|&(name, before, now)| Bench { name: tr(name).into(), before: tr(before).into(), now: tr(now).into() }).collect();
         app.set_news_measures(ModelRc::new(VecModel::from(measures)));
         app.set_news_version(format!("PkgMngr {}", api::version()).into());
     }

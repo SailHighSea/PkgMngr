@@ -2,6 +2,7 @@
 //! opens it again. No window is forced shut; what has only gone to the tray is ended, and
 //! so are a closed Store app's leftover helpers.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     collections::HashMap,
     fs,
@@ -117,7 +118,7 @@ fn register(id: &str) -> Result<Option<String>, String> {
     match out.status.code() {
         Some(0) => Ok(Some(String::from_utf8_lossy(&out.stdout).trim().to_string())),
         Some(2) => Ok(None),
-        _ => Err(format!("Windows could not apply the update: {}", String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or("no reason given"))),
+        _ => Err(trf("Windows could not apply the update: {}", &[&String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or(&tr("no reason given"))])),
     }
 }
 
@@ -157,18 +158,18 @@ pub fn close(id: &str, folders: &[PathBuf], stop: &AtomicBool) -> Result<Option<
         top.min()
     });
     let Some((exe, target)) = chosen.and_then(|p| mine.get(&p)).cloned() else {
-        return Err("It cannot be told which program to reopen: quit it, then press Run again.".into());
+        return Err(tr("It cannot be told which program to reopen: quit it, then press Run again."));
     };
     // Read before closing: an old version's folder may be removed once nothing uses it.
     let store = matches!(target, Target::Store(_));
     if store && main.is_empty() {
-        return Err("It has no window to close: quit it from the tray, then open it.".into());
+        return Err(tr("It has no window to close: quit it from the tray, then open it."));
     }
     let open = match target {
         Target::Program => exe,
         Target::Store(family) => {
             let manifest = PathBuf::from(&exe).ancestors().skip(1).take(3).find_map(|d| fs::read_to_string(d.join("AppxManifest.xml")).ok());
-            let app = manifest.as_deref().and_then(app_id).ok_or("It cannot be reopened from here: close and open it yourself.")?;
+            let app = manifest.as_deref().and_then(app_id).ok_or(tr("It cannot be reopened from here: close and open it yourself."))?;
             format!(r"shell:AppsFolder\{family}!{app}")
         }
     };
@@ -181,7 +182,7 @@ pub fn close(id: &str, folders: &[PathBuf], stop: &AtomicBool) -> Result<Option<
     for _ in 0..120 {
         sleep(Duration::from_millis(500));
         if stop.load(Ordering::SeqCst) {
-            return Err("Stopped while waiting for it to close.".into());
+            return Err(tr("Stopped while waiting for it to close."));
         }
         let now = belonging(id, folders, &running());
         // A Store app's helpers linger by design; only its windows' processes must go.
@@ -193,7 +194,7 @@ pub fn close(id: &str, folders: &[PathBuf], stop: &AtomicBool) -> Result<Option<
             now.keys().for_each(|&p| end(p));
         }
     }
-    Err("It is still open, so it was left as it is.".into())
+    Err(tr("It is still open, so it was left as it is."))
 }
 
 /// Through Explorer, so the app does not inherit admin rights from PkgMngr.
@@ -206,8 +207,8 @@ pub fn restart(id: &str, folders: &[PathBuf]) -> Result<String, String> {
     let Some((open, store)) = close(id, folders, &AtomicBool::new(false))? else {
         // Nothing to close, but Windows may still be holding the new version back.
         return match register(id)? {
-            Some(version) => Ok(format!("updated to {version}: open it as usual")),
-            None => Err("It is not running: open it as usual.".into()),
+            Some(version) => Ok(trf("updated to {}: open it as usual", &[&version])),
+            None => Err(tr("It is not running: open it as usual.")),
         };
     };
     // A helper process may outlive the window for a moment, so try more than once.
@@ -222,7 +223,7 @@ pub fn restart(id: &str, folders: &[PathBuf]) -> Result<String, String> {
     // Opened again even if that failed.
     reopen(&open)?;
     Ok(match applied? {
-        Some(version) => format!("restarted, now {version}"),
+        Some(version) => trf("restarted, now {}", &[&version]),
         None => "restarted".into(),
     })
 }

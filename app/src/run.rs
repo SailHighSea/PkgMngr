@@ -1,5 +1,6 @@
 //! Running the ticked commands, and the terminal that shows them.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{rc::Rc, time::Instant};
 
 use pkgmngr_backend::{
@@ -71,7 +72,7 @@ impl Run {
     /// What the last command for this GitHub app said, if it failed.
     pub fn failed(&self, id: &str) -> Option<String> {
         let job = self.jobs.iter().rev().find(|j| j.source == "github" && j.id == id)?;
-        (job.stage == Stage::Fail).then(|| if job.said.is_empty() { "It did not finish.".into() } else { job.said.clone() })
+        (job.stage == Stage::Fail).then(|| if job.said.is_empty() { tr("It did not finish.") } else { job.said.clone() })
     }
 
     /// The failed command for this GitHub app, to run again.
@@ -281,17 +282,17 @@ fn view(job: &Job, number: usize, style: i32, admin: bool, running: bool) -> Job
     };
     let summary = job.summary.as_ref().filter(|_| job.stage == Stage::Ok);
     let note = match (&job.advice, summary) {
-        (Some(advice), _) if job.stage == Stage::Fail => advice.text,
-        (_, Some(s)) if s.reboot => "Restart Windows to finish",
-        (_, Some(s)) if s.restart && !developer(&job.source) => "Restart the app to finish the update. It stays in Updates until then.",
-        _ => "",
+        (Some(advice), _) if job.stage == Stage::Fail => tr(advice.text),
+        (_, Some(s)) if s.reboot => tr("Restart Windows to finish"),
+        (_, Some(s)) if s.restart && !developer(&job.source) => tr("Restart the app to finish the update. It stays in Updates until then."),
+        _ => String::new(),
     };
     let fix = job.advice.as_ref().filter(|_| job.stage == Stage::Fail && !running).and_then(|a| a.fix);
     let retry = match fix {
-        Some(Fix::Everyone) => "Retry for everyone",
-        Some(Fix::Admin) if !admin => "",
-        Some(Fix::Admin) => "Retry",
-        None => "",
+        Some(Fix::Everyone) => tr("Retry for everyone"),
+        Some(Fix::Admin) if !admin => String::new(),
+        Some(Fix::Admin) => tr("Retry"),
+        None => String::new(),
     };
     JobView {
         mark: mark.into(),
@@ -336,7 +337,7 @@ impl Ui {
         let mut lines: Vec<String> = Vec::new();
 
         if sample.is_some() {
-            lines.push(term::tinted(ink.muted, "Sample: nothing is run."));
+            lines.push(term::tinted(ink.muted, &tr("Sample: nothing is run.")));
         } else {
             lines.extend(run.notes.iter().map(|n| term::tinted(ink.fail, n)));
         }
@@ -353,7 +354,7 @@ impl Ui {
                     lines.push(term::tinted(colour, &format!("{mark} {}", job.said)));
                 }
                 if let Some(advice) = &job.advice {
-                    lines.push(term::tinted(ink.fail, advice.text));
+                    lines.push(term::tinted(ink.fail, &tr(advice.text)));
                 }
                 lines.push(String::new());
             }
@@ -395,15 +396,15 @@ impl Ui {
         );
         app.set_run_label(
             if run.running {
-                "Stop".to_string()
+                tr("Stop").to_string()
             } else if run.checking {
-                "Checking…".into()
+                tr("Checking…")
             } else if run.confirming && state.removing() {
-                format!("Confirm uninstall ({count})")
+                trf("Confirm uninstall ({})", &[&count])
             } else if run.confirming {
-                format!("Confirm run ({count})")
+                trf("Confirm run ({})", &[&count])
             } else {
-                "Run".into()
+                tr("Run")
             }
             .into(),
         );

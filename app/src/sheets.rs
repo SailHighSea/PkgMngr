@@ -1,5 +1,6 @@
 //! Draws the Cleanup and Collections tabs and does what their controls ask.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     rc::Rc,
     time::{SystemTime, UNIX_EPOCH},
@@ -93,7 +94,7 @@ impl Ui {
             pasting = saves.view == 0 && (saves.pasting || saves.lists.as_ref().is_some_and(Vec::is_empty));
             let waiting = saves.view == 1 && saves.kept.is_none();
             lines = if waiting {
-                let text = if missing.is_empty() { "Waiting for the list of installed apps…".into() } else { missing.clone() };
+                let text = if missing.is_empty() { tr("Waiting for the list of installed apps…") } else { missing.clone() };
                 vec![sheet::remark(text)]
             } else {
                 saves.lines(here)
@@ -104,8 +105,8 @@ impl Ui {
             if pasting {
                 let ticked = self.state.borrow().picked.len();
                 under = vec![
-                    sheet::act("save-pasted", "Save pasted commands", "", true, true),
-                    sheet::act("save-ticked", format!("Save the {ticked} ticked"), "", false, ticked > 0),
+                    sheet::act("save-pasted", tr("Save pasted commands"), "", true, true),
+                    sheet::act("save-ticked", trf("Save the {} ticked", &[&ticked]), "", false, ticked > 0),
                 ];
             }
             acts = under;
@@ -116,7 +117,7 @@ impl Ui {
             app.set_status(self.saves.borrow().status().into());
         }
         app.set_pasting(pasting);
-        show!(app, get_sheet_views, set_sheet_views, views.into_iter().map(SharedString::from).collect());
+        show!(app, get_sheet_views, set_sheet_views, views.into_iter().map(|v| SharedString::from(tr(v))).collect());
         app.set_sheet_view(view as i32);
         app.set_sheet_message(message.into());
         app.set_sheet_failed(failed);
@@ -245,7 +246,7 @@ fn remove(ui: &Rc<Ui>) {
 /// Puts commands in the terminal in place of the ticks. Run starts them.
 fn tick_all(ui: &Rc<Ui>, items: Vec<(Action, SavedApp)>, skipped: usize) {
     if ui.run.borrow().active() {
-        return ui.attempt(Err("Wait for the commands to finish.".into()));
+        return ui.attempt(Err(tr("Wait for the commands to finish.")));
     }
     let count = items.len();
     {
@@ -283,7 +284,7 @@ fn keep(ui: &Ui, lists: Vec<pkgmngr_backend::collections::Collection>) -> Result
 }
 
 pub fn add_collection(ui: &Ui, name: &str, items: Vec<pkgmngr_core::backup::Step>) -> Result<(), String> {
-    let Some(mut lists) = ui.saves.borrow().lists.clone() else { return Err("Your collections could not be read, so nothing is changed.".into()) };
+    let Some(mut lists) = ui.saves.borrow().lists.clone() else { return Err(tr("Your collections could not be read, so nothing is changed.")) };
     lists.push(pkgmngr_backend::collections::Collection { name: saved::unique(&lists, name), items });
     let last = lists.len() - 1;
     keep(ui, lists)?;
@@ -307,7 +308,7 @@ pub fn lists(ui: &Ui) -> Result<Vec<pkgmngr_backend::collections::Collection>, S
 /// Adds one step to a collection, and says its name.
 pub fn add_to(ui: &Ui, at: usize, step: pkgmngr_core::backup::Step) -> Result<String, String> {
     let mut lists = lists(ui)?;
-    let list = lists.get_mut(at).ok_or("That collection is gone.")?;
+    let list = lists.get_mut(at).ok_or(tr("That collection is gone."))?;
     list.items.push(step);
     let name = list.name.clone();
     keep(ui, lists)?;
@@ -418,7 +419,7 @@ fn save_backup(ui: &Rc<Ui>, choose: bool) {
     let count = apps.len();
     std::thread::spawn(move || {
         let file = api::save_backup(owner, apps, clock().0, choose);
-        on_ui(move |ui| ui.attempt(file.map(|file| file.map(|file| format!("Saved {count} apps to {file}")))));
+        on_ui(move |ui| ui.attempt(file.map(|file| file.map(|file| trf("Saved {} apps to {}", &[&count, &file])))));
     });
 }
 
@@ -479,13 +480,13 @@ pub fn act(ui: &Rc<Ui>, id: &str) {
             let owner = window::owner(app.window());
             std::thread::spawn(move || {
                 let file = api::export_collection(owner, list);
-                on_ui(move |ui| ui.attempt(file.map(|file| file.map(|file| format!("Saved to {file}")))));
+                on_ui(move |ui| ui.attempt(file.map(|file| file.map(|file| trf("Saved to {}", &[&file])))));
             });
         }
         "save-pasted" => {
             let steps = api::parse_commands(app.get_paste().into());
             let result = if steps.is_empty() {
-                Err("No install or uninstall commands found in that text.".into())
+                Err(tr("No install or uninstall commands found in that text."))
             } else {
                 add_collection(ui, &app.get_collection_name(), steps)
             };

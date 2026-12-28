@@ -1,6 +1,7 @@
 //! Updating PkgMngr itself, wherever it is run from. Windows lets a running exe be renamed,
 //! so the new one is put under the old name and used from the next start.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -153,10 +154,10 @@ fn aside(exe: &Path) -> PathBuf {
 fn swap(exe: &Path, new: &Path) -> Result<(), String> {
     let old = aside(exe);
     let _ = fs::remove_file(&old);
-    fs::rename(exe, &old).map_err(|e| format!("The old exe could not be moved: {e}"))?;
+    fs::rename(exe, &old).map_err(|e| trf("The old exe could not be moved: {}", &[&e]))?;
     fs::rename(new, exe).map_err(|e| {
         let _ = fs::rename(&old, exe);
-        format!("The new exe could not be put in place: {e}")
+        trf("The new exe could not be put in place: {}", &[&e])
     })
 }
 
@@ -182,7 +183,7 @@ fn unpack(zip: &Path, work: &Path) -> Result<PathBuf, String> {
     let status = crate::tools::system32("tar.exe")?.arg("-xf").arg(zip).arg("-C").arg(work).status().map_err(|e| e.to_string())?;
     let exe = work.join(r"PkgMngr\PkgMngr.exe");
     if !status.success() || !exe.is_file() {
-        return Err("The download does not hold PkgMngr.".into());
+        return Err(tr("The download does not hold PkgMngr."));
     }
     Ok(exe)
 }
@@ -194,26 +195,26 @@ fn require_checksum(asset: &Asset) -> Result<(), String> {
         .sha256
         .as_ref()
         .map(|_| ())
-        .ok_or_else(|| "GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page.".into())
+        .ok_or_else(|| tr("GitHub gave no checksum for this release, so PkgMngr was not updated. Try again later, or download it from the Releases page."))
 }
 
 /// Downloads the newest release, checks it and puts it where the running exe is.
 pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
     if action == Action::Uninstall {
-        return Err("PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData.".into());
+        return Err(tr("PkgMngr cannot remove itself. Close it, then delete the exe and PkgMngrData."));
     }
     if let State::Updated(tag) = state() {
-        return Ok(format!("{tag} is already in place. Restart PkgMngr to use it."));
+        return Ok(trf("{} is already in place. Restart PkgMngr to use it.", &[&tag]));
     }
-    let release = latest(data)?.filter(|r| newer(&version(), &r.tag)).ok_or("PkgMngr is up to date.")?;
-    let asset = asset(&release).ok_or("That release has no PkgMngr zip.")?;
+    let release = latest(data)?.filter(|r| newer(&version(), &r.tag)).ok_or(tr("PkgMngr is up to date."))?;
+    let asset = asset(&release).ok_or(tr("That release has no PkgMngr zip."))?;
     require_checksum(asset)?;
     keep_following(data, &version())?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Beside the exe, so that moving it into place stays on one drive.
     let work = exe.parent().ok_or("unusable folder")?.join(format!(".pkgmngr-work-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    fs::create_dir_all(&work).map_err(|e| format!("The folder of PkgMngr cannot be written ({e}). Restart as administrator, then press Run again."))?;
+    fs::create_dir_all(&work).map_err(|e| trf("The folder of PkgMngr cannot be written ({}). Restart as administrator, then press Run again.", &[&e]))?;
     let file = work.join(&asset.name);
     let done = github::download(asset, &file, stop, &mut out).and_then(|()| {
         let checked = github::verify(asset, &file)?;
@@ -223,7 +224,7 @@ pub fn run(data: &Path, action: Action, stop: &AtomicBool, mut out: impl FnMut(S
     let _ = fs::remove_dir_all(&work);
     let checked = done?;
     set(State::Updated(release.tag.clone()));
-    Ok(format!("Updated PkgMngr to {} ({checked}).\n{}\nRestart PkgMngr to use it.", release.tag, exe.display()))
+    Ok(trf("Updated PkgMngr to {} ({}).\n{}\nRestart PkgMngr to use it.", &[&release.tag, &checked, &exe.display()]))
 }
 
 #[cfg(test)]

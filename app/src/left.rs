@@ -1,5 +1,6 @@
 //! What an uninstalled app left behind, as the lines of a checklist. No Slint.
 
+use pkgmngr_core::i18n::{tr, trf};
 use std::collections::{BTreeMap, BTreeSet};
 
 use pkgmngr_backend::leftovers::{Found, Leftover};
@@ -75,7 +76,7 @@ impl Gone {
     fn row(&self, index: usize, out: &mut Vec<Line>) {
         let item = &self.items[index];
         let gone = !self.open(index);
-        let notes = [item.size.map(size).unwrap_or_default(), item.note.into(), if item.admin { "needs admin".into() } else { String::new() }];
+        let notes = [item.size.map(size).unwrap_or_default(), item.note.as_str().into(), if item.admin { tr("needs admin") } else { String::new() }];
         out.push(Line {
             kind: 1,
             index,
@@ -99,7 +100,7 @@ impl Gone {
 
     pub fn lines(&self) -> Vec<Line> {
         let count = self.items.len();
-        let mut out = vec![text(0, if count == 0 { "No leftovers found.".into() } else { format!("Leftovers found: {count}") })];
+        let mut out = vec![text(0, if count == 0 { tr("No leftovers found.") } else { trf("Leftovers found: {}", &[&count]) })];
         if self.apps.len() < 2 {
             (0..count).for_each(|i| self.row(i, &mut out));
             out.extend(self.skipped.iter().map(|s| text(2, s.clone())));
@@ -111,7 +112,7 @@ impl Gone {
             (0..count).filter(|&i| self.items[i].app == *name).for_each(|i| self.row(i, &mut out));
             let said: Vec<&String> = self.skipped.iter().filter(|s| s.starts_with(&format!("{name}:"))).collect();
             if out.len() == before && said.is_empty() {
-                out.push(text(2, "Nothing found."));
+                out.push(text(2, tr("Nothing found.")));
             }
             out.extend(said.into_iter().map(|s| text(2, s.clone())));
         }
@@ -124,7 +125,7 @@ mod tests {
     use super::*;
 
     fn item(app: &str, path: &str) -> Leftover {
-        Leftover { app: app.into(), kind: "folder", path: path.into(), size: Some(1536), sure: true, note: "", admin: false }
+        Leftover { app: app.into(), kind: "folder", path: path.into(), size: Some(1536), sure: true, note: String::new(), admin: false }
     }
 
     #[test]
