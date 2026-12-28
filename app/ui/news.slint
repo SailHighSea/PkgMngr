@@ -1,0 +1,84 @@
+// What changed, shown once after an update.
+
+import { Theme } from "theme.slint";
+import { Button } from "parts.slint";
+import { Note, Bench } from "types.slint";
+
+// A line of the measurements table.
+component Measure inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> before;
+    in property <string> now;
+    in property <bool> head;
+    spacing: 8px;
+    Text { horizontal-stretch: 1; text: root.name; color: Theme.muted; font-size: 12.5px; overflow: elide; }
+    Text { width: 82px; text: root.before; color: Theme.muted; font-size: 12.5px; horizontal-alignment: right; }
+    Text { width: 70px; text: root.now; color: root.head ? Theme.muted : Theme.text; font-size: 12.5px; font-weight: root.head ? 400 : 700; horizontal-alignment: right; }
+}
+
+export component WhatsNew inherits Rectangle {
+    in property <[Note]> notes;
+    in property <[Bench]> measures;
+    in property <string> version;
+    callback close();
+    callback all();
+
+    background: #00000080;
+    TouchArea { }
+    keys := FocusScope {
+        width: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) { root.close(); return accept; }
+            reject
+        }
+    }
+    init => { keys.focus(); }
+
+    Rectangle {
+        width: min(380px, parent.width - 32px);
+        height: min(body.preferred-height, parent.height - 24px);
+        background: Theme.solid;
+        border-width: 1px;
+        border-color: Theme.edge;
+        border-radius: 12px * Theme.round;
+        clip: true;
+        Flickable {
+            content-height: body.preferred-height;
+            body := VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                VerticalLayout {
+                    Text { text: "What's new"; color: Theme.text; font-size: 16px; font-weight: 700; }
+                    Text { text: root.version; color: Theme.muted; font-size: 12.5px; }
+                }
+                for note in root.notes: HorizontalLayout {
+                    spacing: 9px;
+                    VerticalLayout {
+                        alignment: start;
+                        padding-top: 6px;
+                        Rectangle { width: 6px; height: 6px; border-radius: 3px * Theme.round; background: Theme.accent; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        Text { text: note.title; color: Theme.text; font-weight: 700; wrap: word-wrap; }
+                        Text { text: note.text; color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
+                    }
+                }
+                if root.measures.length > 0: Rectangle { height: 1px; background: Theme.edge; }
+                if root.measures.length > 0: VerticalLayout {
+                    spacing: 3px;
+                    Measure { head: true; before: "Web view"; now: "Now"; }
+                    for m in root.measures: Measure { name: m.name; before: m.before; now: m.now; }
+                    Text { text: "Measured on one PC."; color: Theme.muted; font-size: 11.5px; }
+                }
+                HorizontalLayout {
+                    padding-top: 4px;
+                    spacing: 6px;
+                    Button { text: "All release notes"; clicked => { root.all(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    Button { text: "Got it"; primary: true; clicked => { root.close(); } }
+                }
+            }
+        }
+    }
+}

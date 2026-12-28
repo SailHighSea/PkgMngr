@@ -1,0 +1,123 @@
+// What Rust hands the pages to draw.
+export struct Row {
+    key: string,
+    name: string,
+    detail: string,
+    about: string,
+    version: string,
+    available: string,
+    has-picture: bool,
+    picture: image,
+    letter: string,
+    tile: int,
+    ticked: bool,
+    // Installed for everyone, so changing it usually asks for admin rights.
+    admin: bool,
+    download: bool,
+    downloading: bool,
+    // What a GitHub row says under itself: where it lives, or what went wrong.
+    where: string,
+    where-failed: bool,
+    // The release channel, before the version.
+    channel: string,
+    channel-tip: string,
+    // A new app from GitHub has a button in place of the tick box.
+    get: string,
+    // Installed: the folder of a tracked app.
+    more: bool,
+    retry: bool,
+    // An ignored update: how much of it is hidden.
+    ignored: string,
+    tip: string,
+}
+
+export struct Tab { title: string, icon: string, glyph: string, badge: string }
+
+export struct Chip { text: string, on: bool, dashed: bool, id: string }
+
+export struct Category { id: string, title: string, icon: string }
+
+export struct Pref { key: string, group: string, title: string, note: string, options: [string], current: int, last: bool }
+
+export struct SourceRow { name: string, title: string, note: string, found: bool, on: bool, setup: string, can-setup: bool, first: bool, last: bool }
+
+export struct Past {
+    // The heading above it, on the first of a day.
+    day: string,
+    index: int,
+    ok: bool,
+    name: string,
+    said: string,
+    time: string,
+    retry: string,
+    can-retry: bool,
+    folder: bool,
+    scan: bool,
+    last: bool,
+}
+
+export struct JobView {
+    mark: string,
+    // 0 waiting, 1 running, 2 worked, 3 failed.
+    stage: int,
+    title: string,
+    sub: string,
+    right: string,
+    steps: string,
+    last: string,
+    bar: string,
+    raw: string,
+    note: string,
+    retry: string,
+}
+
+// One line of what was left behind. 0 a heading, 1 a find, 2 a remark, 3 an error.
+export struct Left { kind: int, index: int, mark: string, tag: string, path: string, notes: string, folder: bool, gone: bool }
+
+export struct Held { name: string, value: string }
+
+// The fetch screen at the top of the terminal.
+export struct Fact { name: string, value: string, tone: int }
+export struct Gauge { name: string, value: string, graph: string, tone: int }
+
+// One line of Cleanup or Collections.
+// 0 remark, 1 error, 2 app heading, 3 found thing, 4 group fold, 5 member, 6 plain tick line,
+// 7 card, 8 restore line.
+export struct Line {
+    kind: int,
+    index: int,
+    text: string,
+    sub: string,
+    note: string,
+    // 0 clear, 1 ticked, 2 some of them.
+    tick: int,
+    enabled: bool,
+    open: bool,
+    gone: bool,
+    latest: bool,
+    icon: string,
+    has-picture: bool,
+    picture: image,
+    letter: string,
+    tile: int,
+    act: string,
+    act-on: bool,
+    danger: bool,
+}
+
+// A button under or over a list. `id` says which.
+export struct Act { id: string, text: string, icon: string, primary: bool, enabled: bool, danger: bool }
+
+// One line of a menu; an empty `id` is a dividing line.
+export struct Entry { id: string, text: string, enabled: bool, note: string }
+
+// One line of "What's new".
+export struct Note { title: string, text: string }
+// One measured thing, before and now.
+export struct Bench { name: string, before: string, now: string }
+
+// A question in a popup. `kind` is empty while there is none.
+export struct Popup { kind: string, title: string, sub: string, path: string, text: string, problem: string, choice: int, buttons: [Act] }
+
+// A repository which may be the one a folder's program comes from.
+export struct Suggestion { id: string, note: string }

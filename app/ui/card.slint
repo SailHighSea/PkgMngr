@@ -1,0 +1,23 @@
+import { Theme } from "theme.slint";
+
+// One row of a bordered card. Rows overlap by their border, which draws the line between them.
+export component CardRow inherits Rectangle {
+    in property <bool> first;
+    in property <bool> last;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.pane;
+    border-top-left-radius: first ? 10px * Theme.round : 0px;
+    border-top-right-radius: first ? 10px * Theme.round : 0px;
+    border-bottom-left-radius: last ? 10px * Theme.round : 0px;
+    border-bottom-right-radius: last ? 10px * Theme.round : 0px;
+}
+
+// A picture on a small tinted square.
+export component Badge inherits Rectangle {
+    in property <bool> on;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px * Theme.round;
+    background: on ? Theme.picked : Theme.pane;
+}

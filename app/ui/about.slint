@@ -1,0 +1,165 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icon, Icons, Pill } from "parts.slint";
+import { Held } from "types.slint";
+import { CardRow } from "card.slint";
+
+component Card inherits CardRow {
+    first: true;
+    last: true;
+    height: inner.preferred-height;
+    inner := VerticalLayout {
+        padding: 12px;
+        spacing: 5px;
+        @children
+    }
+}
+
+component Line inherits Text {
+    color: Theme.muted;
+    font-size: 12.5px;
+    wrap: word-wrap;
+}
+
+// A pill with a coloured dot and an outline to match.
+component Tag inherits Rectangle {
+    in property <string> text;
+    in property <color> dot;
+    in property <color> line: dot.with-alpha(0.5);
+    height: 20px;
+    width: inside.preferred-width;
+    border-radius: 10px * Theme.round;
+    border-width: 1px;
+    border-color: line;
+    inside := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 5px;
+        VerticalLayout { alignment: center; Rectangle { width: 6px; height: 6px; border-radius: 3px * Theme.round; background: root.dot; } }
+        Text { text: root.text; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+    }
+}
+
+// Pills side by side, in the middle.
+component Tags inherits HorizontalLayout {
+    alignment: center;
+    spacing: 5px;
+}
+
+component Feature inherits Card {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> note;
+    height: 100px;
+    horizontal-stretch: 1;
+    HorizontalLayout { alignment: start; Icon { commands: root.icon; ink: Theme.accent; size: 15px; } }
+    Text { text: root.title; color: Theme.text; font-weight: 700; font-size: 12.5px; wrap: word-wrap; }
+    Line { text: root.note; }
+}
+
+export component AboutPage inherits ScrollView {
+    in property <string> version;
+    in property <string> folder;
+    in property <[Held]> held;
+    in property <string> update;
+    in property <string> exe;
+    in property <string> update-detail;
+    in property <string> update-button;
+    in property <bool> update-enabled;
+    in property <bool> update-new;
+    callback update-press();
+    callback open-folder();
+    callback copied(string);
+
+    VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 12px;
+        spacing: 12px;
+        alignment: start;
+        Card {
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 6px;
+                Rectangle {
+                    width: 56px; height: 56px;
+                    Path { width: 100%; height: 100%; viewbox-x: -2; viewbox-y: -4; viewbox-width: 64; viewbox-height: 64; fill: Theme.accent;
+                        commands: "M 0 0 H 56 V 4 H 60 V 24 H 40 V 4 H 32 V 24 H 0 Z"; }
+                    Path { width: 100%; height: 100%; viewbox-x: -2; viewbox-y: -4; viewbox-width: 64; viewbox-height: 64; fill: Theme.accent2;
+                        commands: "M 0 28 H 6 V 52 H 54 V 28 H 60 V 56 H 0 Z M 20 28 H 36 V 32 H 20 Z"; }
+                }
+            }
+            Text { text: "PkgMngr"; color: Theme.text; font-size: 20px; font-weight: 700; horizontal-alignment: center; }
+            Line { text: "A light package manager for Windows"; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 6px;
+                Pill { text: root.version; }
+                Pill { text: "Portable"; }
+                Tag { text: "Rust + Slint"; dot: Theme.built; line: Theme.edge; }
+            }
+            // One line of sources, or two where the page is narrow.
+            if root.width >= 560px: Tags {
+                for name[i] in ["winget", "Scoop", "Chocolatey", "pip", "npm", "cargo", "GitHub"]: Tag { text: name; dot: Theme.sources[i]; }
+            }
+            if root.width < 560px: Tags {
+                for name[i] in ["winget", "Scoop", "Chocolatey", "pip"]: Tag { text: name; dot: Theme.sources[i]; }
+            }
+            if root.width < 560px: Tags {
+                for name[i] in ["npm", "cargo", "GitHub"]: Tag { text: name; dot: Theme.sources[i + 4]; }
+            }
+        }
+        Card {
+            Text { text: root.update; color: root.update-new ? Theme.accent : Theme.text; font-weight: 700; wrap: word-wrap; }
+            if root.update-detail != "": Line { text: root.update-detail; wrap: word-wrap; }
+            Line { text: root.exe; wrap: char-wrap; }
+            if root.update-button != "": HorizontalLayout {
+                alignment: start;
+                Button { least: 40px; text: root.update-button; primary: root.update-new; enabled: root.update-enabled; clicked => { root.update-press(); } }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Feature { icon: Icons.commands; title: "See every command"; note: "Nothing runs until you press Run"; }
+            Feature { icon: Icons.trash; title: "Clean uninstall"; note: "Cleanup finds old leftovers too"; }
+            Feature { icon: Icons.restore; title: "Back up"; note: "Restore after reinstalling Windows"; }
+        }
+        if root.folder != "": VerticalLayout {
+            CardRow {
+                first: true;
+                height: top.preferred-height;
+                top := HorizontalLayout {
+                    padding: 10px; padding-left: 12px;
+                    spacing: 8px;
+                    VerticalLayout { alignment: center; Icon { commands: Icons.folder; size: 15px; } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text { text: "App data folder"; color: Theme.text; font-weight: 700; }
+                        Line { text: root.folder; wrap: char-wrap; }
+                    }
+                    Button { least: 40px; icon: Icons.folder; label: "Open the folder"; clicked => { root.open-folder(); } }
+                    Button { least: 40px; icon: Icons.copy; label: "Copy the folder path"; clicked => { clip.select-all(); clip.copy(); root.copied("Path copied"); } }
+                }
+            }
+            for item[i] in root.held: VerticalLayout {
+                padding-top: -1px;
+                CardRow {
+                    last: i == root.held.length - 1;
+                    height: 33px;
+                    HorizontalLayout {
+                        padding-left: 38px; padding-right: 12px;
+                        Text { text: item.name; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                        Line { text: item.value; vertical-alignment: center; horizontal-alignment: right; wrap: no-wrap; }
+                    }
+                }
+            }
+        }
+        // Slint copies text only out of a text box.
+        clip := TextInput { text: root.folder; height: 0px; visible: false; }
+        Line { text: "History lists the last 500 installs, updates and removals run from PkgMngr. It is kept in the app data folder."; }
+        Line { text: "Keys: Ctrl+F finds, F5 refreshes, Ctrl+Enter presses Run."; }
+        Line { text: "A shield marks apps installed for all users; changing them usually asks for admin rights. Run accepts package and source agreements, as each command shows."; }
+        Line { text: "With Logos set to Download, logos for apps with no picture on this PC are fetched from their makers’ websites, so each maker can tell that this PC listed their app."; }
+    }
+}

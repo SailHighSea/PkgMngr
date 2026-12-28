@@ -14,7 +14,7 @@
   <a href="https://github.com/SailHighSea/PkgMngr/releases"><img src="https://img.shields.io/github/v/release/SailHighSea/PkgMngr?include_prereleases&label=release" alt="Latest release"></a>
   <a href="https://github.com/SailHighSea/PkgMngr/actions/workflows/build-release.yml"><img src="https://img.shields.io/github/actions/workflow/status/SailHighSea/PkgMngr/build-release.yml?label=CI" alt="CI status"></a>
   <a href="#download"><img src="https://img.shields.io/badge/platform-Windows-555" alt="Platform: Windows"></a>
-  <a href="#build"><img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-dea584?logo=rust" alt="Built with Rust and Tauri"></a>
+  <a href="#build"><img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Slint-dea584?logo=rust" alt="Built with Rust and Slint"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
 </p>
 
@@ -39,7 +39,7 @@ This is an early version: several actions are built but not yet tried on a real 
 **Settings → Sources** has an On/Off switch for each one that is found. Off hides it from Search, Installed, Updates, the badge and the notification, and it is no longer searched or checked for updates. Nothing is uninstalled, and Collections, Back up and Cleanup still see its apps. winget also provides the categories on Search.
 
 ### History
-What PkgMngr installed, updated or removed, by day, with why a run failed and a **Retry** that puts it back in the terminal. Filter by Installed, Updated, Removed or Failed. An app removed another way, through Windows Settings or Control Panel say, is listed as **Removed outside PkgMngr** the next time the Installed list is read; there is no pop-up. **Clear history** (the bin, then Confirm) empties it. The last 500 are kept in `PkgMngrData\history.json`. It starts empty, and changes made outside PkgMngr are not listed.
+What PkgMngr installed, updated or removed, by day, with why a run failed and a **Retry** that puts it back in the terminal. Filter by Installed, Updated, Removed or Failed. An app removed another way, through Windows Settings or Control Panel say, is listed as **Removed outside PkgMngr** the next time the Installed list is read; there is no pop-up. **Clear history** (the bin, then Confirm) empties it. The last 500 are kept in `PkgMngrData\history.json`. It starts empty; installs and updates made outside PkgMngr are not listed.
 
 ### Debug
 **Settings → Troubleshooting → Debug** (off by default) writes to the terminal where each package manager was found, every command it was given, how it ended and how long it took. The same lines are kept in `PkgMngrData\debug.log` (1 MB, then moved to `debug.old.log`). GitHub downloads are not included. The log holds folder paths, with your user name, and the search text, so read it before sharing.
@@ -78,6 +78,9 @@ Right-click a package: **What's new** opens its release notes and **Open website
 
 ![Searching a GitHub repository, with the Stable and Pre-release switch](docs/screenshots/github.png)
 
+### What's new
+The first start after an update shows a short list of what changed, with measurements against the web view version, with a link to all release notes. **Got it** closes it for good. It is written in `app/src/news.rs`; change it for a release that has something to tell.
+
 ### Updates itself
 When a newer release is published, PkgMngr is always on **Installed** (it cannot be uninstalled from there). When a newer one is out it shows it on Updates, on About and on the terminal's idle screen. **Update PkgMngr** puts `github upgrade SailHighSea/PkgMngr` in the terminal; Run downloads the zip, checks its size and SHA-256 (a release with no SHA-256 is not installed), and puts the exe inside where the running one is, under the same file name. **Restart PkgMngr** then starts the new version. Settings and data stay in `PkgMngrData`. In a folder that needs admin rights, restart as administrator first.
 
@@ -102,7 +105,7 @@ The page needs GitHub Pages: repo **Settings → Pages → Deploy from a branch*
 If an app you are about to update is open, the terminal asks first: **Close, update and reopen**, **Update anyway** or **Cancel**. The app is asked to close as its close button would, so it can still ask you to save. One that only hides in the tray is ended after a few seconds.
 
 ### In the tray
-The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it closes its window to free memory and builds it again when opened: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
+The first time you close the window, PkgMngr asks whether to stay beside the clock ("Close to tray" in Settings, Off until chosen). There it waits without a window: click its icon to open it, right-click for **Check for updates** and **Exit**. It checks for updates every 6 hours and shows a Windows notification when new ones appear; clicking it opens Updates. **Start with Windows** starts it in the tray when you sign in. All three are under **Settings → Windows**; turn **Close to tray** off to make the close button quit.
 
 Only one PkgMngr runs at a time for each signed-in user. Starting it again, from any folder, shows the window that is already open; to try another build, exit the running one first. If that one runs as administrator, a normal start can only say that it is running.
 
@@ -155,9 +158,13 @@ This narrows the risk and does not remove it: a portable `PkgMngr.exe` in a fold
 ![Installed apps in the light theme](docs/screenshots/light.png)
 
 ## Download
-Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs WebView2 (part of Windows 11; PkgMngr says so if it is missing) and winget.
+Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere and run `PkgMngr\PkgMngr.exe`. It is a single portable program and needs winget. It no longer needs WebView2: after updating from an earlier version, the `webview` and `webview-admin` folders in `PkgMngrData` are not used and can be deleted.
+
+<a href="https://slint.dev"><img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" width="160" alt="Made with Slint"></a>
 
 ## Status
+The window was rewritten without a web view. A state below that says Working was last seen in the web view version unless the row says otherwise, and **Run has not yet been tried in the new window**.
+
 | Feature | State |
 |---|---|
 | winget search, installed list, updates list | Working |
@@ -167,16 +174,16 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | Icon rail, package list and terminal on the right | Working |
 | Uninstall button per app, then a leftover checklist | Working |
 | Cleanup tab: scan for leftovers of removed apps | Working |
-| Right-click menu with Add to collection | Working |
+| Right-click menu with Add to collection | Package menu tried; the terminal and leftover menus not yet |
 | Browse by category | Working |
-| What's new and website | Built; no page opened from the app yet |
-| Download an installer only | Built; no real download run yet |
+| What's new and website | What's new tried; Open website not yet |
+| Download an installer only | Working |
 | Debug log | Built; the file is tested, not yet switched on in the window |
 | Turn sources on or off | Built; tried in the browser with demo data |
-| History of installs, updates and removals | Built; saving is tested, no real run recorded yet |
+| History of installs, updates and removals | Working |
 | Ignore updates (one version or all) | Built; tried in the browser with demo data |
 | Update sizes and the total for ticked apps | Working |
-| Acrylic, Mica, Mica Alt or Solid window | Working |
+| Acrylic, Mica, Mica Alt or Solid window | Built; Mica and Mica Alt not yet looked at |
 | Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
@@ -186,24 +193,24 @@ Get `PkgMngr_v<version>.zip` from [Releases](../../releases), unzip it anywhere 
 | Built-in title bar and status bar | Working |
 | App icons for installed packages | Working where Windows has one; letters otherwise |
 | Portable: data in `PkgMngrData` beside the exe (local app folder if that is not writable) | Working |
-| Restart as administrator | Working |
+| Restart as administrator | Built; not yet tried |
 | Elevated copy takes safe tool paths and drops rights for pip, npm, cargo and Scoop | Built; lists tried as administrator, no install or upgrade tried |
 | Run output: cards, checklist, tidy log or full log | Working |
 | Install buttons for Scoop, Chocolatey and npm | Built; none of the installs has been run |
 | Scoop and Chocolatey | Built from their documented output; not tried against a real install |
-| Settings and ticks carried over to the admin restart | Working |
+| Settings and ticks carried over to the admin restart | Built; the saved note is tested, the restart not yet tried |
 | pip, npm and cargo global packages | Built; lists read from real pip and cargo, no install, upgrade or uninstall tried |
-| PkgMngr updates itself | Working |
-| Tray, notifications and Start with Windows | Working |
+| PkgMngr updates itself | Built; the offer was seen, not yet run |
+| Tray, notifications and Start with Windows | Closing to the tray tried; the icon's menu, notifications and Start with Windows not yet |
 | One copy at a time | Built; the lock is tested, the administrator message is not yet tried |
 | "Add to PkgMngr" links | Built; hand-over between copies tested, not yet opened from a browser |
-| Portable apps from GitHub releases | Working |
+| Portable apps from GitHub releases | Built; the popups were tried up to the command |
 
 ## Build
 ```powershell
 .\build-test.ps1
 ```
-Runs the tests and writes `test\PkgMngr_v<next version>-dev-<n>.exe`. The exe needs WebView2 (part of Windows 11) and winget.
+Runs the tests and writes `test\PkgMngr_v<next version>-dev-<n>.exe`. The exe needs winget. The window is drawn by Slint's software renderer: it starts fast and uses little memory, and the Windows backdrop shows through.
 
 To run tests alone:
 ```powershell
@@ -216,8 +223,6 @@ cargo fmt --all --check
 ```
 
 Cached lists are stored in `%LOCALAPPDATA%\com.pkgmngr.app`.
-
-Opening `ui\index.html` in a browser shows the screens with made-up demo packages.
 
 ## Release
 GitHub Actions ([.github/workflows/build-release.yml](.github/workflows/build-release.yml)) tests, builds, tags and publishes. No tag is made by hand.
@@ -273,16 +278,18 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 
 21. Press Ctrl+F on Settings: Search opens with the cursor in the box. Press F5 on Updates: it refreshes without reloading the window. Tick an uninstall and press Ctrl+Enter: it asks to confirm.
 
+22. Start a copy with data from an earlier version: "What's new" comes up. Press Got it and start it again: it does not. A copy with an empty data folder never shows it.
+
 GitHub allows 60 API requests an hour without an account, counted for your whole internet connection. An Updates refresh first reads each repo's public release page (or feed, for pre-releases), which does not count; the API is asked only when something there is new. An update that is waiting still costs one request per refresh, as do searching and installing.
 
-pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr probe_sources -- --ignored --nocapture`.
+pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`). To look at what they answer, without changing anything: `cargo test -p pkgmngr-backend probe_sources -- --ignored --nocapture`.
 
 ## Layout
 | Path | Content |
 |---|---|
+| `backend/` | Running the package managers, files and Windows; no UI |
 | `core/` | Command building and output parsing for winget, Scoop, Chocolatey, pip, npm, cargo and GitHub releases, and the terminal screen; no UI |
-| `src-tauri/` | App shell: runs winget, streams output, caches lists |
-| `ui/` | HTML, CSS and JS; no npm packages |
+| `app/` | The window: Slint pages in `ui/`, what drives them in `src/`, the icon in `icons/` |
 | `scripts/env.ps1` | Toolchain environment |
 | `docs/UI-DESIGN.md` | UI rules |
 | `docs/add/` | Web page behind the "Add to PkgMngr" badge |
@@ -298,17 +305,17 @@ pip, npm and cargo are found on PATH (cargo also in `%CARGO_HOME%` or `.cargo`).
 | MSVC Build Tools | 2022 | `D:\apps\BuildTools` |
 | winget | 1.30.320 | Windows |
 | Git | 2.56.1 | on PATH |
-| Firefox (headless, README screenshots) | | `C:\Program Files\Mozilla Firefox` |
 | Python with pip (tried against) | 3.11 | `D:\apps\Python311` |
 | Node with npm 11.20.0 (sample output) | | `D:\apps\node` |
 
 ## Dependencies
 | Crate | Why |
 |---|---|
-| `tauri`, `tauri-build` | Window and web UI |
-| `webview2-com` | The WebView2 that Tauri already uses; asked for less memory while hidden |
+| `slint`, `slint-build` (1.19.1) | Window and drawing. Used under Slint's Royalty-free licence, which asks for Slint's badge on a public page (the one under [Download](#download); keep it there) |
+| `image` | Decoding app pictures |
+| `tauri-winres` | The exe's icon, manifest and version details |
 | `windows-sys` | Pseudoconsole, so winget draws its progress bar |
-| `serde`, `serde_json` | Passing lists to the UI and caching them |
+| `serde`, `serde_json` | Reading what the tools answer, and caching the lists |
 | `windows`, `png`, `base64` | Reading app icons from Windows |
 | `unicode-width` | Column widths when names use wide characters |
 

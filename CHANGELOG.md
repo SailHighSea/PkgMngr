@@ -1,17 +1,22 @@
 # Changelog
 
 ## [Unreleased]
+### Changed
+- A "What's new" box comes up once after an update, with a link to all release notes. A first ever start does not show it.
+- About shows each source, and "Rust + Slint", as its own pill with a coloured dot.
+- The window is drawn with Slint instead of a web view. WebView2 is no longer needed, and PkgMngr starts faster and uses much less memory. Settings, History, collections and backups stay. The dashed row lines and the focus ring on rows are gone. Pages rise into place and switches glide as before; a pressed button dims where it used to shrink.
+
 ### Added
 - Settings has "Row height": Compact, Normal or Comfortable rows.
-- History notes an app removed outside PkgMngr when the Installed list is next read (not yet tried in the window).
-- Find leftovers on a Removed entry in History (not yet tried in the window).
-- "What's new" and "Open website" in a package's right-click menu (not yet tried in the window), and Clear history on the History page.
-- A button on winget and GitHub rows downloads the installer without installing it (not yet run for real).
+- History notes an app removed outside PkgMngr when the Installed list is next read.
+- Find leftovers on a Removed entry in History.
+- "What's new" and "Open website" in a package's right-click menu ("Open website" not yet tried in the window), and Clear history on the History page.
+- A button on winget and GitHub rows downloads the installer without installing it.
 - Keyboard shortcuts: Ctrl+F to find, F5 or Ctrl+R to refresh, Ctrl+Enter for Run.
 - Debug switch in Settings: shows each package manager command and its result in the terminal and keeps them in `debug.log` (not yet tried in the window).
 - Install button for npm in Settings, which installs Node.js (LTS) with winget (not yet run).
 - On/Off switch for each source in Settings. Off leaves it out of Search, Installed, Updates, the badge and the notification.
-- History page: what was installed, updated or removed, by day, with why a run failed and Retry (no real run recorded yet).
+- History page: what was installed, updated or removed, by day, with why a run failed and Retry.
 - Getting an app from GitHub first asks whether you already have it, so a folder of yours is used instead of a second copy.
 - Installed shows where each GitHub app lives, with Open folder, Change folder and Stop tracking.
 - Updates says which folder will be replaced, and a failed GitHub row says why, with Retry.

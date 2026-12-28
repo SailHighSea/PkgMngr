@@ -8,6 +8,5 @@ PkgMngrData/
 .idea/
 .claude/
 Thumbs.db
-src-tauri/gen/
 # Throwaway UI mockups; the ones already committed stay tracked.
 docs/mockup-*.html

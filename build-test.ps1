@@ -18,7 +18,7 @@ $n = if (Test-Path $counter) { [int](Get-Content $counter) + 1 } else { 1 }
 # A test build is of the release after the newest stable tag, as in scripts\next-version.sh.
 $patch = @(git tag -l 'v0.0.*' | Where-Object { $_ -match '^v0\.0\.\d+$' } | ForEach-Object { [int]($_ -split '\.')[2] }) + 0 | Measure-Object -Maximum
 $base = "0.0.$([int]$patch.Maximum + 1)"
-while (Test-Path "test\PkgMngr_v$base-dev-$n.exe") { $n++ }
+while (@(Get-Item "test\PkgMngr*_v$base-dev-$n.exe" -ErrorAction SilentlyContinue).Count) { $n++ }
 $env:PKGMNGR_VERSION = "$base-dev-$n"  # shown on the About page
 cargo build --release -p pkgmngr
 Remove-Item env:PKGMNGR_VERSION

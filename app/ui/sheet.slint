@@ -1,0 +1,213 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icon, Icons, Segments, Tick, Tile, Field, Area } from "parts.slint";
+import { Line, Chip, Act } from "types.slint";
+import { CardRow } from "card.slint";
+
+component Hint inherits Text {
+    color: Theme.muted;
+    font-size: 12.5px;
+    wrap: word-wrap;
+}
+
+component Two inherits VerticalLayout {
+    in property <string> text;
+    in property <string> sub;
+    in property <bool> bold: true;
+    alignment: center;
+    horizontal-stretch: 1;
+    Text { text: root.text; color: Theme.text; font-weight: root.bold ? 600 : 400; overflow: elide; }
+    if root.sub != "": Hint { text: root.sub; wrap: no-wrap; overflow: elide; }
+}
+
+// One line of the Cleanup and Collections lists, drawn as its kind says.
+component Entry inherits Rectangle {
+    in property <Line> line;
+    callback tick(int);
+    // What was pressed on the line: "open", "remove", "fold", "act", "show", "delete" and so on.
+    callback press(int, string);
+    // A right-click on a find, at this place in the window.
+    callback menu(int, length, length);
+
+    if line.kind == 3: TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.menu(root.line.index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    height: line.kind == 0 || line.kind == 1 ? words.preferred-height + 16px : line.kind == 4 ? 32px : line.kind == 2 ? 36px : line.kind == 3 ? 40px : 49px;
+    background: line.kind <= 1 ? transparent : Theme.pane;
+    Rectangle { y: parent.height - 1px; height: line.kind <= 1 ? 0px : 1px; background: Theme.edge; }
+
+    words := Hint {
+        x: 12px; y: 8px; width: parent.width - 24px; height: self.preferred-height;
+        visible: root.line.kind <= 1;
+        text: root.line.kind <= 1 ? root.line.text : "";
+        color: root.line.kind == 1 ? Theme.fail : Theme.muted;
+    }
+    if line.kind == 4: TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.press(root.line.index, "fold"); }
+    }
+    if line.kind > 1: HorizontalLayout {
+        padding-left: root.line.kind == 3 ? 28px : 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        if root.line.kind == 2 || root.line.kind == 3 || root.line.kind == 5 || root.line.kind == 6: VerticalLayout {
+            alignment: center;
+            TouchArea {
+                width: Theme.terminal ? 24px : 24px;
+                height: 28px;
+                enabled: root.line.enabled;
+                mouse-cursor: pointer;
+                clicked => { root.tick(root.line.index); }
+                accessible-role: checkbox;
+                accessible-label: root.line.text;
+                accessible-checked: root.line.tick == 1;
+                accessible-action-default => { if (root.line.enabled) { root.tick(root.line.index); } }
+                Tick { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; state: root.line.tick; enabled: root.line.enabled; }
+            }
+        }
+        if root.line.kind == 4: VerticalLayout {
+            alignment: center;
+            Icon { commands: root.line.open ? Icons.chevron : "M 9 6 L 15 12 L 9 18"; size: 13px; ink: Theme.muted; }
+        }
+        if root.line.kind == 4: Text { text: root.line.text; color: Theme.muted; font-size: 12.5px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+        if root.line.kind == 2: Text { text: root.line.text; color: Theme.text; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        if root.line.kind == 2: Text { text: root.line.note; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        if root.line.kind == 3 || root.line.kind == 7: VerticalLayout { alignment: center; Icon { commands: Icons.named(root.line.icon); size: 16px; ink: Theme.accent; } }
+        if root.line.kind == 3: Text {
+            text: root.line.text;
+            color: root.line.gone ? Theme.muted : root.line.open ? Theme.accent : Theme.text;
+            font-size: 12.5px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.line.kind == 3: Text { text: root.line.note; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        if root.line.kind == 3 && root.line.open: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: "Open " + root.line.text; clicked => { root.press(root.line.index, "open"); } } }
+        if root.line.kind == 5 || root.line.kind == 6 || root.line.kind == 8: VerticalLayout {
+            alignment: center;
+            Tile { has-picture: root.line.has-picture; picture: root.line.picture; letter: root.line.letter; tint: root.line.tile; }
+        }
+        if root.line.kind == 5 || root.line.kind == 6 || root.line.kind == 8: Two { text: root.line.text; sub: root.line.sub; }
+        if root.line.kind == 5: VerticalLayout { alignment: center; Button { plain: true; icon: Icons.close; ink: Theme.muted; label: "Remove " + root.line.text + " from this collection"; clicked => { root.press(root.line.index, "remove"); } } }
+        if root.line.kind == 8 && root.line.enabled: VerticalLayout {
+            alignment: center;
+            Button { text: root.line.act; on: root.line.act-on; line: root.line.act-on ? Theme.accent : Theme.edge; label: root.line.act + " " + root.line.text; clicked => { root.press(root.line.index, "act"); } }
+        }
+        if root.line.kind == 8 && !root.line.enabled: Text { text: root.line.act; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        // A card: a backup, the file to choose, the question before deleting.
+        if root.line.kind == 7: Two { text: root.line.text; sub: root.line.sub; }
+        if root.line.kind == 7 && root.line.latest: VerticalLayout { alignment: center; Text { text: "Latest"; color: Theme.new; font-size: 12px; font-weight: 700; } }
+        if root.line.kind == 7 && root.line.act == "scan": VerticalLayout { alignment: center; Button { primary: true; text: "Scan"; enabled: root.line.enabled; clicked => { root.press(root.line.index, "scan"); } } }
+        if root.line.kind == 7 && root.line.act == "file": VerticalLayout { alignment: center; Button { plain: true; icon: Icons.arrow; label: root.line.text; clicked => { root.press(root.line.index, "file"); } } }
+        if root.line.kind == 7 && root.line.act == "back": VerticalLayout { alignment: center; Button { plain: true; icon: Icons.backups; label: "All backups"; clicked => { root.press(root.line.index, "back"); } } }
+        if root.line.kind == 7 && root.line.act == "backup": HorizontalLayout {
+            spacing: 2px;
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.arrow; label: "Open this backup"; clicked => { root.press(root.line.index, "open"); } } }
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.folder; label: "Show the file"; clicked => { root.press(root.line.index, "show"); } } }
+            VerticalLayout { alignment: center; Button { plain: true; icon: Icons.trash; label: "Delete this backup"; clicked => { root.press(root.line.index, "delete"); } } }
+        }
+        if root.line.kind == 7 && root.line.act == "confirm": HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout { alignment: center; Button { text: "Cancel"; clicked => { root.press(root.line.index, "keep"); } } }
+            VerticalLayout { alignment: center; Button { text: "Delete"; ink: Theme.fail; line: Theme.fail; clicked => { root.press(root.line.index, "confirm"); } } }
+        }
+    }
+}
+
+// The body of the Cleanup and Collections tabs.
+export component SheetPage inherits VerticalLayout {
+    in property <[string]> views;
+    in property <int> view;
+    in property <string> message;
+    in property <bool> failed;
+    in property <[Chip]> chips;
+    in property <bool> choosers;
+    in property <bool> pasting;
+    in-out property <string> name;
+    in-out property <string> paste;
+    in property <[Line]> lines;
+    in property <length> tall;
+    in property <string> hint;
+    in property <[Act]> acts;
+    callback chose-view(int);
+    callback chose-chip(int);
+    callback select-all(bool);
+    callback tick(int);
+    callback press(int, string);
+    callback act(string);
+    callback menu(int, length, length);
+
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 12px;
+    spacing: 8px;
+
+    if root.views.length > 0: HorizontalLayout {
+        alignment: start;
+        Segments { names: root.views; current: root.view; chosen(i) => { root.chose-view(i); } }
+    }
+    if root.message != "": Hint { text: root.message; color: root.failed ? Theme.fail : Theme.new; max-height: self.preferred-height; }
+    if root.chips.length > 0 || root.choosers: HorizontalLayout {
+        spacing: 6px;
+        Flickable {
+            height: 28px;
+            horizontal-stretch: 1;
+            content-width: strip.preferred-width;
+            strip := HorizontalLayout {
+                x: 0; width: self.preferred-width;
+                alignment: start;
+                spacing: 6px;
+                for chip[i] in root.chips: Button { chip: true; text: chip.text; on: chip.on; dashed: chip.dashed; clicked => { root.chose-chip(i); } }
+            }
+        }
+        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-all; label: "Select all"; clicked => { root.select-all(true); } }
+        if root.choosers: Button { chip: true; least: 40px; icon: Icons.select-none; label: "Unselect all"; clicked => { root.select-all(false); } }
+    }
+    if root.pasting: VerticalLayout {
+        spacing: 8px;
+        Field { placeholder: "Name, e.g. Fresh Windows install"; label: "Collection name"; text <=> root.name; }
+        Area { placeholder: "Paste commands, e.g.\nwinget install Mozilla.Firefox; winget uninstall Microsoft.DevHome"; label: "Commands"; text <=> root.paste; }
+    }
+    // The lines, in a bordered box no taller than they need.
+    if !root.pasting && root.lines.length > 0: Rectangle {
+        vertical-stretch: 1;
+        max-height: max(48px, root.tall);
+        rows := ListView {
+            for line in root.lines: Entry {
+                line: line;
+                tick(i) => { root.tick(i); }
+                press(i, what) => { root.press(i, what); }
+                menu(i, x, y) => { root.menu(i, x, y); }
+            }
+        }
+        Rectangle {
+            y: 0;
+            height: min(parent.height, root.tall);
+            border-width: 1px;
+            border-color: Theme.edge;
+            border-radius: 10px * Theme.round;
+        }
+    }
+    if root.hint != "": Hint { text: root.hint; max-height: self.preferred-height; }
+    if root.acts.length > 0: HorizontalLayout {
+        height: 32px;
+        alignment: start;
+        spacing: 8px;
+        for act in root.acts: Button {
+            text: act.text;
+            icon: act.icon == "" ? "" : Icons.named(act.icon);
+            label: act.text == "" ? (act.id == "export" ? "Export to a file" : act.id == "delete" ? "Delete this collection" : act.id == "save-as" ? "Save to another folder" : act.id == "choose" ? "Choose a backup file" : "Tick the usual bloat") : act.text;
+            least: 40px;
+            primary: act.primary;
+            ink: act.danger ? Theme.fail : act.primary && act.enabled ? Theme.ink : Theme.text;
+            enabled: act.enabled;
+            clicked => { root.act(act.id); }
+        }
+    }
+    // Takes what room the lines leave, so that they stay at the top.
+    Rectangle { vertical-stretch: root.pasting || root.lines.length == 0 ? 1 : 0; min-height: 0px; }
+}

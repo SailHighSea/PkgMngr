@@ -1,0 +1,141 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icon, Icons, Segments, Heading } from "parts.slint";
+import { Pref, SourceRow } from "types.slint";
+import { CardRow, Badge } from "card.slint";
+
+component Words inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    in property <color> ink: Theme.muted;
+    alignment: center;
+    horizontal-stretch: 1;
+    Text { text: root.title; color: Theme.text; wrap: word-wrap; }
+    Text { text: root.note; color: root.ink; font-size: 12.5px; wrap: word-wrap; }
+}
+
+// The theme is picked from a picture of each.
+component Look inherits Rectangle {
+    in property <string> name;
+    in property <bool> on;
+    in property <color> paper;
+    in property <color> mark;
+    in property <length> corner;
+    in property <string> prompt;
+    callback clicked;
+    width: 180px;
+    height: 112px;
+    border-width: on ? 2px : 1px;
+    border-color: on ? Theme.accent : Theme.edge;
+    border-radius: 8px * Theme.round;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: name;
+    accessible-checked: on;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        x: 9px; y: 9px; width: parent.width - 18px; height: 70px;
+        background: root.paper;
+        border-width: 1px;
+        border-color: Theme.edge;
+        border-radius: root.corner;
+        if root.prompt != "": Text { x: 9px; y: 8px; text: root.prompt; color: root.mark; font-family: Theme.mono; font-size: 11px; }
+        Rectangle { x: 9px; y: 30px; width: parent.width * 0.7; height: 7px; background: root.mark; border-radius: root.corner / 2; }
+        Rectangle { x: 9px; y: 43px; width: parent.width * 0.48; height: 7px; background: root.mark; border-radius: root.corner / 2; }
+    }
+    Text { x: 9px; y: 86px; text: root.name; color: Theme.text; }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component SettingsPage inherits ScrollView {
+    in property <[Pref]> prefs;
+    in property <[SourceRow]> sources;
+    callback chose(string, int);
+    callback source(string, bool);
+    callback setup(string);
+    property <bool> narrow: self.width < 540px;
+    property <length> each: self.width >= 620px ? 96px : 0px;
+
+    VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 12px;
+        alignment: start;
+        for pref[i] in root.prefs: VerticalLayout {
+            // Pulls each row over the border of the one above.
+            padding-top: pref.group != "" ? (i == 0 ? 0px : 14px) : -1px;
+            spacing: 6px;
+            if pref.group != "": Heading { text: pref.group.to-uppercase(); }
+            CardRow {
+                first: pref.group != "";
+                last: pref.last;
+                height: inner.preferred-height;
+                inner := VerticalLayout {
+                    if pref.key == "look": HorizontalLayout {
+                        padding: 12px;
+                        alignment: start;
+                        spacing: 10px;
+                        Look {
+                            name: "Default"; on: pref.current == 0; paper: Theme.look-default; mark: Theme.look-default-ink; corner: 8px;
+                            clicked => { root.chose("look", 0); }
+                        }
+                        Look {
+                            name: "Terminal"; on: pref.current == 1; paper: Theme.look-terminal; mark: Theme.look-terminal-ink; prompt: "~/_";
+                            clicked => { root.chose("look", 1); }
+                        }
+                    }
+                    if pref.key != "look": HorizontalLayout {
+                        padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                        spacing: 10px;
+                        VerticalLayout { alignment: center; Badge { Icon { x: 6px; y: 6px; commands: Icons.named(pref.key); ink: Theme.accent; } } }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 6px;
+                            Words { title: pref.title; note: pref.note; }
+                            if root.narrow: Segments { names: pref.options; current: pref.current; chosen(i) => { root.chose(pref.key, i); } }
+                        }
+                        if !root.narrow: VerticalLayout {
+                            alignment: center;
+                            Segments { each: root.each; names: pref.options; current: pref.current; chosen(i) => { root.chose(pref.key, i); } }
+                        }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-top: 14px;
+            padding-bottom: 7px;
+            Heading { text: "SOURCES"; }
+        }
+        for source in root.sources: VerticalLayout {
+            padding-top: source.first ? 0px : -1px;
+            CardRow {
+                first: source.first;
+                last: source.last;
+                height: line.preferred-height;
+                line := HorizontalLayout {
+                    padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Badge { Icon { x: 6px; y: 6px; commands: Icons.source; ink: Theme.accent; } } }
+                    Words { title: source.title; note: source.note; ink: source.found ? Theme.new : Theme.muted; }
+                    if source.found: VerticalLayout {
+                        alignment: center;
+                        Segments { each: root.each; names: ["On", "Off"]; current: source.on ? 0 : 1; chosen(i) => { root.source(source.name, i == 0); } }
+                    }
+                    if !source.found && source.setup != "": VerticalLayout {
+                        alignment: center;
+                        Button { text: source.setup; enabled: source.can-setup; clicked => { root.setup(source.name); } }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-top: 6px;
+            Text {
+                text: "Off hides a source from Search, Installed, Updates and the badge. Nothing is uninstalled.";
+                color: Theme.muted; font-size: 12px; wrap: word-wrap;
+            }
+        }
+    }
+}

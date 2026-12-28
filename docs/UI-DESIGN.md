@@ -1,5 +1,7 @@
 # UI design
 
+Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
+
 - The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
 - A status bar at the bottom, in monospace terminal segments divided by `--edge` lines: activity (filled `--new` when Ready), installed count, update count (`--fail-on-window`), then every found source with its version (name in `--accent`), Administrator or Standard user, and the app version on the accent gradient. A narrow window drops the sources and version; a middling one clips the sources first.
 - One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath; there, an idle one (nothing ticked, running or previewed) shows only its bar.
@@ -7,7 +9,7 @@
 - One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
 - Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
 - A progress bar under the terminal follows winget's percentage.
-- Settings are grouped rows (icon, title, note, control): a segmented control for two or three short choices, a drop-down for longer lists. Settings rows use `.setrow`, never the package list's `.row`, and have no hover. In a wide list every segment is 96px, so the groups start in columns. Notes are short enough for one line.
+- Settings are grouped rows (icon, title, note, control): a segmented control for two or three short choices, a drop-down for longer lists. Settings rows have no hover. In a wide list every segment is 96px, so the groups start in columns. Notes are short enough for one line.
 - Choosing an output or command style in Settings shows a labelled sample in the terminal.
 - A source that is found has an On/Off segmented control in Settings, and one line under the group says what Off does.
 - Settings has a Troubleshooting group: Debug, Off by default. Its lines show in the terminal in every output style.
@@ -38,26 +40,27 @@
 - A running command's progress is a text bar, `[####----] 64%`, filling the line.
 - Under the terminal while commands run: a block per package (□ waiting, ▣ running, ■ done, ! failed, so colour is not the only sign) with the elapsed time, then a `(2/3) total` text bar.
 - Settings holds Full or Short (default) commands and the theme (two picture cards, Default and Terminal) and, in a row below, the mode (Auto, Light, Dark). Short shows only `winget <verb> --id <id>`; hover shows the full line, and Copy and Run use the full line.
-- Terminal theme (after SwiftDL, `data-look="terminal"`): light or dark as Mode says; takes the chosen Material through a heavier tint of its own, so it stays close to its solid colours; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, dashed row lines, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `~` `:` `?`, tooltips unchanged). The other icons stay.
+- Terminal theme (after SwiftDL): light or dark as Mode says; takes the chosen Material through a heavier tint of its own, so it stays close to its solid colours; monospace and square corners throughout; one orange accent; `~/` before the page title, `_` after the name, `/` in the search box, `[ ]` `[x]` `[-]` tick boxes, and characters in place of the rail icons (`/` `[x]` `↑` `{}` `rm` `~` `:` `?`, tooltips unchanged). The other icons stay.
 - The window uses the Windows material chosen in Settings, or none for Solid. Panels are see-through; the terminal is light in the light theme and dark in the dark one.
-- Colours are defined only in `ui/theme.css`. Success and failure also say so in words.
-- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px. Text is 14px, second lines and notes 12.5px in `--muted`, pale by choice in the light theme (about 3.5:1, under the usual 4.5:1). Keyboard focus is a ring outside the control (inside for window controls and segments); a focused tick box rings its whole row.
+- Colours are defined only in `app/ui/theme.slint`. Success and failure also say so in words.
+- Compact sizes, chosen for this app over the shared 44px rule: rows are 44px and the whole row toggles its tick box; buttons and inputs are 32px. Text is 14px, second lines and notes 12.5px in `--muted`, pale by choice in the light theme (about 3.5:1, under the usual 4.5:1). Keyboard focus is a ring around the control.
 - Settings, Row height: rows are 34px (Compact), 44px (Normal, the default) or 56px (Comfortable) at least; History follows.
-- Scroll bars show only while the pointer is over the area.
 - A narrow list hides the old version.
 - Design mockup: `docs/mockup-v2.html`, layout C.
 - A row with no picture on this PC (not installed, or a runtime or add-in) shows the maker's logo when Logos is set to Download (default), otherwise a letter tile; installed entries outside every package manager show the Windows installer icon. Logos are fitted, never stretched, and arrive without moving the list.
-- Motion (`motion.js`): a new tab or new search results rise 8px and fade in over 180ms; a segmented switch glides its highlight over 220ms; buttons shrink slightly while pressed. Redraws of the same view never animate. All of it stops when Windows animations are off.
+- Motion: a new tab or new search results rise 8px and fade in over 180ms; a segmented switch glides its highlight over 220ms; a pressed button dims. Redraws of the same view never animate. All of it stops when Windows animations are off (`Theme.motion`).
+- Text boxes are `Field` and `Area` (`app/ui/parts.slint`), never the standard widgets.
 - A newer PkgMngr is offered in two places besides Updates: a card under the logo card on About (accent edge; its button, then "Press Run to update" and "Restart PkgMngr") and, on the terminal's idle screen, two `flag` lines under the PkgMngr fact (version, then "available") with the same button. Once updated they read the version, then "ready: restart". The facts column is at most 24 characters wide beside the usage graphs and longer values wrap, so the graphs never drop below the logo. The graphs are one text row each, with the facts' row height and nothing between, so every graph row is level with a fact row. When there is nothing new, the About card says so, shows where the exe is and has a "Check again" icon.
 - Settings has a Links group: "Add to PkgMngr", On (default) or Off. A link switches to Search with the repo in the box and says "From a link" in the status bar; it ticks nothing. While that search shows, a card with a shield and a `--fail-on-window` edge above the results says a web link opened it, asks to check the owner and copies the GitHub address. GitHub rows offer "Copy \"Add to PkgMngr\" badge" in the right-click menu.
 - `docs/add/index.html` (the badge's web page) has its own variables, light and dark from the browser: a centred card with the logo, the repo, then Open in PkgMngr, the repository and Get PkgMngr, each 44px.
 - Settings has a Windows group: Start with Windows (Off by default), Close to tray (Off; the first close asks with a popup, "Close" or "Keep in tray", which sets it) and Notifications (On). The tray icon is the app icon; left click opens, right click gives Windows' own menu (Open PkgMngr, Check for updates, Exit). The notification is Windows' own, "Updates available" with the count; it shows once per new version and never while the window has the focus.
 - Restore opens on a list of the backups in PkgMngrData (date and app count, newest first); "Choose a file…" reaches ones kept elsewhere, and "All backups" returns to the list.
 - A failed job shows the likely reason under it; its retry button runs that package alone, leaving other ticks. When admin is needed, or for an uninstall, it only ticks (restarting as admin), and Run does the work.
-- About: a centred card (logo, name, version pills), three feature tiles, the data folder (path, Open, Copy, then Settings, Backups and Logos sizes) and short notes with the credits.
+- About: a centred card (logo, name, version pills, then one outlined pill per source with a dot in its own colour, `Theme.sources`; two lines of them when narrow), three feature tiles, the data folder (path, Open, Copy, then Settings, Backups and Logos sizes) and short notes with the credits. Slint's licence credit is the badge in the README, not a block here.
+- "What's new" (`app/ui/news.slint`): once after an update, over the dimmed window, on `--solid`: title and version, a few notes each with an accent dot, a small table of measurements (before muted, now bold) when there are any, "All release notes" and "Got it". Escape or Enter is Got it. Not shown on a first ever start.
 - Restore: the backup on a card, chips (All, Missing, Extra, Bloat, Already here), one list with a button per row, then "Tick the usual bloat" and "Add to terminal". It only fills the terminal, and nothing is removed unless ticked.
 - Inside the window the logo is the glyph alone in the accent gradient (the exe icon keeps its black square). The divider grip shows only on hover, drag or keyboard focus. Pages fill the width up to it.
-- Scrollbars, everywhere: they float over the content and take no room (`ui/scroll.js`), a `--thumb` bar that shows for the area under the pointer and can be dragged. Never `scrollbar-gutter`.
+- Scroll bars are Slint's own (`ScrollView`).
 - Every page ends 12px before the divider. Pages add no right padding of their own.
 - Cleanup tab (eraser icon): a card with the result and Scan, then each app as a heading over its folders and registry keys, then "Remove n". Nothing starts ticked, also after a new scan. A folder path opens in Explorer; a removed row is struck through and a failed one says why under it.
 - Right-click menu: `--solid` panel, 1px `--edge`, 10px corners, 32px entries, highlight `--picked`. "Add to collection" swaps the menu to the list of collections and a name field. Escape or a click outside closes it; arrows move. Text fields keep the system menu.
@@ -66,9 +69,9 @@
 - Title bar: while running as administrator a shield sits after the app name, in the same colour as "Administrator" in the status bar.
 - Restore, backup list: one card per backup (date, "Latest" on the newest, apps and how many are missing) with open, show file and delete. Delete asks in the row, in words, and sends the file to the Recycle Bin.
 - Right-click on a Cleanup row: Open folder (folders only) and Copy path.
-- Tooltips are drawn by the app (`ui/tip.js`) on the menu surface, never by Windows. Set `title` as usual.
+- Tooltips are Slint's `Tooltip` drawn with `Tip` (`app/ui/parts.slint`) in the theme's colours, and only where there is something to say.
 - Collections: a row of chips across the top holds each collection with its app count, then New and Import. Apps are grouped under folding headings (Not on this PC, To remove, Installed, Already removed); each row has its icon and a remove button. Removing needs no confirm because Undo follows.
-- A popup is a `<dialog class="install">` on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
+- A popup sits on `--solid`; its main button says "Add to terminal" and Escape or Cancel takes the tick back.
 - Search before anything is typed: a grid of category tiles (icon and name, 52px high). A category shows its picked apps as ordinary rows, "‹ Categories" and its name as chips, and a "Show more from winget" button under the list. A picked app already here has an "installed" pill.
 - A row whose source says what the app is for shows it in one line under the name, in the text colour, above the muted id and source line. Every picked app in a category has one.
 - Updates: the download size is inside the new-version pill ("26.52.0 · 136.7 MB"), left out when the source does not say; the terminal header adds "about" or "at least" the ticked total. An "Ignored N" chip after the source chips, only when something is hidden, swaps the list for the ignored apps, each with why and a "Stop ignoring" button. The right-click menu has "Skip version …" and "Ignore all updates".
@@ -79,3 +82,4 @@
 - Above a list: filter chips on the left, select all and unselect all on the right. Tabs are only for switching views.
 - A list sits in a card as tall as its rows, scrolling only when it must; the main action follows it.
 - Back up waits for the installed list to finish loading. If the list has an error, a warning says apps may be left out and the button reads "Back up n anyway…" before it saves.
+- The window is drawn with Slint's software renderer (`app/ui/*.slint`). The right-click menu is `menu.slint`, popups are `popup.slint`, icons `icons.slint`. Text inside text and drawings uses two flat colours, not a gradient.

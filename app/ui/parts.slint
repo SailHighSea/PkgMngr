@@ -1,0 +1,288 @@
+import { Theme } from "theme.slint";
+import { Icons } from "icons.slint";
+
+export { Icons }
+
+// A drawing on the 24 by 24 grid.
+export component Icon inherits Path {
+    in property <color> ink: Theme.text;
+    in property <length> size: 16px;
+    in property <bool> solid;
+    width: size;
+    height: size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: ink;
+    stroke-width: size * 0.075;
+    stroke-line-cap: round;
+    fill: solid ? ink : transparent;
+}
+
+// What a tooltip shows. Slint places it by the pointer after a moment.
+export component Tip inherits Rectangle {
+    in property <string> text;
+    background: Theme.solid;
+    border-width: 1px;
+    border-color: Theme.edge;
+    border-radius: 6px * Theme.round;
+    width: min(words.preferred-width + 18px, 420px);
+    words := Text { x: 9px; width: parent.width - 18px; text: root.text; color: Theme.text; font-size: 12px; wrap: word-wrap; }
+    height: words.preferred-height + 10px;
+}
+
+// Every button: words, a picture, or both.
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> label: text;
+    // Shown on hover; a button with only a picture names itself.
+    in property <string> hint: text == "" ? label : "";
+    in property <bool> on;
+    // Filled with the accent: the one thing to press.
+    in property <bool> primary;
+    // No border or fill of its own.
+    in property <bool> plain;
+    // A round filter.
+    in property <bool> chip;
+    in property <bool> dashed;
+    in property <bool> enabled: true;
+    in property <bool> solid-icon;
+    in property <length> icon-size: 16px;
+    in property <length> least: 32px;
+    in property <color> ink: primary && enabled ? Theme.ink : (chip && Theme.terminal && on) ? Theme.ink : dashed ? Theme.muted : Theme.text;
+    in property <color> paint: Theme.pane;
+    in property <color> line: Theme.edge;
+    in property <int> weight: primary ? 700 : 400;
+    callback clicked;
+
+    min-width: text == "" ? least : row.preferred-width;
+    min-height: chip ? 28px : 32px;
+    horizontal-stretch: 0;
+    border-radius: (chip ? 14px : 8px) * Theme.round;
+    border-width: plain || (primary && enabled) ? 0px : 1px;
+    border-color: chip && on ? Theme.accent : line;
+    opacity: !enabled ? 0.45 : touch.pressed ? 0.7 : 1;
+    animate opacity { duration: Theme.motion ? 90ms : 0ms; }
+    background: primary && enabled ? Theme.accent-fill
+        : on ? (chip && Theme.terminal ? Theme.accent : Theme.picked)
+        : touch.has-hover && enabled ? Theme.hover : plain || dashed ? transparent : paint;
+
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    row := HorizontalLayout {
+        alignment: center;
+        padding-left: root.text == "" ? 0px : 12px;
+        padding-right: root.text == "" ? 0px : 12px;
+        spacing: 6px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; ink: root.ink; size: root.icon-size; solid: root.solid-icon; }
+        }
+        if root.text != "": Text { text: root.text; color: root.ink; font-weight: root.weight; vertical-alignment: center; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    if root.hint != "": Tooltip { Tip { text: root.hint; } }
+    focus := FocusScope {
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+    if focus.has-focus: Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px; border-width: 2px; border-color: Theme.accent; border-radius: 10px * Theme.round; }
+}
+
+// One choice of a few, in a capsule; the chosen one is filled.
+export component Segments inherits HorizontalLayout {
+    in property <[string]> names;
+    in property <int> current;
+    // Every button this wide; 0 lets each fit its words.
+    in property <length> each: 0px;
+    callback chosen(int);
+    // Where the highlight is. It glides only once the switch has been drawn.
+    property <length> at;
+    property <length> wide;
+    property <bool> drawn;
+    alignment: start;
+    Timer { interval: 60ms; running: !root.drawn; triggered => { root.drawn = true; } }
+    Rectangle {
+        height: 32px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        border-radius: 9px * Theme.round;
+        width: inner.preferred-width;
+        Rectangle {
+            x: root.at; y: 2px;
+            width: root.wide;
+            height: parent.height - 4px;
+            border-radius: 7px * Theme.round;
+            background: Theme.accent-fill;
+            animate x, width { duration: Theme.motion && root.drawn ? 220ms : 0ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+        }
+        inner := HorizontalLayout {
+            padding: 2px;
+            spacing: 2px;
+            for name[i] in root.names: Rectangle {
+                width: root.each > 0px ? root.each : word.preferred-width + 22px;
+                border-radius: 7px * Theme.round;
+                background: root.current != i && touch.has-hover ? Theme.hover : transparent;
+                property <bool> mine: root.current == i;
+                property <length> left: self.x;
+                property <length> across: self.width;
+                function place() { if (self.mine) { root.at = self.left; root.wide = self.across; } }
+                init => { self.place(); }
+                changed mine => { self.place(); }
+                changed left => { self.place(); }
+                changed across => { self.place(); }
+                accessible-role: button;
+                accessible-label: name;
+                accessible-checked: root.current == i;
+                accessible-action-default => { root.chosen(i); }
+                word := Text { text: name; color: root.current == i ? Theme.ink : Theme.text; font-weight: root.current == i ? 600 : 400; horizontal-alignment: center; vertical-alignment: center;
+                    // The words change colour as the highlight arrives under them.
+                    animate color { duration: Theme.motion && root.drawn && root.current == i ? 100ms : 0ms; easing: ease-in; }
+                }
+                touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(i); } }
+            }
+        }
+    }
+}
+
+// A group's name.
+export component Heading inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+// A bordered box of rows.
+export component Group inherits Rectangle {
+    border-width: 1px;
+    border-color: Theme.edge;
+    border-radius: 10px * Theme.round;
+    background: Theme.pane;
+    height: inner.preferred-height;
+    inner := VerticalLayout { @children }
+}
+
+export component Tick inherits Rectangle {
+    // 0 clear, 1 ticked, 2 some of them.
+    in property <int> state;
+    in property <bool> enabled: true;
+    width: Theme.terminal ? 24px : 15px;
+    height: 15px;
+    opacity: enabled ? 1 : 0.45;
+    if !Theme.terminal: Rectangle {
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: root.state > 0 ? Theme.accent : Theme.muted;
+        background: root.state > 0 ? Theme.accent : Theme.pane;
+        if root.state == 1: Icon { size: 13px; ink: Theme.ink; commands: "M 5 12 L 10 17 L 19 7"; }
+        if root.state == 2: Rectangle { width: 7px; height: 2px; background: Theme.ink; }
+    }
+    if Theme.terminal: Text {
+        text: root.state == 1 ? "[x]" : root.state == 2 ? "[-]" : "[ ]";
+        color: root.state > 0 ? Theme.accent : Theme.muted;
+        font-family: Theme.mono;
+    }
+}
+
+// An app's picture, or its letter.
+export component Tile inherits Rectangle {
+    in property <bool> has-picture;
+    in property <image> picture;
+    in property <string> letter;
+    in property <int> tint;
+    in property <length> size: 28px;
+    width: size;
+    height: size;
+    border-radius: 7px * Theme.round;
+    border-width: Theme.terminal && !has-picture ? 1px : 0px;
+    border-color: Theme.edge;
+    background: has-picture ? transparent : Theme.tiles[tint];
+    if has-picture: Image { width: parent.width - 4px; height: parent.height - 4px; source: root.picture; image-fit: contain; }
+    if !has-picture: Text { text: root.letter; color: Theme.on-tile; font-weight: 700; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+}
+
+// A version or a label in a small box.
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <string> tip;
+    if tip != "": TouchArea { Tooltip { Tip { text: root.tip; } } }
+    in property <color> ink: Theme.text;
+    height: 20px;
+    width: min(words.preferred-width + (Theme.terminal ? 8px : 14px), 180px);
+    border-radius: 6px * Theme.round;
+    border-width: Theme.terminal ? 0px : 1px;
+    border-color: Theme.edge;
+    background: Theme.terminal ? transparent : Theme.pane;
+    words := Text { x: (parent.width - self.width) / 2; width: parent.width - 6px; text: root.text; color: root.ink; font-size: 12.5px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+}
+
+// One line of typing, in the theme's colours.
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> label;
+    in property <string> placeholder;
+    height: 32px;
+    horizontal-stretch: 1;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    border-radius: 8px * Theme.round;
+    background: Theme.pane;
+    clip: true;
+    if input.text == "": Text { x: 10px; width: parent.width - 20px; height: parent.height; text: root.placeholder; color: Theme.muted; vertical-alignment: center; overflow: elide; }
+    input := TextInput {
+        x: 10px; width: parent.width - 20px; height: parent.height;
+        vertical-alignment: center;
+        single-line: true;
+        color: Theme.text;
+        accessible-label: root.label;
+        accessible-placeholder-text: root.placeholder;
+    }
+}
+
+// Several lines of typing; scrolls to keep the cursor in sight.
+export component Area inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> label;
+    in property <string> placeholder;
+    height: 150px;
+    horizontal-stretch: 1;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    border-radius: 8px * Theme.round;
+    background: Theme.pane;
+    clip: true;
+    if input.text == "": Text { x: 10px; y: 8px; width: parent.width - 20px; text: root.placeholder; color: Theme.muted; wrap: word-wrap; }
+    flick := Flickable {
+        x: 10px; y: 8px;
+        width: parent.width - 20px;
+        height: parent.height - 16px;
+        content-height: max(self.height, input.preferred-height);
+        input := TextInput {
+            x: 0; y: 0;
+            width: flick.width;
+            height: flick.content-height;
+            vertical-alignment: top;
+            single-line: false;
+            wrap: word-wrap;
+            color: Theme.text;
+            accessible-label: root.label;
+            accessible-placeholder-text: root.placeholder;
+            cursor-position-changed(at) => {
+                if (at.y + flick.content-y < 0px) { flick.content-y = -at.y; }
+                if (at.y + flick.content-y > flick.height - 20px) { flick.content-y = flick.height - 20px - at.y; }
+            }
+        }
+    }
+}

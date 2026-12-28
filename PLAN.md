@@ -3,9 +3,9 @@
 A small, fast Windows app that searches, installs, updates and removes packages from several sources in one place. The aim is to be lighter and quicker than UniGetUI.
 
 ## Stack
-- `core/`: Rust library with no Tauri or UI types, so `cargo test` runs headless.
-- `src-tauri/`: Tauri shell that runs the processes and owns file I/O.
-- `ui/`: plain HTML, CSS and JS with no framework, to keep startup fast.
+- `core/`: Rust library with no UI types, so `cargo test` runs headless.
+- `backend/`: runs the processes and owns file I/O.
+- `app/`: the window, drawn with Slint.
 - Toolchain already on disk: Rust in `D:\apps\rust`, Node in `D:\apps\node`, MSVC in `D:\apps\BuildTools`.
 
 ## Design

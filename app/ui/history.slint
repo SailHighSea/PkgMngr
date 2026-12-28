@@ -1,0 +1,95 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icons, Heading } from "parts.slint";
+import { Past } from "types.slint";
+import { CardRow } from "card.slint";
+
+export component HistoryPage inherits VerticalLayout {
+    in property <[Past]> entries;
+    in property <[string]> filters;
+    in property <int> filter;
+    in property <bool> can-clear;
+    in property <bool> clearing;
+    in property <bool> running;
+    in property <string> empty;
+    callback chose-filter(int);
+    callback clear();
+    callback retry(int);
+    callback open-folder();
+    callback scan(int);
+
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; padding-bottom: 6px;
+        spacing: 6px;
+        Flickable {
+            height: 28px;
+            horizontal-stretch: 1;
+            content-width: chips.preferred-width;
+            chips := HorizontalLayout {
+                x: 0; width: self.preferred-width;
+                alignment: start;
+                spacing: 6px;
+                for name[i] in root.filters: Button {
+                    chip: true;
+                    text: Theme.terminal ? name.to-lowercase() : name;
+                    on: root.filter == i;
+                    clicked => { root.chose-filter(i); }
+                }
+            }
+        }
+        if root.can-clear: Button {
+            chip: true;
+            least: 40px;
+            text: root.clearing ? "Confirm clear" : "";
+            icon: root.clearing ? "" : Icons.trash;
+            label: root.clearing ? "Confirm clear" : "Clear history";
+            enabled: !root.running;
+            clicked => { root.clear(); }
+        }
+    }
+    Rectangle {
+        vertical-stretch: 1;
+        HorizontalLayout {
+            padding-left: 20px; padding-right: 12px;
+            ListView {
+                for past in root.entries: VerticalLayout {
+                    padding-top: past.day != "" ? 6px : -1px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    if past.day != "": Heading { text: past.day.to-uppercase(); }
+                    CardRow {
+                        first: past.day != "";
+                        last: past.last;
+                        height: line.preferred-height;
+                        line := HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                            spacing: 8px;
+                            Text {
+                                width: 18px;
+                                text: past.ok ? "✓" : "!";
+                                color: past.ok ? Theme.new : Theme.fail;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                                accessible-label: past.ok ? "Succeeded" : "Failed";
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Text { text: past.name; color: Theme.text; font-weight: 700; overflow: elide; }
+                                Text { text: past.said; color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
+                            }
+                            if past.retry != "": VerticalLayout { alignment: center; Button { text: past.retry; enabled: past.can-retry; clicked => { root.retry(past.index); } } }
+                            if past.folder: VerticalLayout { alignment: center; Button { text: "Open folder"; clicked => { root.open-folder(); } } }
+                            if past.scan: VerticalLayout { alignment: center; Button { text: "Find leftovers"; enabled: !root.running; clicked => { root.scan(past.index); } } }
+                            Text { text: past.time; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+        if root.empty != "": Text {
+            x: 16px; width: parent.width - 32px; y: 24px;
+            text: root.empty; color: Theme.muted; wrap: word-wrap; horizontal-alignment: center;
+        }
+    }
+}

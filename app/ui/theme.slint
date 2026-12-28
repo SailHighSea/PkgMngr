@@ -1,0 +1,65 @@
+// The only place colours are defined.
+export global Theme {
+    in property <bool> dark: true;
+    // Off while Windows has its animations turned off.
+    in property <bool> motion;
+    // 0 Acrylic, 1 Mica, 2 Mica Alt, 3 Solid.
+    in property <int> material: 0;
+    // The Terminal look: SwiftDL's colours, a fixed-width font and square corners.
+    in property <bool> terminal: false;
+    out property <bool> mica: material == 1 || material == 2;
+    out property <float> round: terminal ? 0 : 1;
+    out property <string> mono: "Cascadia Mono";
+    out property <string> font: terminal ? "Cascadia Mono" : "Segoe UI Variable Text";
+
+    out property <color> window: terminal
+        ? (material == 3 ? (dark ? #101114 : #f4f1ea) : mica ? (dark ? #1011148c : #f4f1ea99) : (dark ? #101114d1 : #f4f1ead6))
+        : material == 3 ? (dark ? #111421 : #f9faff) : mica ? (dark ? #11142166 : #f9faff73) : (dark ? #111421c2 : #f9faffc2);
+    out property <color> pane: terminal ? (dark ? transparent : #ffffffa6) : (dark ? #ffffff0e : #ffffffa6);
+    out property <color> hover: terminal ? (dark ? #ffffff0a : #1f1d180d) : (dark ? #ffffff16 : #fffffff2);
+    out property <color> picked: terminal ? (dark ? #ff8a1f29 : #a84f001f) : (dark ? #80a0ff2b : #2d55dc1c);
+    out property <color> solid: terminal ? (dark ? #15171b : #fdfcf8) : (dark ? #171b2b : #edf0f8);
+    out property <color> edge: terminal ? (dark ? #2c3038 : #d9d3c5) : (dark ? #ffffff1c : #1923501f);
+    out property <color> text: terminal ? (dark ? #e8e9ed : #1f1d18) : (dark ? #eef1f8 : #151a2a);
+    out property <color> muted: terminal ? (dark ? #a6abb5 : #736e61) : (dark ? #9ea7bf : #7c849e);
+    out property <color> accent: terminal ? (dark ? #ff8a1f : #a84f00) : (dark ? #86a8ff : #2b55d4);
+    out property <color> accent2: terminal ? accent : (dark ? #b79cff : #7048c9);
+    out property <color> ink: terminal ? (dark ? #101114 : #ffffff) : (dark ? #0a1020 : #ffffff);
+    out property <color> new: terminal ? (dark ? #7fd88f : #1c6b33) : (dark ? #63d3bd : #0b6b5a);
+    out property <color> warn: terminal ? (dark ? #e6c14a : #7a6200) : (dark ? #ffc27a : #8a4b00);
+    out property <color> thumb: terminal ? (dark ? #3a3f47 : #c6bfae) : (dark ? #ffffff42 : #1923504d);
+    out property <color> close: #c42b1c;
+    out property <color> on-tile: terminal ? accent : #ffffff;
+    out property <[color]> tiles: terminal
+        ? (dark ? [#191b20, #191b20, #191b20, #191b20, #191b20, #191b20, #191b20, #191b20]
+            : [#f7f4ee, #f7f4ee, #f7f4ee, #f7f4ee, #f7f4ee, #f7f4ee, #f7f4ee, #f7f4ee])
+        : [#3f6fb5, #4b53bc, #8a4b9c, #2f7d5b, #b4442e, #96600f, #1f6f86, #5a6172];
+
+    // The dot and outline of each pill on About: winget, Scoop, Chocolatey, pip, npm, cargo, GitHub.
+    out property <[color]> sources: dark
+        ? [#86a8ff, #63d3bd, #d9a679, #e6c14a, #ff8a80, #ffa45c, #b79cff]
+        : [#2b55d4, #0b6b5a, #855228, #7a6200, #b3261e, #a84f00, #7048c9];
+    // And of the "Rust + Slint" one.
+    out property <color> built: dark ? #ffa45c : #a84f00;
+
+    // The terminal card.
+    out property <color> term: terminal
+        ? (material == 3 ? (dark ? #15171b : #fdfcf8) : (dark ? #15171b99 : #fdfcf8bf))
+        : material == 3 ? (dark ? #0c0f19 : #ffffff) : (dark ? #05070e66 : #ffffffc7);
+    out property <color> term-text: terminal ? (dark ? #e8e9ed : #1f1d18) : (dark ? #e4e8f2 : #1b2030);
+    out property <color> term-muted: terminal ? (dark ? #8b909b : #6b665a) : (dark ? #8a93aa : #545c72);
+    out property <color> term-pane: terminal ? (dark ? #ffffff12 : #1f1d180f) : (dark ? #ffffff14 : #1923500f);
+    out property <color> term-edge: terminal ? (dark ? #2c3038 : #d9d3c5) : (dark ? #ffffff29 : #19235024);
+    out property <color> term-accent: accent;
+    out property <color> flag: terminal ? (dark ? #c9ccd3 : #35322b) : (dark ? #c3a9ff : #6b3fc4);
+    out property <color> ok: new;
+    out property <color> fail: terminal ? (dark ? #ff6b63 : #b3261e) : warn;
+
+    // The pictures of the two themes on Settings, in the light or dark now shown.
+    out property <color> look-default: dark ? #171b2b : #edf0f8;
+    out property <color> look-default-ink: dark ? #86a8ff : #2b55d4;
+    out property <color> look-terminal: dark ? #101114 : #f4f1ea;
+    out property <color> look-terminal-ink: dark ? #ff8a1f : #a84f00;
+
+    out property <brush> accent-fill: @linear-gradient(135deg, accent 0%, accent2 100%);
+}

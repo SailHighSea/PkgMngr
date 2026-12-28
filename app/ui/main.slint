@@ -1,0 +1,676 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icon, Icons, Segments, Tip } from "parts.slint";
+import { Row, Tab, Chip, Category, Pref, SourceRow, Past, JobView, Left, Held, Fact, Gauge, Line, Act, Entry, Popup, Suggestion, Note, Bench } from "types.slint";
+import { PackageList } from "list.slint";
+import { SettingsPage } from "settings.slint";
+import { HistoryPage } from "history.slint";
+import { AboutPage } from "about.slint";
+import { TerminalPane } from "terminal.slint";
+import { SheetPage } from "sheet.slint";
+import { Menu } from "menu.slint";
+import { Dialog } from "popup.slint";
+import { WhatsNew } from "news.slint";
+
+export { Theme, Icons }
+
+export { Row, Tab, Chip, Category, Pref, SourceRow, Past, JobView, Left, Held, Fact, Gauge, Line, Act, Entry, Popup, Suggestion, Note, Bench }
+
+// One part of the status bar.
+component Segment inherits Rectangle {
+    in property <string> name;
+    in property <string> text;
+    in property <color> ink: Theme.muted;
+    in property <color> fill: transparent;
+    in property <int> weight: 400;
+    width: self.text == "" && self.name == "" ? 0px : row.preferred-width;
+    visible: self.text != "" || self.name != "";
+    background: fill;
+    clip: true;
+    row := HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 6px;
+        if root.name != "": Text { text: root.name; color: Theme.accent; font-family: Theme.mono; font-size: 11.5px; vertical-alignment: center; }
+        Text { text: root.text; color: root.ink; font-family: Theme.mono; font-size: 11.5px; font-weight: root.weight; vertical-alignment: center; }
+    }
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.edge; }
+}
+
+export component App inherits Window {
+    in property <[Tab]> tabs;
+    in property <int> tab;
+    in property <[Row]> rows;
+    in property <string> heading;
+    in property <string> status;
+    in property <bool> failed;
+    in property <string> empty;
+    in property <bool> has-list;
+    in property <bool> busy;
+    in-out property <string> filter;
+    in property <[Chip]> chips;
+    // Select all and Unselect all beside the chips.
+    in property <bool> can-select;
+    in property <[Category]> categories;
+    in property <styled-text> terminal;
+    in property <string> run-label;
+    in property <bool> can-run;
+    in property <bool> can-clear;
+    in property <bool> running;
+    in property <bool> picking;
+    in property <string> command;
+    in property <string> ticked;
+    // Names of open apps to be updated; asked about before anything runs.
+    in property <string> open-apps;
+    in property <string> installed-total;
+    in property <string> updates-total;
+    in property <[Fact]> found-versions;
+    in property <bool> admin;
+    in property <string> version;
+    // Row height: 0 compact, 1 normal, 2 comfortable.
+    in property <int> row-size: 1;
+    // The idle screen.
+    in property <[string]> logo;
+    in property <[string]> parcel;
+    in property <string> user;
+    in property <string> host;
+    in property <[Fact]> facts;
+    in property <[Gauge]> gauges;
+    // Settings
+    in property <[Pref]> prefs;
+    in property <[SourceRow]> source-rows;
+    // History
+    in property <[Past]> past;
+    in property <[string]> past-filters;
+    in property <int> past-filter;
+    in property <bool> can-clear-past;
+    in property <bool> clearing-past;
+    in property <string> past-empty;
+    // About
+    in property <string> data-folder;
+    in property <[Held]> held;
+    in property <string> update-note;
+    in property <string> update-detail;
+    in property <string> update-button;
+    in property <bool> update-enabled;
+    in property <bool> update-new;
+    in property <string> idle-update;
+    callback own-press();
+    in property <string> exe;
+    // Cleanup and Collections
+    in property <bool> can-rescan;
+    in property <[string]> sheet-views;
+    in property <int> sheet-view;
+    in property <string> sheet-message;
+    in property <bool> sheet-failed;
+    in property <[Chip]> sheet-chips;
+    in property <bool> sheet-choosers;
+    in property <bool> pasting;
+    in-out property <string> collection-name;
+    in-out property <string> paste;
+    in property <[Line]> sheet-lines;
+    in property <length> sheet-height;
+    in property <string> sheet-hint;
+    in property <[Act]> sheet-acts;
+    // Terminal
+    in property <[JobView]> jobs;
+    in property <int> job-style;
+    in property <string> total;
+    in property <[Left]> leftovers;
+    in property <string> remove-label;
+    in property <bool> can-remove;
+    in property <bool> leftovers-waiting;
+    in property <bool> leftovers-busy;
+    // The question asked on the first close.
+    in property <bool> ask-tray;
+    // A short answer to a click, in the status bar.
+    in property <string> notice;
+    // Search: -1 while no repository is named, else 0 stable, 1 pre-release.
+    in property <int> channel: -1;
+    in property <string> suggest-title;
+    in property <[Suggestion]> suggestions;
+    // The repository a web link searched for.
+    in property <string> linked;
+    // Under a category: winget's own results.
+    in property <string> more-label;
+    in property <bool> menu-open;
+    in property <[Entry]> menu-entries;
+    in property <length> menu-x;
+    in property <length> menu-y;
+    in property <bool> menu-naming;
+    in property <Popup> popup;
+    in-out property <string> form-dir;
+    in-out property <string> form-name;
+    in-out property <string> form-exe;
+    in-out property <bool> form-start;
+    in-out property <bool> form-desktop;
+
+    callback chose-tab(int);
+    callback tick(string);
+    callback download(string);
+    callback chose-chip(int);
+    callback select-all(bool);
+    callback browse(string);
+    callback typed(string);
+    callback search(string);
+    callback refresh();
+    callback run();
+    callback close-and-update();
+    callback update-anyway();
+    callback cancel-run();
+    callback clear();
+    callback chose(string, int);
+    callback source(string, bool);
+    callback setup(string);
+    callback chose-filter(int);
+    callback clear-past();
+    callback retry-past(int);
+    callback open-installers();
+    callback scan-past(int);
+    callback open-data();
+    callback copied(string);
+    callback toggle-job(int);
+    callback retry-job(int);
+    callback tick-left(int);
+    callback open-left(int);
+    callback remove-left();
+    callback keep-left();
+    callback restart-admin();
+    callback rescan();
+    callback sheet-chose-view(int);
+    callback sheet-chose-chip(int);
+    callback sheet-all(bool);
+    callback sheet-tick(int);
+    callback sheet-press(int, string);
+    callback sheet-act(string);
+    // 0 leave the window open, 1 close, 2 keep in the tray.
+    callback tray-answer(int);
+    callback row-press(string, string, length, length);
+    // What was right-clicked: a row's key, "" for the page, "terminal".
+    callback menu(string, length, length);
+    callback menu-chose(string);
+    callback menu-named(string);
+    // Empty while "What's new" is not shown.
+    in property <[Note]> news;
+    in property <[Bench]> news-measures;
+    in property <string> news-version;
+    callback news-close();
+    callback news-all();
+    callback menu-close();
+    callback popup-answer(int);
+    callback popup-press(string);
+    callback chose-channel(int);
+    callback use-repo(string);
+    callback copy-address();
+    callback more();
+    // Slint copies text only out of a text box.
+    public function copy-text(text: string) {
+        clip.text = text;
+        clip.select-all();
+        clip.copy();
+    }
+    clip := TextInput { x: 0; y: 0; width: 0px; height: 0px; visible: false; }
+    callback minimize();
+    callback maximize();
+    callback quit();
+
+    out property <bool> wide: self.width >= 860px;
+    property <float> share: 0.42;
+
+    title: "PkgMngr";
+    no-frame: true;
+    resize-border-width: 6px;
+    preferred-width: 1280px;
+    preferred-height: 780px;
+    min-width: 560px;
+    min-height: 520px;
+    default-font-family: Theme.font;
+    default-font-size: Theme.terminal ? 13px : 14px;
+    background: Theme.window;
+
+    // The standard scroll bars follow the theme chosen here.
+    changed applied-dark => { Palette.color-scheme = self.applied-dark ? ColorScheme.dark : ColorScheme.light; }
+    property <bool> applied-dark: Theme.dark;
+
+    keys := FocusScope {
+        x: 0; y: 0; width: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.F5 || (event.modifiers.control && event.text == "r")) { root.refresh(); return accept; }
+            if (event.modifiers.control && event.text == "f") { box.focus(); return accept; }
+            if (event.modifiers.control && event.text == Key.Return && !root.running) { root.run(); return accept; }
+            reject
+        }
+    }
+    forward-focus: keys;
+
+    VerticalLayout {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.height;
+
+        // Title bar
+        HorizontalLayout {
+            height: 42px;
+            WindowMoveArea {
+                horizontal-stretch: 1;
+                // The parcel: its lid in one colour of the accent, its body in the other.
+                Path { x: 14px; y: 8px; width: 26px; height: 26px; viewbox-x: -2; viewbox-y: -4; viewbox-width: 64; viewbox-height: 64; fill: Theme.accent;
+                    commands: "M 0 0 H 56 V 4 H 60 V 24 H 40 V 4 H 32 V 24 H 0 Z"; }
+                Path { x: 14px; y: 8px; width: 26px; height: 26px; viewbox-x: -2; viewbox-y: -4; viewbox-width: 64; viewbox-height: 64; fill: Theme.accent2;
+                    commands: "M 0 28 H 6 V 52 H 54 V 28 H 60 V 56 H 0 Z M 20 28 H 36 V 32 H 20 Z"; }
+                Text { x: 50px; height: parent.height; text: Theme.terminal ? "PkgMngr_" : "PkgMngr"; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                if root.admin: Icon { x: 128px; y: 13px; commands: Icons.shield; ink: Theme.new; }
+            }
+            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.minimize; label: "Minimise"; clicked => { root.minimize(); } } }
+            VerticalLayout { alignment: start; Button { width: 44px; height: 34px; plain: true; icon: Icons.maximize; label: "Maximise or restore"; clicked => { root.maximize(); } } }
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 44px; height: 34px;
+                    background: shut.has-hover ? Theme.close : transparent;
+                    accessible-role: button;
+                    accessible-label: "Close";
+                    accessible-action-default => { root.quit(); }
+                    Icon { x: 14px; y: 9px; commands: Icons.closewin; ink: shut.has-hover ? #ffffff : Theme.text; }
+                    shut := TouchArea { clicked => { root.quit(); } Tooltip { Tip { text: "Close"; } } }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            // Rail
+            Rectangle {
+                width: 52px;
+                Rectangle { x: parent.width - 1px; width: 1px; background: Theme.edge; }
+                VerticalLayout {
+                    padding: 8px; padding-left: 7px; padding-right: 7px;
+                    spacing: 4px;
+                    for item[i] in root.tabs: Rectangle {
+                        height: 36px;
+                        width: 38px;
+                        Rectangle {
+                            border-radius: 8px * Theme.round;
+                            background: root.tab == i ? (Theme.terminal ? Theme.accent : Theme.picked) : over.has-hover ? Theme.hover : transparent;
+                            accessible-role: AccessibleRole.tab;
+                            accessible-label: item.title;
+                            accessible-item-selected: root.tab == i;
+                            accessible-action-default => { root.chose-tab(i); }
+                            if !Theme.terminal: Icon { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; commands: item.icon; ink: root.tab == i ? Theme.text : Theme.muted; }
+                            if Theme.terminal: Text { text: item.glyph; font-family: Theme.mono; font-weight: 700; color: root.tab == i ? Theme.ink : Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+                            over := TouchArea { mouse-cursor: pointer; clicked => { root.chose-tab(i); } Tooltip { Tip { text: item.title; } } }
+                        }
+                        if item.badge != "": Rectangle {
+                            x: parent.width - self.width + 5px; y: -4px;
+                            height: 16px; width: max(18px, count.preferred-width + 8px);
+                            border-radius: 8px * Theme.round;
+                            background: Theme.accent;
+                            count := Text { text: item.badge; color: Theme.ink; font-size: 10.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    if !root.admin: Button {
+                        height: 36px; least: 38px;
+                        icon: Icons.shield;
+                        label: "Restart as admin";
+                        enabled: !root.running;
+                        clicked => { root.restart-admin(); }
+                    }
+                }
+            }
+
+            // The page and the terminal: side by side when wide, stacked when narrow.
+            body := Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                property <bool> folded: !root.wide && !root.picking && !root.running && root.open-apps == "" && root.leftovers.length == 0;
+                property <length> card-width: max(320px, min(self.width - 372px, self.width * root.share));
+                property <length> card-height: folded ? 48px : max(170px, self.height * 0.4);
+                property <length> page-width: root.wide ? self.width - card-width - 24px : self.width;
+                property <length> page-height: root.wide ? self.height : self.height - card-height - 12px;
+
+                // A tab just opened, or results just arrived, rise into place.
+                property <bool> settled: true;
+                property <bool> listed: root.rows.length > 0;
+                property <int> shown-tab: root.tab;
+                changed shown-tab => { self.settled = false; }
+                changed listed => { if (self.listed && root.heading == "Search") { self.settled = false; } }
+                Timer { interval: 16ms; running: !body.settled; triggered => { body.settled = true; } }
+
+                page := VerticalLayout {
+                    x: 0;
+                    y: body.settled || !Theme.motion ? 0px : 8px;
+                    opacity: body.settled || !Theme.motion ? 1 : 0;
+                    animate y, opacity { duration: body.settled ? 180ms : 0ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+                    width: body.page-width;
+                    height: body.page-height;
+
+                    // The header every page shares.
+                    HorizontalLayout {
+                        padding-left: 14px; padding-right: 14px; padding-top: 8px; padding-bottom: 8px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Text { text: Theme.terminal ? "~/" + root.heading.to-lowercase() : root.heading; font-size: 17px; font-weight: 700; color: Theme.text; }
+                            Text { text: root.status; font-size: 12px; color: root.failed ? Theme.fail : Theme.muted; overflow: elide; }
+                        }
+                        if root.has-list: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                least: 40px;
+                                icon: root.heading == "Search" ? Icons.search : Icons.updates;
+                                label: root.heading == "Search" ? "Search (Enter)" : "Refresh (F5)";
+                                enabled: !root.busy;
+                                clicked => { if (root.heading == "Search") { root.search(root.filter); } else { root.refresh(); } }
+                            }
+                        }
+                        // The first scan is offered in the page; later ones sit here.
+                        if root.heading == "Cleanup" && root.can-rescan: VerticalLayout {
+                            alignment: center;
+                            Button { least: 40px; icon: Icons.updates; label: "Scan again"; clicked => { root.rescan(); } }
+                        }
+                    }
+                    HorizontalLayout {
+                        visible: root.has-list;
+                        height: root.has-list ? 40px : 0px;
+                        padding-left: 14px; padding-right: 14px; padding-bottom: 8px;
+                        Rectangle {
+                            height: 32px;
+                            border-radius: 8px * Theme.round;
+                            border-width: box.has-focus ? 2px : 1px;
+                            border-color: box.has-focus ? Theme.accent : Theme.edge;
+                            background: Theme.pane;
+                            if !Theme.terminal: Icon { x: 12px; y: (parent.height - self.height) / 2; ink: Theme.muted; commands: Icons.search; }
+                            if Theme.terminal: Text { x: 14px; text: "/"; color: Theme.accent; font-weight: 700; vertical-alignment: center; height: parent.height; }
+                            if root.filter == "": Text {
+                                x: 40px; height: parent.height; vertical-alignment: center; color: Theme.muted;
+                                text: root.heading == "Search" ? "Package name or GitHub owner/repo, then Enter" : "Filter packages";
+                                width: parent.width - 52px; overflow: elide;
+                            }
+                            box := TextInput {
+                                x: 40px; width: parent.width - 52px;
+                                height: parent.height;
+                                vertical-alignment: center;
+                                single-line: true;
+                                color: Theme.text;
+                                text <=> root.filter;
+                                accessible-label: "Search packages";
+                                edited => { root.typed(self.text); }
+                                accepted => { root.search(self.text); }
+                            }
+                        }
+                    }
+                    // Source chips; they wrap onto a second line when there is no room.
+                    if root.chips.length > 0: HorizontalLayout {
+                        padding-left: 14px; padding-right: 14px; padding-bottom: 6px;
+                        spacing: 6px;
+                        Flickable {
+                            height: root.channel >= 0 ? 32px : 28px;
+                            horizontal-stretch: 1;
+                            content-width: strip.preferred-width;
+                            strip := HorizontalLayout {
+                                x: 0; width: self.preferred-width;
+                                alignment: start;
+                                spacing: 6px;
+                                for chip[i] in root.chips: Button {
+                                    chip: true;
+                                    text: chip.text;
+                                    on: chip.on;
+                                    hint: chip.id == "find" ? "Searches GitHub for the program's name" : "";
+                                    enabled: !root.running || (chip.id != "find" && chip.id != "get");
+                                    clicked => { root.chose-chip(i); }
+                                }
+                                if root.channel >= 0: Segments {
+                                    names: ["Stable", "Pre-release"];
+                                    current: root.channel;
+                                    chosen(i) => { root.chose-channel(i); }
+                                }
+                            }
+                        }
+                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-all; label: "Select all"; enabled: !root.running; clicked => { root.select-all(true); } }
+                        if root.can-select: Button { chip: true; least: 40px; icon: Icons.select-none; label: "Unselect all"; enabled: !root.running; clicked => { root.select-all(false); } }
+                    }
+
+                    if root.linked != "": HorizontalLayout {
+                        padding-left: 14px; padding-right: 14px; padding-bottom: 8px;
+                        Rectangle {
+                            height: linked.preferred-height;
+                            border-width: 1px;
+                            border-color: Theme.fail;
+                            border-radius: 8px * Theme.round;
+                            linked := HorizontalLayout {
+                                padding: 8px; padding-left: 12px; spacing: 10px;
+                                VerticalLayout { alignment: center; Icon { commands: Icons.shield; ink: Theme.fail; } }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    Text { text: "A web link opened " + root.linked; color: Theme.text; font-weight: 700; wrap: word-wrap; }
+                                    Text { text: "Anyone can publish an app. Check the owner before you install."; color: Theme.muted; font-size: 12.5px; wrap: word-wrap; }
+                                }
+                                VerticalLayout { alignment: center; Button { text: "Copy GitHub address"; hint: ""; clicked => { root.copy-address(); } } }
+                            }
+                        }
+                    }
+                    if root.suggest-title != "": VerticalLayout {
+                        padding-left: 14px; padding-right: 14px; padding-bottom: 8px;
+                        spacing: 4px;
+                        Text { text: root.suggest-title; color: Theme.muted; font-weight: 700; font-size: 12px; wrap: word-wrap; }
+                        for repo in root.suggestions: Rectangle {
+                            height: 44px;
+                            border-width: 1px;
+                            border-color: Theme.edge;
+                            border-radius: 8px * Theme.round;
+                            background: Theme.pane;
+                            HorizontalLayout {
+                                padding: 6px; padding-left: 12px; spacing: 8px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text { text: repo.id; color: Theme.text; font-weight: 600; overflow: elide; }
+                                    Text { text: repo.note; color: Theme.muted; font-size: 12px; overflow: elide; }
+                                }
+                                VerticalLayout { alignment: center; Button { text: "Use this"; hint: ""; enabled: !root.running; clicked => { root.use-repo(repo.id); } } }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        if root.has-list: PackageList {
+                            press(key, what, x, y) => { root.row-press(key, what, x, y); }
+                            menu(key, x, y) => { root.menu(key, x, y); }
+                            rows: root.rows;
+                            size: root.row-size;
+                            removes: root.heading == "Installed";
+                            running: root.running;
+                            empty: root.empty;
+                            categories: root.categories;
+                            tick(key) => { root.tick(key); }
+                            download(key) => { root.download(key); }
+                            browse(id) => { root.browse(id); }
+                        }
+                        if root.heading == "Cleanup" || root.heading == "Collections": SheetPage {
+                            views: root.sheet-views;
+                            view: root.sheet-view;
+                            message: root.sheet-message;
+                            failed: root.sheet-failed;
+                            chips: root.sheet-chips;
+                            choosers: root.sheet-choosers;
+                            pasting: root.pasting;
+                            name <=> root.collection-name;
+                            paste <=> root.paste;
+                            lines: root.sheet-lines;
+                            tall: root.sheet-height;
+                            hint: root.sheet-hint;
+                            acts: root.sheet-acts;
+                            chose-view(i) => { root.sheet-chose-view(i); }
+                            chose-chip(i) => { root.sheet-chose-chip(i); }
+                            select-all(on) => { root.sheet-all(on); }
+                            tick(i) => { root.sheet-tick(i); }
+                            press(i, what) => { root.sheet-press(i, what); }
+                            act(id) => { root.sheet-act(id); }
+                            menu(i, x, y) => { root.menu("found:" + i, x, y); }
+                        }
+                        if root.heading == "Settings": SettingsPage {
+                            prefs: root.prefs;
+                            sources: root.source-rows;
+                            chose(key, i) => { root.chose(key, i); }
+                            source(name, on) => { root.source(name, on); }
+                            setup(name) => { root.setup(name); }
+                        }
+                        if root.heading == "History": HistoryPage {
+                            entries: root.past;
+                            filters: root.past-filters;
+                            filter: root.past-filter;
+                            can-clear: root.can-clear-past;
+                            clearing: root.clearing-past;
+                            running: root.running;
+                            empty: root.past-empty;
+                            chose-filter(i) => { root.chose-filter(i); }
+                            clear() => { root.clear-past(); }
+                            retry(i) => { root.retry-past(i); }
+                            open-folder() => { root.open-installers(); }
+                            scan(i) => { root.scan-past(i); }
+                        }
+                        if root.heading == "About": AboutPage {
+                            version: root.version;
+                            folder: root.data-folder;
+                            held: root.held;
+                            update: root.update-note;
+                            update-detail: root.update-detail;
+                            update-button: root.update-button;
+                            update-enabled: root.update-enabled;
+                            update-new: root.update-new;
+                            update-press => { root.own-press(); }
+                            exe: root.exe;
+                            open-folder() => { root.open-data(); }
+                            copied(text) => { root.copied(text); }
+                        }
+                    }
+                }
+
+                if root.more-label != "" && root.has-list: Button {
+                    x: (body.page-width - self.width) / 2;
+                    y: body.page-height - self.height - 8px;
+                    width: self.min-width;
+                    height: 32px;
+                    text: root.more-label;
+                    paint: Theme.solid;
+                    clicked => { root.more(); }
+                }
+
+                card := TerminalPane {
+                    menu(x, y) => { root.menu("terminal", x, y); }
+                    left-menu(i, x, y) => { root.menu("left:" + i, x, y); }
+                    x: root.wide ? body.page-width + 12px : 12px;
+                    y: root.wide ? 12px : body.page-height;
+                    width: root.wide ? body.card-width : body.width - 24px;
+                    height: root.wide ? body.height - 24px : body.card-height;
+                    terminal: root.terminal; ticked: root.ticked; run-label: root.run-label;
+                    can-run: root.can-run; can-clear: root.can-clear; running: root.running;
+                    command: root.command; open-apps: root.open-apps;
+                    jobs: root.jobs; job-style: root.job-style; total: root.total;
+                    leftovers: root.leftovers; remove-label: root.remove-label; can-remove: root.can-remove;
+                    leftovers-waiting: root.leftovers-waiting; leftovers-busy: root.leftovers-busy;
+                    logo: root.logo; parcel: root.parcel; user: root.user; host: root.host;
+                    own-button: root.idle-update; own-enabled: root.update-enabled; own-press => { root.own-press(); }
+                    facts: root.facts; gauges: root.gauges; picking: root.picking; folded: body.folded;
+                    run => { root.run(); }
+                    clear => { root.clear(); }
+                    copied => { root.copied("Commands copied"); }
+                    close-and-update => { root.close-and-update(); }
+                    update-anyway => { root.update-anyway(); }
+                    cancel-run => { root.cancel-run(); }
+                    toggle-job(i) => { root.toggle-job(i); }
+                    retry-job(i) => { root.retry-job(i); }
+                    tick-left(i) => { root.tick-left(i); }
+                    open-left(i) => { root.open-left(i); }
+                    remove-left => { root.remove-left(); }
+                    keep-left => { root.keep-left(); }
+                }
+
+                // The handle between them, dragged to give either side more room.
+                if root.wide: Rectangle {
+                    x: body.page-width; width: 12px;
+                    if grip.has-hover || grip.pressed: Rectangle { x: 4px; y: (parent.height - self.height) / 2; width: 4px; height: 44px; border-radius: 2px * Theme.round; background: Theme.thumb; }
+                    grip := TouchArea {
+                        mouse-cursor: col-resize;
+                        moved => { root.share = max(0.3, min(0.68, root.share - (self.mouse-x - self.pressed-x) / body.width)); }
+                    }
+                }
+            }
+        }
+
+        // Status bar
+        Rectangle {
+            height: 30px;
+            clip: true;
+            Rectangle { y: 0; height: 1px; background: Theme.edge; }
+            HorizontalLayout {
+                padding-top: 1px;
+                Segment { text: root.notice != "" ? root.notice : (root.running ? "Running" : root.busy ? "Checking" : "Ready").to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
+                Segment { text: root.installed-total; }
+                Segment { text: root.updates-total; ink: Theme.fail; }
+                Rectangle { horizontal-stretch: 1; Rectangle { x: parent.width - 1px; width: 1px; background: Theme.edge; } }
+                for version in (root.width >= 1100px ? root.found-versions : []): Segment { name: version.name; text: version.value; }
+                Segment { text: root.admin ? "Administrator" : "Standard user"; ink: root.admin ? Theme.new : Theme.muted; }
+                Segment { text: root.wide ? root.version : ""; fill: Theme.accent; ink: Theme.ink; weight: 700; }
+            }
+        }
+    }
+
+    if root.popup.kind != "": Dialog {
+        popup: root.popup;
+        dir <=> root.form-dir;
+        name <=> root.form-name;
+        exe <=> root.form-exe;
+        start-menu <=> root.form-start;
+        desktop <=> root.form-desktop;
+        answer(i) => { root.popup-answer(i); }
+        press(id) => { root.popup-press(id); }
+    }
+
+    if root.news.length > 0: WhatsNew {
+        notes: root.news;
+        measures: root.news-measures;
+        version: root.news-version;
+        close => { root.news-close(); keys.focus(); }
+        all => { root.news-all(); }
+    }
+
+    if root.menu-open: Menu {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.height;
+        entries: root.menu-entries;
+        at-x: root.menu-x;
+        at-y: root.menu-y;
+        naming: root.menu-naming;
+        chose(id) => { root.menu-chose(id); }
+        named(name) => { root.menu-named(name); }
+        close => { root.menu-close(); keys.focus(); }
+    }
+
+    if root.ask-tray: Rectangle {
+        background: Theme.term;
+        TouchArea { }
+        Rectangle {
+            width: min(420px, parent.width - 32px);
+            height: question.preferred-height;
+            background: Theme.solid;
+            border-width: 1px; border-color: Theme.edge;
+            border-radius: 12px * Theme.round;
+            question := VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: "Keep PkgMngr in the tray?"; color: Theme.text; font-size: 16px; font-weight: 700; wrap: word-wrap; }
+                Text { text: "In the tray it goes on checking for updates. You can change this in Settings."; color: Theme.muted; wrap: word-wrap; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 6px;
+                    Button { text: "Cancel"; clicked => { root.tray-answer(0); } }
+                    Button { text: "Close"; clicked => { root.tray-answer(1); } }
+                    Button { primary: true; text: "Keep in tray"; clicked => { root.tray-answer(2); } }
+                }
+            }
+        }
+    }
+}

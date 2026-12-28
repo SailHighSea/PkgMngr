@@ -1,0 +1,153 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Icon, Icons, Tick, Tile, Pill, Tip } from "parts.slint";
+import { Row, Category } from "types.slint";
+
+component Sub inherits Text {
+    color: Theme.muted;
+    font-size: 12.5px;
+    overflow: elide;
+}
+
+component PackageRow inherits Rectangle {
+    in property <Row> item;
+    // 0 compact, 1 normal, 2 comfortable.
+    in property <int> size;
+    // Installed: the bin button ticks, not the row.
+    in property <bool> removes;
+    in property <bool> running;
+    callback tick;
+    callback download;
+    // Get, More, Retry, Stop ignoring; with where the press was, for a menu.
+    callback press(string, length, length);
+    // A right-click, at this place in the window.
+    callback menu(length, length);
+    // Only Get, not the row, ticks a new GitHub app.
+    property <bool> boxless: removes || item.get != "" || item.ignored != "";
+    property <int> lines: 2 + (item.about == "" ? 0 : 1) + (item.where == "" ? 0 : 1);
+    height: max(size == 0 ? 36px : size == 2 ? 54px : 44px, lines * 17px + (size == 0 ? 2px : size == 2 ? 14px : 8px));
+
+    Rectangle {
+        height: parent.height;
+        border-radius: 8px * Theme.round;
+        background: root.item.ticked ? Theme.picked : hit.has-hover ? Theme.hover : transparent;
+    }
+    if Theme.terminal: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.edge; }
+    hit := TouchArea {
+        clicked => { if (!root.boxless) { root.tick(); } }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+        if root.item.tip != "": Tooltip { Tip { text: root.item.tip; } }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; spacing: 10px;
+        accessible-role: checkbox;
+        accessible-label: root.item.name;
+        accessible-checked: root.item.ticked;
+        accessible-action-default => { root.tick(); }
+        if !root.boxless: VerticalLayout { alignment: center; Tick { state: root.item.ticked ? 1 : 0; enabled: !root.running; } }
+        VerticalLayout {
+            alignment: center;
+            Tile { has-picture: root.item.has-picture; picture: root.item.picture; letter: root.item.letter; tint: root.item.tile; size: root.size == 0 ? 24px : 28px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 5px;
+                Text { text: root.item.name; color: Theme.text; font-weight: 600; overflow: elide; horizontal-stretch: 0; }
+                if root.item.admin: VerticalLayout { alignment: center; Icon { commands: Icons.shield; size: 13px; ink: Theme.fail; } }
+            }
+            if root.item.about != "": Sub { text: root.item.about; color: Theme.text; }
+            Sub { text: root.item.detail; }
+            if root.item.where != "": Sub { text: root.item.where; color: root.item.where-failed ? Theme.fail : Theme.muted; }
+        }
+        if root.item.ignored != "": VerticalLayout { alignment: center; Sub { text: root.item.ignored; } }
+        if root.item.ignored != "": VerticalLayout { alignment: center; Button { text: "Stop ignoring"; label: "Stop ignoring updates of " + root.item.name; hint: ""; clicked => { root.press("unignore", 0px, 0px); } } }
+        if root.item.channel != "": VerticalLayout { alignment: center; Pill { text: root.item.channel; tip: root.item.channel-tip; ink: Theme.muted; } }
+        if root.item.version != "": VerticalLayout { alignment: center; Pill { text: root.item.version; } }
+        if root.item.available != "": VerticalLayout { alignment: center; Icon { commands: Icons.arrow; size: 14px; ink: Theme.muted; } }
+        if root.item.available != "": VerticalLayout { alignment: center; Pill { text: root.item.available; ink: Theme.new; } }
+        if root.item.retry: VerticalLayout { alignment: center; Button { text: "Retry"; enabled: !root.running; clicked => { root.press("retry", 0px, 0px); } } }
+        if root.item.get != "": VerticalLayout { alignment: center; Button { text: root.item.get; enabled: !root.running; clicked => { root.press("get", 0px, 0px); } } }
+        if root.item.download: VerticalLayout {
+            alignment: center;
+            Button { plain: true; icon: Icons.download; icon-size: 15px; label: "Download the installer of " + root.item.name; on: root.item.downloading; enabled: !root.running; clicked => { root.download(); } }
+        }
+        if root.item.more: VerticalLayout {
+            alignment: center;
+            more := Button { plain: true; icon: Icons.more; label: "Folder of " + root.item.name; hint: "Folder"; clicked => { root.press("more", more.absolute-position.x, more.absolute-position.y + more.height + 4px); } }
+        }
+        if root.removes: VerticalLayout {
+            alignment: center;
+            Button { plain: true; icon: Icons.trash; icon-size: 15px; label: "Uninstall " + root.item.name; on: root.item.ticked; ink: root.item.ticked ? Theme.fail : Theme.muted; enabled: !root.running; clicked => { root.tick(); } }
+        }
+    }
+}
+
+export component PackageList inherits Rectangle {
+    in property <[Row]> rows;
+    in property <int> size;
+    in property <bool> removes;
+    in property <bool> running;
+    in property <string> empty;
+    // Shown on Search before anything is typed.
+    in property <[Category]> categories;
+    callback tick(string);
+    callback download(string);
+    callback browse(string);
+    callback press(string, string, length, length);
+    // A right-click on a row, or on the page under them (an empty key).
+    callback menu(string, length, length);
+
+    under := TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.menu("", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; padding-bottom: 8px;
+        ListView {
+            for row in root.rows: PackageRow {
+                item: row;
+                size: root.size;
+                removes: root.removes;
+                running: root.running;
+                tick => { root.tick(row.key); }
+                download => { root.download(row.key); }
+                press(what, x, y) => { root.press(row.key, what, x, y); }
+                menu(x, y) => { root.menu(row.key, x, y); }
+            }
+        }
+    }
+    // Two to a line when narrow, four when wide.
+    for category[i] in root.categories: Rectangle {
+        property <int> per: root.width >= 600px ? 4 : 2;
+        x: 14px + mod(i, per) * (self.width + 8px);
+        y: 2px + floor(i / per) * 60px;
+        width: (root.width - 28px - (per - 1) * 8px) / per;
+        height: 52px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        border-radius: 10px * Theme.round;
+        background: touch.has-hover ? Theme.hover : Theme.pane;
+        accessible-role: button;
+        accessible-label: category.title;
+        accessible-action-default => { root.browse(category.id); }
+        clip: true;
+        Icon { x: 14px; y: (parent.height - self.height) / 2; commands: category.icon; ink: Theme.muted; }
+        Text { x: 40px; width: parent.width - 46px; y: (parent.height - self.height) / 2; text: category.title; color: Theme.text; overflow: elide; }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { root.browse(category.id); } }
+    }
+    if root.empty != "": Text {
+        x: 16px; width: parent.width - 32px; y: 24px;
+        text: root.empty; color: Theme.muted; wrap: word-wrap; horizontal-alignment: center;
+    }
+}

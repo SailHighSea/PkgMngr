@@ -130,6 +130,6 @@ jobs:
               about="**Stable release.**"
               channel=() ;;
           esac
-          printf '%s\n\nDownload `PkgMngr_%s.zip`, unzip it and run `PkgMngr\\PkgMngr.exe`: portable, nothing to install. Needs Windows with WebView2 and winget.\n\n%s\n' "$about" "$TAG" "$MESSAGE" > notes.md
+          printf '%s\n\nDownload `PkgMngr_%s.zip`, unzip it and run `PkgMngr\\PkgMngr.exe`: portable, nothing to install. Needs Windows with winget.\n\n%s\n' "$about" "$TAG" "$MESSAGE" > notes.md
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "PkgMngr $TAG ($kind)" --notes-file notes.md --generate-notes "${channel[@]}"
