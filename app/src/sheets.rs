@@ -10,6 +10,7 @@ use pkgmngr_backend::api::{self, Item};
 use pkgmngr_core::{backup::App as SavedApp, Action, Package};
 use slint::{ComponentHandle, SharedString};
 
+use crate::progress;
 use crate::{
     cleanup::Busy,
     letter_tile,
@@ -58,6 +59,38 @@ impl Ui {
             saves.anyway = false;
             if !error.is_empty() {
                 saves.error = error;
+            }
+        }
+        if saves.view == 1 && saves.drivers.is_none() && !saves.reading {
+            saves.reading = true;
+            std::thread::spawn(|| {
+                let list = api::list_drivers();
+                on_ui(move |ui| {
+                    let mut saves = ui.saves.borrow_mut();
+                    saves.reading = false;
+                    saves.listed(list);
+                    drop(saves);
+                    ui.redraw();
+                });
+            });
+        }
+        if let (2, false, None, Some((file, backup))) = (saves.view, saves.reading, &saves.found, &saves.opened) {
+            if !backup.drivers.is_empty() {
+                let (file, folder, list) = (file.clone(), backup.drivers_folder.clone(), backup.drivers.clone());
+                saves.reading = true;
+                std::thread::spawn(move || {
+                    let found = api::check_drivers(&file, &folder, &list);
+                    on_ui(move |ui| {
+                        let mut saves = ui.saves.borrow_mut();
+                        saves.reading = false;
+                        // Another backup may have been opened meanwhile; then this is asked again.
+                        if saves.opened.as_ref().is_some_and(|(open, _)| *open == file) {
+                            saves.checked(found);
+                        }
+                        drop(saves);
+                        ui.redraw();
+                    });
+                });
             }
         }
         if saves.view == 2 {
@@ -175,7 +208,8 @@ impl Ui {
         let (rows, ..) = self.installed();
         let mut here = Vec::new();
         for (id, _) in saved::wanted(lines) {
-            if self.pictures.borrow().contains_key(id) {
+            // A driver has no picture, and its name is not sent anywhere.
+            if id.starts_with("driver:") || self.pictures.borrow().contains_key(id) {
                 continue;
             }
             match rows.iter().find(|p| p.id == id) {
@@ -412,14 +446,52 @@ fn open_backup(ui: &Rc<Ui>, name: Option<String>) {
     });
 }
 
-fn save_backup(ui: &Rc<Ui>, choose: bool) {
+fn save_backup(ui: &Rc<Ui>, choose: bool, tab: bool) {
     let Some(app) = ui.window.upgrade() else { return };
     let owner = window::owner(app.window());
-    let apps = ui.saves.borrow().chosen();
-    let count = apps.len();
+    let (part, apps, drivers) = {
+        let mut saves = ui.saves.borrow_mut();
+        saves.saving = true;
+        saves.contents(tab)
+    };
+    let level = ui.saves.borrow().level;
+    let (count, total) = (apps.len(), drivers.len());
+    // Drivers take a while, so the terminal follows them.
+    *ui.backup.borrow_mut() = (total > 0).then(|| progress::Log::new(total));
+    ui.backup_started.set(std::time::Instant::now());
+    ui.redraw();
     std::thread::spawn(move || {
-        let file = api::save_backup(owner, apps, clock().0, choose);
-        on_ui(move |ui| ui.attempt(file.map(|file| file.map(|file| trf("Saved {} apps to {}", &[&count, &file])))));
+        let done = api::save_backup(owner, apps, drivers, clock().0, part.into(), level, choose, move |step| {
+            on_ui(move |ui| {
+                if let Some(log) = ui.backup.borrow_mut().as_mut() {
+                    log.seconds = ui.backup_started.get().elapsed().as_secs();
+                    log.take(step);
+                }
+                ui.redraw();
+            });
+        });
+        on_ui(move |ui| {
+            ui.saves.borrow_mut().saving = false;
+            let mut log = ui.backup.borrow_mut();
+            if let Some(log) = log.as_mut() {
+                log.seconds = ui.backup_started.get().elapsed().as_secs();
+                match &done {
+                    Ok(Some((file, _))) => log.ended = Some(Ok(file.clone())),
+                    Ok(None) => {}
+                    Err(error) => log.ended = Some(Err(error.clone())),
+                }
+            }
+            // With a log, the terminal says it; cancelling the dialog leaves neither.
+            let logged = log.is_some();
+            if matches!(done, Ok(None)) {
+                *log = None;
+            }
+            drop(log);
+            if logged {
+                return ui.redraw();
+            }
+            ui.attempt(done.map(|done| done.map(|(file, _)| trf("Saved {} apps to {}", &[&count, &file]))));
+        });
     });
 }
 
@@ -504,8 +576,20 @@ pub fn act(ui: &Rc<Ui>, id: &str) {
             }
             ui.attempt(result.map(|()| None));
         }
-        "backup" => save_backup(ui, false),
-        "save-as" => save_backup(ui, true),
+        "backup" => save_backup(ui, false, false),
+        "backup-tab" => save_backup(ui, false, true),
+        "save-as" => save_backup(ui, true, false),
+        "copy-drivers" => {
+            let commands = ui.saves.borrow().commands().join("\n");
+            crate::context::copy(ui, &commands);
+        }
+        "level" => {
+            {
+                let mut saves = ui.saves.borrow_mut();
+                saves.level = saves.level.next();
+            }
+            ui.redraw();
+        }
         "anyway" => {
             ui.saves.borrow_mut().anyway = true;
             ui.redraw();

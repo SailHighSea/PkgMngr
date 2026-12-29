@@ -1875,3 +1875,117 @@ msgstr "github-pre.json ist nicht lesbar. Repariere oder lösche die Datei."
 
 msgid "{0} {1} {2}"
 msgstr "{0}. {1} {2}"
+
+msgid "Drivers {}"
+msgstr "Treiber {}"
+
+msgid "{} of {} drivers picked"
+msgstr "{} von {} Treibern gewählt"
+
+msgid "in use"
+msgstr "in Verwendung"
+
+msgid "not used"
+msgstr "nicht verwendet"
+
+msgid "network"
+msgstr "Netzwerk"
+
+msgid "Checking the drivers…"
+msgstr "Treiber werden geprüft…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr installiert noch keine Treiber: Das wurde nicht erprobt. Kopiere die Befehle und führe sie in einer PowerShell als Administrator aus."
+
+msgid "damaged or missing"
+msgstr "beschädigt oder fehlt"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "Grafik-, Drucker- und Firmwaretreiber sind nicht angehakt: Hole diese neu. Bewahre die Datei und ihren Treiberordner nicht auf dem Windows-Laufwerk auf."
+
+msgid "Back up {} and {} drivers"
+msgstr "{} und {} Treiber sichern"
+
+msgid "Copy install commands ({})"
+msgstr "Installationsbefehle kopieren ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "Treiber {} von {} wird kopiert…"
+
+msgid " {} drivers copied."
+msgstr " {} Treiber kopiert."
+
+msgid " Not copied: {}"
+msgstr " Nicht kopiert: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows konnte die Treiber nicht auflisten."
+
+msgid "Windows could not export the driver."
+msgstr "Windows konnte den Treiber nicht exportieren."
+
+msgid "Only drivers ({})"
+msgstr "Nur Treiber ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Nur Windows-Apps ({})"
+
+msgid "Only my apps ({})"
+msgstr "Nur meine Apps ({})"
+
+msgid "Drivers only: {}"
+msgstr "Nur Treiber: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · nur meine Apps"
+
+msgid "{} · Windows apps only"
+msgstr "{} · nur Windows-Apps"
+
+msgid "The driver could not be compressed."
+msgstr "Der Treiber konnte nicht komprimiert werden."
+
+msgid "Compression: off"
+msgstr "Komprimierung: aus"
+
+msgid "Compression: normal"
+msgstr "Komprimierung: normal"
+
+msgid "Compression: smallest"
+msgstr "Komprimierung: am kleinsten"
+
+msgid "Windows drivers"
+msgstr "Windows-Treiber"
+
+msgid "Open Windows Update"
+msgstr "Windows Update öffnen"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Von Windows Update angebotene Treiberupdates"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Windows Update konnte nicht nach Treibern durchsucht werden."
+
+msgid "Backing up drivers"
+msgstr "Treiber werden gesichert"
+
+msgid "not copied"
+msgstr "nicht kopiert"
+
+msgid "copying…"
+msgstr "wird kopiert…"
+
+msgid "{} of {}"
+msgstr "{} von {}"
+
+msgid "Backup {}/{}"
+msgstr "Sicherung {}/{}"
+
+msgid "Running {}/{}"
+msgstr "Läuft {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "Gestoppt. Nichts wurde gespeichert."
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows Update bietet keine Treiberupdates an"

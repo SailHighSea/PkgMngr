@@ -1875,3 +1875,117 @@ msgstr "Não é possível ler github-pre.json. Corrija ou exclua."
 
 msgid "{0} {1} {2}"
 msgstr "{0} {1} {2}"
+
+msgid "Drivers {}"
+msgstr "Drivers {}"
+
+msgid "{} of {} drivers picked"
+msgstr "{} de {} drivers escolhidos"
+
+msgid "in use"
+msgstr "em uso"
+
+msgid "not used"
+msgstr "sem uso"
+
+msgid "network"
+msgstr "rede"
+
+msgid "Checking the drivers…"
+msgstr "Verificando os drivers…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "O PkgMngr ainda não instala drivers: isso não foi testado. Copie os comandos e execute-os no PowerShell como administrador."
+
+msgid "damaged or missing"
+msgstr "danificado ou ausente"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "Drivers de vídeo, impressora e firmware não vêm marcados: obtenha-os novos. Guarde o arquivo e a pasta de drivers fora da unidade do Windows."
+
+msgid "Back up {} and {} drivers"
+msgstr "Salvar {} e {} drivers"
+
+msgid "Copy install commands ({})"
+msgstr "Copiar comandos de instalação ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "Copiando driver {} de {}…"
+
+msgid " {} drivers copied."
+msgstr " {} drivers copiados."
+
+msgid " Not copied: {}"
+msgstr " Não copiados: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "O Windows não conseguiu listar os drivers."
+
+msgid "Windows could not export the driver."
+msgstr "O Windows não conseguiu exportar o driver."
+
+msgid "Only drivers ({})"
+msgstr "Somente drivers ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Somente apps do Windows ({})"
+
+msgid "Only my apps ({})"
+msgstr "Somente meus apps ({})"
+
+msgid "Drivers only: {}"
+msgstr "Somente drivers: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · somente meus apps"
+
+msgid "{} · Windows apps only"
+msgstr "{} · somente apps do Windows"
+
+msgid "The driver could not be compressed."
+msgstr "Não foi possível compactar o driver."
+
+msgid "Compression: off"
+msgstr "Compactação: nenhuma"
+
+msgid "Compression: normal"
+msgstr "Compactação: normal"
+
+msgid "Compression: smallest"
+msgstr "Compactação: máxima"
+
+msgid "Windows drivers"
+msgstr "Drivers do Windows"
+
+msgid "Open Windows Update"
+msgstr "Abrir o Windows Update"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Atualizações de driver oferecidas pelo Windows Update"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Não foi possível pesquisar drivers no Windows Update."
+
+msgid "Backing up drivers"
+msgstr "Fazendo backup dos drivers"
+
+msgid "not copied"
+msgstr "não copiado"
+
+msgid "copying…"
+msgstr "copiando…"
+
+msgid "{} of {}"
+msgstr "{} de {}"
+
+msgid "Backup {}/{}"
+msgstr "Backup {}/{}"
+
+msgid "Running {}/{}"
+msgstr "Executando {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "Parado. Nada foi salvo."
+
+msgid "Windows Update offers no driver updates"
+msgstr "O Windows Update não oferece atualizações de driver"

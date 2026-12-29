@@ -6,6 +6,7 @@ pub mod cache;
 pub mod collections;
 pub mod data;
 pub mod debug;
+pub mod drivers;
 pub mod github;
 pub mod history;
 pub mod icons;

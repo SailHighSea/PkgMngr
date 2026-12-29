@@ -175,7 +175,20 @@ export component SheetPage inherits VerticalLayout {
     // The lines, in a bordered box no taller than they need.
     if !root.pasting && root.lines.length > 0: Rectangle {
         vertical-stretch: 1;
-        max-height: max(48px, root.tall);
+        max-height: max(48px, root.tall + sentences.preferred-height);
+        // Never seen: the sentences as they wrap at this width, to add their height.
+        sentences := VerticalLayout {
+            x: 0; y: 0; width: parent.width;
+            visible: false;
+            for line in root.lines: VerticalLayout {
+                if line.kind <= 1: VerticalLayout {
+                    padding: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    Hint { text: line.text; }
+                }
+            }
+        }
         rows := ListView {
             for line in root.lines: Entry {
                 line: line;
@@ -186,7 +199,7 @@ export component SheetPage inherits VerticalLayout {
         }
         Rectangle {
             y: 0;
-            height: min(parent.height, root.tall);
+            height: min(parent.height, root.tall + sentences.preferred-height);
             border-width: 1px;
             border-color: Theme.edge;
             border-radius: 10px * Theme.round;

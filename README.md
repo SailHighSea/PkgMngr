@@ -125,6 +125,18 @@ Saves the list of your apps (not their files or settings), sorted into your own 
 
 ![Choosing which apps to back up](docs/screenshots/backup.png)
 
+### Driver updates
+Turn on **Settings → Sources → Windows drivers** (off by default) and Updates also asks Windows Update for driver updates, which takes some seconds longer. Firmware is left out. When there are none, the line under **Updates** says "Windows Update offers no driver updates". PkgMngr does not install them: **Open Windows Update** on a row takes you to Windows' optional updates. Seeing a real offer in the list is not yet tried.
+
+### Drivers in a backup
+Back up has a **Drivers** chip listing the third-party drivers on this PC. Those a device uses are ticked, except graphics, printer and firmware drivers, which are better fetched fresh. Network drivers come first. **Back up** copies the ticked ones with Windows' `pnputil` into a `drivers-<date>` folder beside the backup file, one `.7z` each, named like `Net - Maker - netcard 1.2.3.7z` and packed with Windows' own `tar.exe`, and writes the file only after that. On the Drivers chip, **Compression** switches between **off** (about the drivers' own size, quickest), **normal** (the default) and **smallest** (a little smaller, several times slower). It applies to the whole backup too. On one laptop with 45 drivers: off 735 MB in 15 seconds, normal 274 MB in under 2 minutes, smallest 243 MB in about 5 minutes. Keep both off the Windows drive. Deleting a backup in the app also sends its drivers folder to the Recycle Bin.
+
+While drivers are copied, the Terminal lists each one as it finishes, with a bar, the count, the time and the size so far; the status bar shows the count too, and the **Run** button becomes **Stop**, which ends the backup and keeps nothing of it. Commands run from the Terminal show their count in the status bar the same way.
+
+**Only my apps**, **Only Windows apps** or **Only drivers**, beside **Back up**, saves just what that chip has ticked, as `backup-<date>-mine`, `-windows` or `-drivers.json`, so the whole backup of that day is left alone. Restoring one without the Windows apps lists none of them as extra. The folder button still saves everything.
+
+After opening a backup, **Restore → Drivers** checks each copy against the file and marks what this PC already has. PkgMngr does not install them yet, as that has not been tried: **Copy install commands** gives you lines to run in an administrator PowerShell. The check finds damaged files; it does not show that nobody changed them on purpose.
+
 ### Restore and debloat
 Open a backup on the new install to see what is missing and what came extra. Usual bloat can be ticked in one press. Software your hardware needs is only ticked one app at a time, and what Windows needs is kept. The choices go to the terminal for you to check and run.
 
@@ -190,6 +202,8 @@ The window was rewritten without a web view. A state below that says Working was
 | Acrylic, Mica, Mica Alt or Solid window | Built; Mica and Mica Alt not yet looked at |
 | Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
+| Drivers: back up | Built; the export is tried on a real PC, the buttons not yet in the window |
+| Drivers: restore | Lists and checks only; installing is not available until tried |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
 | Terminal idle screen (fetch) | Working |
 | Failed installs explained, with a retry for all users or as admin | Working |

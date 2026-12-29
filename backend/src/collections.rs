@@ -30,7 +30,15 @@ pub struct Backup {
     /// Tells a backup from any other .json file.
     pub kind: String,
     pub created: String,
+    /// What was saved on its own: "mine", "windows" or "drivers"; empty for everything.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub part: String,
     pub apps: Vec<App>,
+    /// The folder beside this file that holds the drivers; empty when none were saved.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub drivers_folder: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drivers: Vec<pkgmngr_core::drivers::Saved>,
 }
 
 pub const KIND: &str = "pkgmngr-backup";
@@ -61,6 +69,14 @@ pub fn write<T: Serialize>(file: &Path, value: &T) -> Result<(), String> {
 
 pub fn read_backup(file: &Path) -> Option<Backup> {
     read::<Backup>(file).filter(|b| b.kind == KIND)
+}
+
+/// The file a backup is saved as. One of a part never replaces the whole one of that day.
+pub fn backup_name(created: &str, part: &str) -> String {
+    match part {
+        "" => format!("backup-{created}.json"),
+        part => format!("backup-{created}-{part}.json"),
+    }
 }
 
 /// Whether `name` is a bare `backup-<date>.json`, with no folder in it.
@@ -173,7 +189,14 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\test\collections");
         let _ = fs::remove_dir_all(&dir);
         let app = App { id: "A.B".into(), source: "winget".into(), name: "B".into() };
-        let backup = Backup { kind: KIND.into(), created: "2000-01-02".into(), apps: vec![app.clone()] };
+        let backup = Backup {
+            kind: KIND.into(),
+            created: "2000-01-02".into(),
+            part: String::new(),
+            apps: vec![app.clone()],
+            drivers_folder: String::new(),
+            drivers: Vec::new(),
+        };
         let file = dir.join("backup-2000-01-02.json");
         write(&file, &backup).unwrap();
         write(&dir.join("backup-1999-01-01.json"), &backup).unwrap();
@@ -186,6 +209,9 @@ mod tests {
         }
         assert!(!is_backup_name(r"..\backup-x.json") && !is_backup_name("C:backup-x.json"));
         assert_eq!(read_backup(&file), Some(backup));
+        assert_eq!(backup_name("2000-01-02", ""), "backup-2000-01-02.json");
+        assert_eq!(backup_name("2000-01-02", "mine"), "backup-2000-01-02-mine.json");
+        assert!(is_backup_name(&backup_name("2000-01-02", "drivers")));
 
         let lists = vec![Collection { name: "New PC".into(), items: vec![Step { action: "install".into(), app }] }];
         let file = dir.join("collections.json");

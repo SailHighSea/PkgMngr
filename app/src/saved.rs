@@ -7,16 +7,21 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use pkgmngr_backend::{
     api::{Item, Saved},
     collections::{Backup, Collection},
+    drivers::Found,
 };
 use pkgmngr_core::{
     backup::{App, Comparison, Info, Step},
-    developer, Action, Package,
+    developer,
+    drivers::{install_command, unpack_command, Driver, Level},
+    Action, Package,
 };
 
 use crate::sheet::{self, Act, Line};
 
 pub const VIEWS: [&str; 3] = ["Collections", "Back up", "Restore"];
 const FILTERS: [&str; 5] = ["All", "Missing", "Extra", "Bloat", "Already here"];
+/// The Restore chip after those, when the backup holds drivers.
+const DRIVERS: usize = FILTERS.len();
 
 /// The groups of a collection, what still needs doing first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -70,6 +75,8 @@ pub struct Saves {
     /// `None` until the installed apps are sorted.
     pub kept: Option<Vec<Kept>>,
     system: bool,
+    /// Back up shows the drivers.
+    on_drivers: bool,
     left_out: HashSet<String>,
     /// Back up even though the list may lack apps.
     pub anyway: bool,
@@ -82,6 +89,20 @@ pub struct Saves {
     not_install: HashSet<String>,
     remove: HashSet<String>,
     pub confirm: Option<String>,
+
+    /// This PC's driver packages; `None` until read.
+    pub drivers: Option<Result<Vec<Driver>, String>>,
+    /// Those to back up, by published name.
+    driver_ticks: HashSet<String>,
+    /// The drivers of the opened backup; `None` until checked.
+    pub found: Option<Vec<Found>>,
+    /// Those to restore, by folder.
+    restore_ticks: HashSet<String>,
+    /// What is being read now, so that it is not asked for twice.
+    pub reading: bool,
+    pub saving: bool,
+    /// How the drivers are compressed.
+    pub level: Level,
 
     pub note: String,
     pub error: String,
@@ -156,6 +177,16 @@ fn shifted(off: &BTreeSet<usize>, from: usize, removed: bool) -> BTreeSet<usize>
         .collect()
 }
 
+/// What a backup holds, for its card.
+fn holds(part: &str, apps: usize, drivers: usize) -> String {
+    match part {
+        "drivers" => trf("Drivers only: {}", &[&drivers]),
+        "mine" => trf("{} · my apps only", &[&sheet::many(apps, "app")]),
+        "windows" => trf("{} · Windows apps only", &[&sheet::many(apps, "app")]),
+        _ => sheet::many(apps, "app"),
+    }
+}
+
 fn line(kind: i32, index: usize, app: &App) -> Line {
     Line { kind, index, text: app.name.clone(), app: Some(app.id.clone()), enabled: true, ..Line::default() }
 }
@@ -170,6 +201,51 @@ impl Saves {
         self.kept = None;
         self.backups = None;
         self.confirm = None;
+        self.drivers = None;
+    }
+
+    fn driver_list(&self) -> &[Driver] {
+        match &self.drivers {
+            Some(Ok(list)) => list,
+            _ => &[],
+        }
+    }
+
+    /// This PC's drivers were read: network ones first, as a new install may need them to go online.
+    pub fn listed(&mut self, mut list: Result<Vec<Driver>, String>) {
+        if let Ok(list) = &mut list {
+            list.sort_by_key(|d| (!d.network(), !d.suggested(), d.maker.to_lowercase(), d.inf.to_lowercase()));
+            self.driver_ticks = list.iter().filter(|d| d.suggested()).map(|d| d.published.clone()).collect();
+        }
+        self.drivers = Some(list);
+    }
+
+    /// The drivers the backup will hold.
+    pub fn chosen_drivers(&self) -> Vec<Driver> {
+        self.driver_list().iter().filter(|d| self.driver_ticks.contains(&d.published)).cloned().collect()
+    }
+
+    /// The opened backup's drivers were checked.
+    pub fn checked(&mut self, found: Vec<Found>) {
+        self.restore_ticks = found.iter().filter(|f| f.inf.is_some() && !f.here).map(|f| f.driver.folder.clone()).collect();
+        self.found = Some(found);
+    }
+
+    fn drivers_shown(&self) -> bool {
+        self.view == 2 && self.filter == DRIVERS && self.opened.as_ref().is_some_and(|(_, b)| !b.drivers.is_empty())
+    }
+
+    /// The install commands for the ticked drivers. PkgMngr does not run them yet.
+    pub fn commands(&self) -> Vec<String> {
+        self.found
+            .iter()
+            .flatten()
+            .filter(|f| self.restore_ticks.contains(&f.driver.folder))
+            .filter_map(|f| {
+                let path = f.inf.as_ref()?.display().to_string();
+                Some(if f.driver.packed() { unpack_command(&path, &f.driver.inf) } else { install_command(&path) })
+            })
+            .collect()
     }
 
     fn list(&self) -> Option<&Collection> {
@@ -211,17 +287,33 @@ impl Saves {
             1 => {
                 let Some(kept) = &self.kept else { return Vec::new() };
                 let count = |system: bool| kept.iter().filter(|k| (k.info.group == "system") == system).count();
-                vec![(trf("My apps {}", &[&count(false)]), !self.system, false), (trf("Windows and maker apps {}", &[&count(true)]), self.system, false)]
+                let mut chips = vec![
+                    (trf("My apps {}", &[&count(false)]), !self.system && !self.on_drivers, false),
+                    (trf("Windows and maker apps {}", &[&count(true)]), self.system && !self.on_drivers, false),
+                ];
+                if let Some(drivers) = &self.drivers {
+                    let count = drivers.as_ref().map_or(0, Vec::len);
+                    chips.push((trf("Drivers {}", &[&count]), self.on_drivers, false));
+                }
+                chips
             }
             _ => {
                 if self.opened.is_none() || self.compared.is_none() {
                     return Vec::new();
                 }
                 let rows = self.restore_rows();
+                let apps = self.opened.as_ref().is_some_and(|(_, b)| b.part != "drivers");
                 FILTERS
                     .iter()
                     .enumerate()
+                    .filter(|_| apps)
                     .map(|(i, name)| (format!("{} {}", tr(name), rows.iter().filter(|r| r.matches(i)).count()), i == self.filter, false))
+                    .chain(
+                        self.opened
+                            .iter()
+                            .filter(|(_, b)| !b.drivers.is_empty())
+                            .map(|(_, b)| (trf("Drivers {}", &[&b.drivers.len()]), self.filter == DRIVERS, false)),
+                    )
                     .collect()
             }
         }
@@ -242,7 +334,12 @@ impl Saves {
                     self.undo = None;
                 }
             }
-            1 => self.system = index == 1,
+            1 => {
+                self.on_drivers = index == 2;
+                self.system = index == 1;
+            }
+            // A drivers backup has only their chip.
+            _ if self.opened.as_ref().is_some_and(|(_, b)| b.part == "drivers") => {}
             _ => self.filter = index,
         }
         false
@@ -251,7 +348,8 @@ impl Saves {
     pub fn choosers(&self) -> bool {
         match self.view {
             0 => !self.pasting && self.list().is_some_and(|l| !l.items.is_empty()),
-            1 => self.kept.is_some(),
+            1 => self.kept.is_some() && (!self.on_drivers || !self.driver_list().is_empty()),
+            _ if self.drivers_shown() => self.found.iter().flatten().any(|f| f.inf.is_some()),
             _ => self.compared.is_some() && self.restore_rows().iter().any(|r| r.matches(self.filter) && r.verb.is_some()),
         }
     }
@@ -261,6 +359,13 @@ impl Saves {
             0 => {
                 let count = self.list().map_or(0, |l| l.items.len());
                 self.off = if on { BTreeSet::new() } else { (0..count).collect() };
+            }
+            1 if self.on_drivers => {
+                self.driver_ticks = if on { self.driver_list().iter().map(|d| d.published.clone()).collect() } else { HashSet::new() };
+            }
+            2 if self.drivers_shown() => {
+                let usable = self.found.iter().flatten().filter(|f| on && f.inf.is_some() && !f.here);
+                self.restore_ticks = usable.map(|f| f.driver.folder.clone()).collect();
             }
             1 => {
                 let shown: Vec<String> = self.shown_kept().map(|k| k.app.id.clone()).collect();
@@ -302,8 +407,10 @@ impl Saves {
     pub fn status(&self) -> String {
         match self.view {
             0 => self.lists.as_ref().map_or_else(String::new, |l| sheet::many(l.len(), "collection")),
+            1 if self.on_drivers => trf("{} of {} drivers picked", &[&self.chosen_drivers().len(), &self.driver_list().len()]),
             1 => self.kept.as_ref().map_or_else(String::new, |k| trf("{} of {} picked", &[&self.chosen().len(), &sheet::many(k.len(), "app")])),
             _ => match (&self.opened, &self.backups) {
+                (Some((_, backup)), _) if backup.part == "drivers" => trf("Drivers only: {}", &[&backup.drivers.len()]),
                 (Some((_, backup)), _) => trf("{} in this backup", &[&sheet::many(backup.apps.len(), "app")]),
                 (None, Some(saved)) => sheet::many(saved.len(), "backup"),
                 _ => String::new(),
@@ -314,6 +421,7 @@ impl Saves {
     pub fn lines(&self, here: Here) -> Vec<Line> {
         match self.view {
             0 => self.collection_lines(here),
+            1 if self.on_drivers => self.driver_lines(),
             1 => self
                 .shown_kept()
                 .map(|k| {
@@ -324,6 +432,44 @@ impl Saves {
                 .collect(),
             _ => self.restore_lines(here),
         }
+    }
+
+    fn driver_lines(&self) -> Vec<Line> {
+        match &self.drivers {
+            None => vec![sheet::remark(tr("Reading…"))],
+            Some(Err(error)) => vec![sheet::error(error.clone())],
+            Some(Ok(list)) if list.is_empty() => vec![sheet::remark(tr("Nothing here."))],
+            Some(Ok(list)) => list
+                .iter()
+                .enumerate()
+                .map(|(index, d)| {
+                    let mut sub = format!("{} · {} · {}", d.class, d.version, if d.used { tr("in use") } else { tr("not used") });
+                    if d.network() {
+                        sub = format!("{} · {sub}", tr("network"));
+                    }
+                    driver_line(6, index, &d.maker, &d.inf, sub, self.driver_ticks.contains(&d.published), true)
+                })
+                .collect(),
+        }
+    }
+
+    fn restore_driver_lines(&self) -> Vec<Line> {
+        let Some(found) = &self.found else { return vec![sheet::remark(tr("Checking the drivers…"))] };
+        let mut lines = vec![sheet::remark(tr(
+            "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell.",
+        ))];
+        lines.extend(found.iter().enumerate().map(|(index, f)| {
+            let state = if f.inf.is_none() {
+                tr("damaged or missing")
+            } else if f.here {
+                tr("already here")
+            } else {
+                tr("in backup, not on this PC")
+            };
+            let sub = format!("{} · {} · {state}", f.driver.class, f.driver.version);
+            driver_line(6, index, &f.driver.maker, &f.driver.inf, sub, self.restore_ticks.contains(&f.driver.folder), f.inf.is_some())
+        }));
+        lines
     }
 
     fn collection_lines(&self, here: Here) -> Vec<Line> {
@@ -371,6 +517,30 @@ impl Saves {
         self.kept.iter().flatten().filter(|k| !self.left_out.contains(&k.app.id)).map(|k| k.app.clone()).collect()
     }
 
+    /// The button that saves only what the tab shown lists.
+    fn tab_act(&self, held: bool) -> Act {
+        let (part, apps, drivers) = self.contents(true);
+        let (text, count) = match part {
+            "drivers" => (trf("Only drivers ({})", &[&drivers.len()]), drivers.len()),
+            "windows" => (trf("Only Windows apps ({})", &[&apps.len()]), apps.len()),
+            _ => (trf("Only my apps ({})", &[&apps.len()]), apps.len()),
+        };
+        // Drivers do not come from a source, so a failed one does not hold them.
+        sheet::act("backup-tab", text, "", false, count > 0 && (!held || part == "drivers"))
+    }
+
+    /// What to save: everything, or with `tab` only what the tab shown lists.
+    pub fn contents(&self, tab: bool) -> (&'static str, Vec<App>, Vec<Driver>) {
+        if !tab {
+            return ("", self.chosen(), self.chosen_drivers());
+        }
+        if self.on_drivers {
+            return ("drivers", Vec::new(), self.chosen_drivers());
+        }
+        let apps = self.shown_kept().filter(|k| !self.left_out.contains(&k.app.id)).map(|k| k.app.clone()).collect();
+        (if self.system { "windows" } else { "mine" }, apps, Vec::new())
+    }
+
     /// The installed apps sorted into the two groups. Some are installed twice, for 32 and
     /// 64 bit, and are listed once.
     pub fn sorted(&mut self, apps: Vec<App>, info: Vec<Option<Info>>) {
@@ -381,6 +551,14 @@ impl Saves {
         self.kept = Some(kept);
     }
 
+    /// What came on top of the backup. One without the Windows apps cannot tell.
+    fn extras(&self) -> &[(App, Info)] {
+        match (&self.opened, &self.compared) {
+            (Some((_, b)), Some(c)) if b.part != "mine" && b.part != "drivers" => &c.extras,
+            _ => &[],
+        }
+    }
+
     fn restore_rows(&self) -> Vec<RestoreRow> {
         let (Some((_, backup)), Some(compared)) = (&self.opened, &self.compared) else { return Vec::new() };
         let missing: HashSet<&str> = compared.install.iter().chain(&compared.by_hand).map(|a| a.id.as_str()).collect();
@@ -388,7 +566,7 @@ impl Saves {
         let mut rows: Vec<RestoreRow> = Vec::new();
         rows.extend(compared.install.iter().map(|a| row(a, Kind::Missing, &tr("in backup, not on this PC"), Some(tr("Install")))));
         rows.extend(compared.by_hand.iter().map(|a| row(a, Kind::Missing, &tr("in backup, install by hand"), None)));
-        rows.extend(compared.extras.iter().map(|(a, info)| {
+        rows.extend(self.extras().iter().map(|(a, info)| {
             let why = match info.needed {
                 Some("windows") => tr("needed by Windows"),
                 Some("hardware") => tr("needed by hardware"),
@@ -438,15 +616,20 @@ impl Saves {
                         Some(0) => tr(" · all on this PC"),
                         Some(n) => trf(" · {} missing on this PC", &[&n]),
                     };
-                    Line { latest: i == 0, ..card(i, day, format!("{}{missing}", sheet::many(b.apps, "app")), "restore", "backup") }
+                    Line { latest: i == 0, ..card(i, day, format!("{}{missing}", holds(&b.part, b.apps, b.drivers)), "restore", "backup") }
                 })),
             }
             lines.push(card(0, tr("Choose a backup file…"), tr("One you saved somewhere else"), "file", "file"));
             return lines;
         };
-        let head = card(0, day_text(&backup.created), format!("{} · {file}", sheet::many(backup.apps.len(), "app")), "restore", "back");
+        let head = card(0, day_text(&backup.created), format!("{} · {file}", holds(&backup.part, backup.apps.len(), backup.drivers.len())), "restore", "back");
         if !here.known || self.compared.is_none() {
             return vec![head, sheet::remark(tr("Waiting for the list of installed apps…"))];
+        }
+        if self.drivers_shown() {
+            let mut lines = vec![head];
+            lines.extend(self.restore_driver_lines());
+            return lines;
         }
         let rows = self.restore_rows();
         let mut lines = vec![head];
@@ -467,6 +650,10 @@ impl Saves {
 
     pub fn hint(&self) -> String {
         match self.view {
+            1 if self.on_drivers => {
+                tr("Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive.")
+            }
+            2 if self.drivers_shown() => String::new(),
             1 if self.kept.is_some() => {
                 "Apps marked “install by hand” are remembered, but no package manager can install them. Keep a copy of the file off the Windows drive, \
                  or it goes with the reinstall."
@@ -503,6 +690,9 @@ impl Saves {
                     return Vec::new();
                 }
                 let count = self.chosen().len();
+                if self.saving {
+                    return Vec::new();
+                }
                 // A source that failed has its apps missing, which a backup must not do quietly.
                 let held = !missing.is_empty() && !self.anyway;
                 let main = if held {
@@ -510,14 +700,36 @@ impl Saves {
                 } else {
                     sheet::act("backup", trf("Back up {}", &[&count]), "", true, count > 0)
                 };
-                vec![main, sheet::act("save-as", "", "saveAs", false, count > 0 && !held)]
+                let mut acts = vec![main];
+                let drivers = self.chosen_drivers().len();
+                let mut folder = count > 0 && !held;
+                if drivers > 0 && !held {
+                    acts[0].text = trf("Back up {} and {} drivers", &[&count, &drivers]);
+                    acts[0].enabled = true;
+                    folder = true;
+                }
+                acts.push(self.tab_act(held));
+                if self.on_drivers && !self.driver_list().is_empty() {
+                    let text = match self.level {
+                        Level::Off => tr("Compression: off"),
+                        Level::Normal => tr("Compression: normal"),
+                        Level::Smallest => tr("Compression: smallest"),
+                    };
+                    acts.push(sheet::act("level", text, "", false, true));
+                }
+                acts.push(sheet::act("save-as", "", "saveAs", false, folder));
+                acts
             }
             _ => {
                 if self.opened.is_none() || self.compared.is_none() {
                     return Vec::new();
                 }
+                if self.drivers_shown() {
+                    let count = self.commands().len();
+                    return vec![sheet::act("copy-drivers", trf("Copy install commands ({})", &[&count]), "", true, count > 0)];
+                }
                 let mut acts = vec![sheet::act("add", tr("Add to terminal"), "", true, !self.restoring().is_empty())];
-                if self.compared.as_ref().is_some_and(|c| c.extras.iter().any(|(_, i)| i.bloat && i.needed != Some("windows"))) {
+                if self.extras().iter().any(|(_, i)| i.bloat && i.needed != Some("windows")) {
                     acts.push(sheet::act("bloat", "", "bloat", false, true));
                 }
                 acts
@@ -530,6 +742,18 @@ impl Saves {
             0 => {
                 if !self.off.remove(&index) {
                     self.off.insert(index);
+                }
+            }
+            1 if self.on_drivers => {
+                let Some(name) = self.driver_list().get(index).map(|d| d.published.clone()) else { return };
+                if !self.driver_ticks.remove(&name) {
+                    self.driver_ticks.insert(name);
+                }
+            }
+            2 if self.drivers_shown() => {
+                let Some(folder) = self.found.as_ref().and_then(|f| f.get(index)).filter(|f| f.inf.is_some()).map(|f| f.driver.folder.clone()) else { return };
+                if !self.restore_ticks.remove(&folder) {
+                    self.restore_ticks.insert(folder);
                 }
             }
             1 => {
@@ -598,18 +822,18 @@ impl Saves {
     }
 
     pub fn tick_bloat(&mut self) {
-        let bloat: Vec<String> =
-            self.compared.iter().flat_map(|c| &c.extras).filter(|(_, i)| i.bloat && i.needed != Some("windows")).map(|(a, _)| a.id.clone()).collect();
+        let bloat: Vec<String> = self.extras().iter().filter(|(_, i)| i.bloat && i.needed != Some("windows")).map(|(a, _)| a.id.clone()).collect();
         self.remove.extend(bloat);
     }
 
     /// A backup was opened.
     pub fn open(&mut self, file: String, backup: Backup, compared: Comparison) {
+        self.found = None;
         self.opened = Some((file, backup));
         self.compared = Some(compared);
         self.not_install.clear();
         self.remove.clear();
-        self.filter = 0;
+        self.filter = if self.opened.as_ref().is_some_and(|(_, b)| b.part == "drivers") { DRIVERS } else { 0 };
     }
 
     /// The lists with the app at `index` of the one shown taken out, and what to remember.
@@ -651,6 +875,12 @@ impl Saves {
             self.note += &trf(" {} already done, skipped.", &[&skipped]);
         }
     }
+}
+
+/// A driver as a ticked row. The id is only for its letter; no picture is looked for.
+fn driver_line(kind: i32, index: usize, maker: &str, inf: &str, sub: String, on: bool, enabled: bool) -> Line {
+    let text = if maker.is_empty() { inf.to_string() } else { format!("{maker} · {inf}") };
+    Line { kind, index, text, sub, tick: i32::from(on), enabled, app: Some(format!("driver:{inf}")), ..Line::default() }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -764,8 +994,14 @@ mod tests {
                 (app("audio", ""), info(Some("hardware"), false)),
             ],
         };
-        let backup =
-            Backup { kind: "pkgmngr-backup".into(), created: "2026-12-21".into(), apps: vec![app("gone", "winget"), app("hand", ""), app("kept", "winget")] };
+        let backup = Backup {
+            part: String::new(),
+            kind: "pkgmngr-backup".into(),
+            created: "2026-12-21".into(),
+            apps: vec![app("gone", "winget"), app("hand", ""), app("kept", "winget")],
+            drivers_folder: String::new(),
+            drivers: Vec::new(),
+        };
         saves.open("f".into(), backup, compared);
         saves.select_all(true);
         saves.tick_bloat();
@@ -774,6 +1010,86 @@ mod tests {
         assert_eq!(saves.hint(), "1 to install · 1 to remove");
         assert_eq!(day_text("2026-12-21"), "21 Dec 2026");
         assert_eq!(day_text("soon"), "soon");
+    }
+
+    #[test]
+    fn drivers_are_ticked_for_a_backup_and_only_whole_missing_ones_for_a_restore() {
+        let driver =
+            |published: &str, class: &str| Driver { published: published.into(), inf: published.into(), class: class.into(), used: true, ..Driver::default() };
+        let mut saves = Saves { view: 1, ..Saves::default() };
+        saves.sorted(Vec::new(), Vec::new());
+        saves.listed(Ok(vec![driver("oem1.inf", "Display"), driver("oem2.inf", "Net")]));
+        saves.chose_chip(2);
+        assert_eq!(saves.chosen_drivers().iter().map(|d| d.published.as_str()).collect::<Vec<_>>(), ["oem2.inf"]);
+        assert!(saves.acts(Here { rows: &[], known: true }, "")[0].enabled);
+
+        let found = |folder: &str, inf: Option<&str>, here| Found {
+            driver: pkgmngr_core::drivers::Saved { folder: folder.into(), ..Default::default() },
+            inf: inf.map(Into::into),
+            here,
+        };
+        let entry = pkgmngr_core::drivers::Saved::default();
+        let backup = Backup {
+            kind: "pkgmngr-backup".into(),
+            created: "2026-12-21".into(),
+            part: String::new(),
+            apps: Vec::new(),
+            drivers_folder: "drivers-x".into(),
+            drivers: vec![entry],
+        };
+        saves.view = 2;
+        saves.open("f".into(), backup, Comparison::default());
+        saves.filter = DRIVERS;
+        saves.checked(vec![found("a", Some("a.inf"), false), found("b", Some("b.inf"), true), found("c", None, false)]);
+        assert_eq!(saves.commands(), ["pnputil /add-driver 'a.inf' /install"]);
+        saves.tick(2);
+        assert_eq!(saves.commands().len(), 1);
+    }
+
+    #[test]
+    fn each_tab_can_be_backed_up_alone() {
+        let info = |group| Some(Info { group, needed: None, bloat: true });
+        let mut saves = Saves { view: 1, ..Saves::default() };
+        saves.sorted(vec![app("a", "winget"), app("w", "winget")], vec![info("mine"), info("system")]);
+        saves.listed(Ok(vec![Driver { published: "oem2.inf".into(), class: "Net".into(), used: true, ..Driver::default() }]));
+        let here = Here { rows: &[], known: true };
+        let tab = |saves: &Saves, missing: &str| saves.acts(here, missing).into_iter().find(|a| a.id == "backup-tab").unwrap();
+        let held = |saves: &Saves, chip| {
+            let (part, apps, drivers) = saves.contents(true);
+            assert_eq!((part, apps.len() + drivers.len()), (chip, 1));
+        };
+        held(&saves, "mine");
+        assert_eq!((tab(&saves, "").text.as_str(), tab(&saves, "").enabled), ("Only my apps (1)", true));
+        assert!(!tab(&saves, "pip failed.").enabled);
+        saves.chose_chip(1);
+        held(&saves, "windows");
+        saves.chose_chip(2);
+        held(&saves, "drivers");
+        assert_eq!(saves.acts(here, "").pop().unwrap().id, "save-as");
+        let level = saves.acts(here, "").into_iter().find(|a| a.id == "level").unwrap();
+        assert_eq!((level.id, level.text.as_str(), saves.level.next()), ("level", "Compression: normal", Level::Smallest));
+        assert!(tab(&saves, "pip failed.").enabled);
+
+        // Without the Windows apps in it, none of them count as extra.
+        let extra = || Comparison { extras: vec![(app("junk", "winget"), Info { group: "system", needed: None, bloat: true })], ..Comparison::default() };
+        let open = |saves: &mut Saves, part: &str| {
+            let backup = Backup {
+                kind: "pkgmngr-backup".into(),
+                created: "2026-12-29".into(),
+                part: part.into(),
+                apps: Vec::new(),
+                drivers_folder: String::new(),
+                drivers: vec![Default::default()],
+            };
+            saves.view = 2;
+            saves.open("f".into(), backup, extra());
+            (saves.restore_rows().len(), saves.chips().len())
+        };
+        assert_eq!(open(&mut saves, "windows"), (1, FILTERS.len() + 1));
+        assert_eq!(open(&mut saves, "mine"), (0, FILTERS.len() + 1));
+        assert_eq!(open(&mut saves, "drivers"), (0, 1));
+        saves.chose_chip(0);
+        assert!(saves.drivers_shown());
     }
 
     #[test]

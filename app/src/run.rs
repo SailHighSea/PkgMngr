@@ -10,6 +10,7 @@ use pkgmngr_backend::{
 use pkgmngr_core::{developer, failure::Fix, Action};
 use slint::{ComponentHandle, StyledText};
 
+use crate::progress;
 use crate::{
     jobs::{self, Job, Stage},
     models::show,
@@ -369,6 +370,10 @@ impl Ui {
                 Err(error) => lines.push(term::tinted(ink.fail, &error)),
             }
         }
+        if let Some(log) = self.backup.borrow().as_ref() {
+            lines.extend(log.lines(ink));
+        }
+        let backing_up = self.backup.borrow().as_ref().is_some_and(|l| l.running());
         // Anything to show takes the place of the prompt under the facts.
         let picking = !lines.is_empty() || !shown.is_empty() || self.gone.borrow().is_some();
         let markdown = term::block(&lines);
@@ -384,9 +389,17 @@ impl Ui {
         self.leftovers(&app, run.running);
 
         let count = items.len();
-        app.set_running(run.running);
-        app.set_can_run(run.running || (count > 0 && !run.checking && run.open.is_empty()));
-        app.set_can_clear(!run.running && (count > 0 || !run.jobs.is_empty() || !run.notes.is_empty() || self.gone.borrow().is_some()));
+        // The Run button is Stop for a backup too.
+        app.set_running(run.running || backing_up);
+        app.set_can_run(run.running || backing_up || (count > 0 && !run.checking && run.open.is_empty()));
+        app.set_can_clear(
+            !run.running
+                && (count > 0
+                    || !run.jobs.is_empty()
+                    || !run.notes.is_empty()
+                    || (self.backup.borrow().is_some() && !backing_up)
+                    || self.gone.borrow().is_some()),
+        );
         app.set_picking(picking);
         app.set_command(command_text.into());
         let size = self.screen.borrow().picked_size(&state);
@@ -395,7 +408,7 @@ impl Ui {
             if run.running { format!("Running {}:{:02} · {done} done", seconds / 60, seconds % 60) } else { format!("{count} selected{size}") }.into(),
         );
         app.set_run_label(
-            if run.running {
+            if run.running || backing_up {
                 tr("Stop").to_string()
             } else if run.checking {
                 tr("Checking…")
@@ -410,5 +423,15 @@ impl Ui {
         );
         let names: Vec<String> = items.iter().filter(|i| run.open.contains(&i.id)).map(|i| i.name.clone().unwrap_or_else(|| i.id.clone())).collect();
         app.set_open_apps(names.join(", ").into());
+        // The status bar: what is running and how far it is.
+        let backup = self.backup.borrow();
+        let (word, gauge) = match backup.as_ref().and_then(|l| l.status()) {
+            Some(status) => status,
+            None if run.running => (trf("Running {}/{}", &[&done, &run.jobs.len()]), progress::bar(done, run.jobs.len(), 12)),
+            None => Default::default(),
+        };
+        app.set_working(word.to_uppercase().into());
+        app.set_working_bar(gauge.into());
+        app.set_backup_folder(backup.as_ref().is_some_and(|l| l.file().is_some()));
     }
 }

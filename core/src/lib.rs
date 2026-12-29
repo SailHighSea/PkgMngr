@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub mod backup;
 pub mod cargo;
 pub mod choco;
+pub mod drivers;
 pub mod failure;
 pub mod genres;
 pub mod github;

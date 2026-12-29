@@ -19,6 +19,7 @@ mod own;
 mod pages;
 mod picture;
 mod prefs;
+mod progress;
 mod run;
 mod saved;
 mod screen;
@@ -64,6 +65,9 @@ pub struct Ui {
     asked: RefCell<HashSet<String>>,
     /// Each package manager, and whether it is installed.
     sources: RefCell<Vec<(&'static str, bool)>>,
+    /// The driver backup running or last run.
+    backup: RefCell<Option<progress::Log>>,
+    backup_started: std::cell::Cell<std::time::Instant>,
     versions: RefCell<HashMap<&'static str, Option<String>>>,
     log: RefCell<pages::Log>,
     /// What the last search for leftovers found.
@@ -162,6 +166,8 @@ fn row(state: &State, pictures: &HashMap<String, slint::Image>, size: Option<u64
         // Store apps need a sign-in to download, and the other managers have no such command.
         download: matches!(p.source.as_str(), "winget" | "github") && !p.id.ends_with('…'),
         downloading: state.downloading(p),
+        // In place of the tick box: Windows installs these itself.
+        get: if p.source == pkgmngr_core::drivers::SOURCE { tr("Open Windows Update").into() } else { Default::default() },
         ..Row::default()
     }
 }
@@ -264,6 +270,7 @@ impl Ui {
             Page::Collections => self.saves.borrow().status(),
             Page::Search if !known && !busy && error.is_empty() => tr("Type a name and press Enter, or pick a category."),
             Page::Updates if hidden => trf("{} ignored", &[&listed]),
+            Page::Updates if state.no_driver_offers() => format!("{status} · {}", tr("Windows Update offers no driver updates")),
             _ => status,
         };
         app.set_status(status.into());
@@ -477,7 +484,9 @@ fn wire(app: &App, ui: &Rc<Ui>) {
                 let Some((source, id)) = key.split_once('\n') else { return };
                 let found = ui.state.borrow().shown().into_iter().find(|p| p.source == source && p.id == id).map(|p| p.name.clone());
                 let Some(name) = found else { return };
-                if what == "get" {
+                if source == pkgmngr_core::drivers::SOURCE {
+                    context::windows_update(&ui);
+                } else if what == "get" {
                     apps::get_row(&ui, id, &name);
                 } else {
                     let job = ui.run.borrow().retry_of(id);
@@ -576,7 +585,19 @@ fn wire(app: &App, ui: &Rc<Ui>) {
             ui.load(tab);
         }
     });
-    on!(on_run, |ui| { run::press(&ui) });
+    on!(on_run, |ui| {
+        if ui.backup.borrow().as_ref().is_some_and(|l| l.running()) {
+            api::stop_backup();
+        } else {
+            run::press(&ui);
+        }
+    });
+    on!(on_open_backup, |ui| {
+        let file = ui.backup.borrow().as_ref().and_then(|l| l.file().map(str::to_string));
+        if let Some(Err(error)) = file.map(|file| api::show_file(&file)) {
+            ui.flash(&error);
+        }
+    });
     on!(on_close_and_update, |ui| { run::answer(&ui, true) });
     on!(on_update_anyway, |ui| { run::answer(&ui, false) });
     on!(on_cancel_run, |ui| {
@@ -586,6 +607,7 @@ fn wire(app: &App, ui: &Rc<Ui>) {
     on!(on_clear, |ui| {
         ui.run.borrow_mut().clear();
         ui.gone.borrow_mut().take();
+        ui.backup.borrow_mut().take_if(|l| !l.running());
         ui.state.borrow_mut().picked.clear();
         ui.redraw();
     });
@@ -760,6 +782,8 @@ fn main() -> Result<(), slint::PlatformError> {
         pictures: RefCell::default(),
         asked: RefCell::default(),
         sources: RefCell::default(),
+        backup: RefCell::default(),
+        backup_started: std::cell::Cell::new(std::time::Instant::now()),
         versions: RefCell::default(),
         log: RefCell::default(),
         gone: RefCell::default(),
@@ -815,7 +839,14 @@ fn main() -> Result<(), slint::PlatformError> {
     second.start(slint::TimerMode::Repeated, Duration::from_secs(1), {
         let ui = ui.clone();
         move || {
-            if ui.run.borrow().active() {
+            let backing_up = match ui.backup.borrow_mut().as_mut() {
+                Some(log) if log.running() => {
+                    log.seconds = ui.backup_started.get().elapsed().as_secs();
+                    true
+                }
+                _ => false,
+            };
+            if backing_up || ui.run.borrow().active() {
                 ui.terminal();
             }
             screen::tick(&ui);

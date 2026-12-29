@@ -16,8 +16,8 @@ use pkgmngr_core::{backup, developer, failure, genres, scoop, summary, tools::To
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    admin, cache, collections, data, debug, github, history, icons, instance, leftovers, links, logos, meter, restart, selfupdate, settings, sizes, system,
-    tools, unelevated,
+    admin, cache, collections, data, debug, drivers, github, history, icons, instance, leftovers, links, logos, meter, restart, selfupdate, settings, sizes,
+    system, tools, unelevated,
 };
 
 /// Runs it here: the caller is already off the window's thread.
@@ -353,6 +353,11 @@ fn open_url(url: &str) -> Result<(), String> {
     opened.map(drop).map_err(|e| e.to_string())
 }
 
+/// Where Windows installs the driver updates it offers.
+pub fn open_windows_update() -> Result<(), String> {
+    open_url("ms-settings:windowsupdate-optionalupdates")
+}
+
 /// PkgMngr's own releases page, in the browser.
 pub fn open_releases() -> Result<(), String> {
     open_url(&format!("https://github.com/{}/releases", pkgmngr_core::selfupdate::REPO))
@@ -657,11 +662,42 @@ pub fn save_collections(lists: Vec<collections::Collection>) -> Result<(), Strin
 }
 
 /// Saves beside the exe, or where the user says. `None` when the dialog is cancelled.
-pub fn save_backup(owner: isize, apps: Vec<backup::App>, created: String, choose: bool) -> Result<Option<String>, String> {
+/// Returns the file and the drivers that could not be copied; `None` when the dialog is cancelled.
+static STOP_BACKUP: AtomicBool = AtomicBool::new(false);
+
+/// Ends a driver backup that is running; nothing of it is kept.
+pub fn stop_backup() {
+    STOP_BACKUP.store(true, Ordering::SeqCst);
+}
+
+/// Opens the folder with this file picked out.
+pub fn show_file(file: &str) -> Result<(), String> {
+    tools::explorer()?
+        .raw_arg(format!("/select,\"{file}\"")) // a path holds no quotes
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
+#[allow(clippy::too_many_arguments)] // one per choice on the page
+pub fn save_backup(
+    owner: isize,
+    apps: Vec<backup::App>,
+    chosen: Vec<pkgmngr_core::drivers::Driver>,
+    created: String,
+    part: String,
+    level: pkgmngr_core::drivers::Level,
+    choose: bool,
+    progress: impl FnMut(drivers::Progress),
+) -> Result<Option<(String, Vec<String>)>, String> {
+    STOP_BACKUP.store(false, Ordering::SeqCst);
     if created.len() != 10 || !created.chars().all(|c| c.is_ascii_digit() || c == '-') {
         return Err("unusable date".into());
     }
-    let name = format!("backup-{created}.json");
+    if !["", "mine", "windows", "drivers"].contains(&part.as_str()) {
+        return Err("unusable part".into());
+    }
+    let name = collections::backup_name(&created, &part);
     let file = if choose {
         match blocking(move || collections::pick(owner, Some(&name))).map_err(|e| e.to_string())? {
             Some(file) => file,
@@ -670,9 +706,16 @@ pub fn save_backup(owner: isize, apps: Vec<backup::App>, created: String, choose
     } else {
         data_file(&name)?
     };
-    let backup = collections::Backup { kind: collections::KIND.into(), created, apps };
+    let mut backup = collections::Backup { kind: collections::KIND.into(), created, part, apps, drivers_folder: String::new(), drivers: Vec::new() };
+    let mut failed = Vec::new();
+    if !chosen.is_empty() {
+        // The drivers first: the list is written only once their copies are complete.
+        let beside = file.parent().ok_or("no folder for the backup")?;
+        let done = drivers::back_up_here(&chosen, beside, &backup.created, level, &STOP_BACKUP, progress)?;
+        (backup.drivers_folder, backup.drivers, failed) = (done.folder, done.saved, done.failed);
+    }
     collections::write(&file, &backup)?;
-    Ok(Some(file.display().to_string()))
+    Ok(Some((file.display().to_string(), failed)))
 }
 
 #[derive(serde::Serialize)]
@@ -680,6 +723,9 @@ pub struct Saved {
     pub name: String,
     pub created: String,
     pub apps: usize,
+    pub drivers: usize,
+    /// As in the file: what was saved on its own.
+    pub part: String,
     /// How many are not installed now; unknown before the installed list was ever read.
     pub missing: Option<usize>,
 }
@@ -694,13 +740,25 @@ pub fn list_backups() -> Vec<Saved> {
             gone.install.len() + gone.by_hand.len()
         })
     };
-    collections::backups(&dir).into_iter().map(|(name, b)| Saved { name, missing: missing(&b.apps), created: b.created, apps: b.apps.len() }).collect()
+    collections::backups(&dir)
+        .into_iter()
+        .map(|(name, b)| Saved { name, missing: missing(&b.apps), apps: b.apps.len(), drivers: b.drivers.len(), created: b.created, part: b.part })
+        .collect()
 }
 
 /// To the Recycle Bin, and only a backup that is beside the exe.
 pub fn delete_backup(name: String) -> Result<(), String> {
-    let file = collections::backup_in(&data_dir().ok_or("no data folder")?, &name)?;
-    blocking(move || leftovers::trash(&file)).map_err(|e| e.to_string())?
+    let dir = data_dir().ok_or("no data folder")?;
+    let file = collections::backup_in(&dir, &name)?;
+    // Its drivers go with it, unless another backup there lists the same folder.
+    let folder = collections::read_backup(&file).map(|b| b.drivers_folder).unwrap_or_default();
+    let shared = collections::backups(&dir).iter().any(|(other, b)| *other != name && b.drivers_folder == folder);
+    let folder = (folder.starts_with("drivers-") && pkgmngr_core::drivers::plain(&folder) && !shared).then(|| dir.join(folder));
+    blocking(move || {
+        leftovers::trash(&file)?;
+        folder.filter(|f| f.is_dir()).map_or(Ok(()), |f| leftovers::trash(&f))
+    })
+    .map_err(|e| e.to_string())?
 }
 
 /// Opens the folder with the backup picked out.
@@ -723,6 +781,17 @@ pub fn open_backup(owner: isize, name: Option<String>) -> Result<Option<(String,
     let Some(file) = file else { return Ok(None) };
     let backup = collections::read_backup(&file).ok_or_else(|| trf("{} is not a PkgMngr backup", &[&file.display()]))?;
     Ok(Some((file.display().to_string(), backup)))
+}
+
+pub fn list_drivers() -> Result<Vec<pkgmngr_core::drivers::Driver>, String> {
+    drivers::list()
+}
+
+/// The drivers of the backup at `file`, checked against the folder beside it.
+pub fn check_drivers(file: &str, folder: &str, saved: &[pkgmngr_core::drivers::Saved]) -> Vec<drivers::Found> {
+    let installed = drivers::list().unwrap_or_default();
+    let beside = std::path::Path::new(file).parent().unwrap_or(std::path::Path::new(""));
+    drivers::check(beside, folder, saved, &installed)
 }
 
 pub fn export_collection(owner: isize, list: collections::Collection) -> Result<Option<String>, String> {
@@ -798,6 +867,9 @@ pub fn query(kind: String, text: String, off: Vec<String>, mut answered: impl Fn
             let query = query.clone();
             std::thread::spawn(move || github::list(&data, &query))
         });
+        // Windows Update is slow to answer, so it is asked beside the others too.
+        let wanted = matches!(query, Query::Updates) && !off.iter().any(|o| o == pkgmngr_core::drivers::SOURCE);
+        let offered = wanted.then(|| std::thread::spawn(drivers::offers));
         let mut listing = tools::list(&query, &off, |source| {
             managers.push(source.source);
             answered(source);
@@ -814,6 +886,12 @@ pub fn query(kind: String, text: String, off: Vec<String>, mut answered: impl Fn
                 Query::Installed => selfupdate::put_first(&mut listing.packages),
                 _ => {}
             }
+        }
+        match offered.map(std::thread::JoinHandle::join) {
+            Some(Ok(Ok(found))) => listing.packages.extend(found),
+            Some(Ok(Err(error))) => listing.errors.push(error),
+            Some(Err(_)) => listing.errors.push(tr("Windows Update could not be searched for drivers.")),
+            None => {}
         }
         // A partial list would hide a source's packages at the next start.
         if let Some(file) = file.filter(|_| listing.errors.is_empty()) {
@@ -948,7 +1026,9 @@ pub fn usage() -> Result<meter::Usage, String> {
 
 /// Which package managers were found.
 pub fn sources() -> Vec<(&'static str, bool)> {
-    Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).collect()
+    // Windows Update is always there; it is off until turned on.
+    let drivers = (pkgmngr_core::drivers::SOURCE, true);
+    Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).chain([drivers]).collect()
 }
 
 pub fn settings_file() -> Option<PathBuf> {

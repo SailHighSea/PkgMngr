@@ -1875,3 +1875,117 @@ msgstr "github-pre.json을 읽을 수 없습니다. 고치거나 삭제하세요
 
 msgid "{0} {1} {2}"
 msgstr "{2}년 {1} {0}일"
+
+msgid "Drivers {}"
+msgstr "드라이버 {}"
+
+msgid "{} of {} drivers picked"
+msgstr "드라이버 {1}개 중 {0}개 선택"
+
+msgid "in use"
+msgstr "사용 중"
+
+msgid "not used"
+msgstr "사용 안 함"
+
+msgid "network"
+msgstr "네트워크"
+
+msgid "Checking the drivers…"
+msgstr "드라이버를 확인하는 중…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr는 아직 드라이버를 설치하지 않습니다. 시험해 보지 않았기 때문입니다. 명령을 복사해 관리자 PowerShell에서 실행하세요."
+
+msgid "damaged or missing"
+msgstr "손상되었거나 없음"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "그래픽, 프린터, 펌웨어 드라이버는 선택되지 않습니다. 새로 받으세요. 파일과 드라이버 폴더는 Windows 드라이브가 아닌 곳에 보관하세요."
+
+msgid "Back up {} and {} drivers"
+msgstr "{} 및 드라이버 {}개 백업"
+
+msgid "Copy install commands ({})"
+msgstr "설치 명령 복사 ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "드라이버 복사 중 {}/{}…"
+
+msgid " {} drivers copied."
+msgstr " 드라이버 {}개를 복사했습니다."
+
+msgid " Not copied: {}"
+msgstr " 복사하지 못함: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows에서 드라이버 목록을 가져오지 못했습니다."
+
+msgid "Windows could not export the driver."
+msgstr "Windows에서 드라이버를 내보내지 못했습니다."
+
+msgid "Only drivers ({})"
+msgstr "드라이버만 ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Windows 앱만 ({})"
+
+msgid "Only my apps ({})"
+msgstr "내 앱만 ({})"
+
+msgid "Drivers only: {}"
+msgstr "드라이버만: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · 내 앱만"
+
+msgid "{} · Windows apps only"
+msgstr "{} · Windows 앱만"
+
+msgid "The driver could not be compressed."
+msgstr "드라이버를 압축하지 못했습니다."
+
+msgid "Compression: off"
+msgstr "압축: 안 함"
+
+msgid "Compression: normal"
+msgstr "압축: 보통"
+
+msgid "Compression: smallest"
+msgstr "압축: 최소 크기"
+
+msgid "Windows drivers"
+msgstr "Windows 드라이버"
+
+msgid "Open Windows Update"
+msgstr "Windows 업데이트 열기"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Windows 업데이트에서 제공하는 드라이버 업데이트"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Windows 업데이트에서 드라이버를 검색하지 못했습니다."
+
+msgid "Backing up drivers"
+msgstr "드라이버 백업 중"
+
+msgid "not copied"
+msgstr "복사 안 됨"
+
+msgid "copying…"
+msgstr "복사 중…"
+
+msgid "{} of {}"
+msgstr "{}/{}"
+
+msgid "Backup {}/{}"
+msgstr "백업 {}/{}"
+
+msgid "Running {}/{}"
+msgstr "실행 중 {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "중지했습니다. 저장된 것이 없습니다."
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows 업데이트에 드라이버 업데이트가 없습니다"

@@ -1875,3 +1875,117 @@ msgstr "github-pre.json を読み込めません。修正するか削除して�
 
 msgid "{0} {1} {2}"
 msgstr "{2}年{1}{0}日"
+
+msgid "Drivers {}"
+msgstr "ドライバー {}"
+
+msgid "{} of {} drivers picked"
+msgstr "ドライバー {1} 件中 {0} 件を選択"
+
+msgid "in use"
+msgstr "使用中"
+
+msgid "not used"
+msgstr "未使用"
+
+msgid "network"
+msgstr "ネットワーク"
+
+msgid "Checking the drivers…"
+msgstr "ドライバーを確認しています…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr はまだドライバーをインストールしません。動作が確認されていないためです。コマンドをコピーして、管理者の PowerShell で実行してください。"
+
+msgid "damaged or missing"
+msgstr "破損または欠落"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "グラフィック、プリンター、ファームウェアのドライバーは選択されていません。新しく入手してください。ファイルとドライバーのフォルダーは Windows ドライブ以外に保管してください。"
+
+msgid "Back up {} and {} drivers"
+msgstr "{} と {} 件のドライバーをバックアップ"
+
+msgid "Copy install commands ({})"
+msgstr "インストールコマンドをコピー ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "ドライバーをコピーしています {}/{}…"
+
+msgid " {} drivers copied."
+msgstr " ドライバー {} 件をコピーしました。"
+
+msgid " Not copied: {}"
+msgstr " コピーできませんでした: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows はドライバーの一覧を取得できませんでした。"
+
+msgid "Windows could not export the driver."
+msgstr "Windows はドライバーをエクスポートできませんでした。"
+
+msgid "Only drivers ({})"
+msgstr "ドライバーのみ ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Windows アプリのみ ({})"
+
+msgid "Only my apps ({})"
+msgstr "自分のアプリのみ ({})"
+
+msgid "Drivers only: {}"
+msgstr "ドライバーのみ: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · 自分のアプリのみ"
+
+msgid "{} · Windows apps only"
+msgstr "{} · Windows アプリのみ"
+
+msgid "The driver could not be compressed."
+msgstr "ドライバーを圧縮できませんでした。"
+
+msgid "Compression: off"
+msgstr "圧縮: なし"
+
+msgid "Compression: normal"
+msgstr "圧縮: 標準"
+
+msgid "Compression: smallest"
+msgstr "圧縮: 最小サイズ"
+
+msgid "Windows drivers"
+msgstr "Windows ドライバー"
+
+msgid "Open Windows Update"
+msgstr "Windows Update を開く"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Windows Update が提供するドライバー更新"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Windows Update でドライバーを検索できませんでした。"
+
+msgid "Backing up drivers"
+msgstr "ドライバーをバックアップ中"
+
+msgid "not copied"
+msgstr "コピーできませんでした"
+
+msgid "copying…"
+msgstr "コピー中…"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Backup {}/{}"
+msgstr "バックアップ {}/{}"
+
+msgid "Running {}/{}"
+msgstr "実行中 {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "停止しました。何も保存されていません。"
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows Update にドライバー更新はありません"

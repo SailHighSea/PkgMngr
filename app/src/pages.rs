@@ -88,14 +88,16 @@ impl Ui {
                 .map(|(at, &(name, found))| {
                     let setup = prefs::setup(name).filter(|_| !found);
                     let picked = setup.is_some_and(|(id, source, _)| state.picked.iter().any(|(k, _)| *k == format!("{source}\n{id}")));
-                    let note = if found {
+                    let note = if name == pkgmngr_core::drivers::SOURCE {
+                        tr("Driver updates offered by Windows Update")
+                    } else if found {
                         versions.get(name).cloned().flatten().unwrap_or_else(|| tr("Installed"))
                     } else {
                         setup.map_or_else(|| tr("Not installed"), |(_, _, how)| trf("Not installed · {}", &[&tr(how)]))
                     };
                     SourceRow {
                         name: name.into(),
-                        title: prefs::source_title(name).into(),
+                        title: if name == pkgmngr_core::drivers::SOURCE { tr("Windows drivers").into() } else { prefs::source_title(name).into() },
                         note: note.into(),
                         found,
                         on: !off.iter().any(|o| o == name),
@@ -314,8 +316,12 @@ pub fn chose(ui: &Rc<Ui>, key: &str, index: usize) {
 }
 
 pub fn set_source(ui: &Rc<Ui>, name: &str, on: bool) {
-    let off = prefs::set_source(&ui.state.borrow().off_sources(), name, on);
-    ui.save("off", &off);
+    if name == pkgmngr_core::drivers::SOURCE {
+        ui.save(name, if on { "on" } else { "off" });
+    } else {
+        let off = prefs::set_source(&ui.state.borrow().off_sources(), name, on);
+        ui.save("off", &off);
+    }
     if !on {
         ui.state.borrow_mut().picked.retain(|(_, i)| tool_of(&i.source) != name);
     }

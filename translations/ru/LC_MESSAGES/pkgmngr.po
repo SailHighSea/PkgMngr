@@ -1875,3 +1875,117 @@ msgstr "github-pre.json не читается. Исправьте или уда�
 
 msgid "{0} {1} {2}"
 msgstr "{0} {1} {2}"
+
+msgid "Drivers {}"
+msgstr "Драйверы {}"
+
+msgid "{} of {} drivers picked"
+msgstr "Выбрано драйверов: {} из {}"
+
+msgid "in use"
+msgstr "используется"
+
+msgid "not used"
+msgstr "не используется"
+
+msgid "network"
+msgstr "сеть"
+
+msgid "Checking the drivers…"
+msgstr "Проверка драйверов…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr пока не устанавливает драйверы: это не проверено. Скопируйте команды и выполните их в PowerShell от имени администратора."
+
+msgid "damaged or missing"
+msgstr "повреждён или отсутствует"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "Драйверы видеокарты, принтера и прошивок не отмечены: скачайте их заново. Храните файл и папку с драйверами не на диске Windows."
+
+msgid "Back up {} and {} drivers"
+msgstr "Сохранить: {} и драйверы ({})"
+
+msgid "Copy install commands ({})"
+msgstr "Копировать команды установки ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "Копирование драйвера {} из {}…"
+
+msgid " {} drivers copied."
+msgstr " Скопировано драйверов: {}."
+
+msgid " Not copied: {}"
+msgstr " Не скопированы: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows не смогла получить список драйверов."
+
+msgid "Windows could not export the driver."
+msgstr "Windows не смогла экспортировать драйвер."
+
+msgid "Only drivers ({})"
+msgstr "Только драйверы ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Только приложения Windows ({})"
+
+msgid "Only my apps ({})"
+msgstr "Только мои приложения ({})"
+
+msgid "Drivers only: {}"
+msgstr "Только драйверы: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · только мои приложения"
+
+msgid "{} · Windows apps only"
+msgstr "{} · только приложения Windows"
+
+msgid "The driver could not be compressed."
+msgstr "Не удалось сжать драйвер."
+
+msgid "Compression: off"
+msgstr "Сжатие: нет"
+
+msgid "Compression: normal"
+msgstr "Сжатие: обычное"
+
+msgid "Compression: smallest"
+msgstr "Сжатие: максимальное"
+
+msgid "Windows drivers"
+msgstr "Драйверы Windows"
+
+msgid "Open Windows Update"
+msgstr "Открыть Центр обновления Windows"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Обновления драйверов из Центра обновления Windows"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Не удалось выполнить поиск драйверов в Центре обновления Windows."
+
+msgid "Backing up drivers"
+msgstr "Копирование драйверов"
+
+msgid "not copied"
+msgstr "не скопирован"
+
+msgid "copying…"
+msgstr "копируется…"
+
+msgid "{} of {}"
+msgstr "{} из {}"
+
+msgid "Backup {}/{}"
+msgstr "Копия {}/{}"
+
+msgid "Running {}/{}"
+msgstr "Выполняется {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "Остановлено. Ничего не сохранено."
+
+msgid "Windows Update offers no driver updates"
+msgstr "Центр обновления Windows не предлагает обновлений драйверов"

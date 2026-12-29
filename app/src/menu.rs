@@ -55,6 +55,18 @@ pub fn package(tab: Page, p: &Package, about: About) -> Vec<Entry> {
     let free = !about.running && !cut;
     let toggle = |id: &str, text: &str, undo: &str, ticked: bool, enabled: bool| entry(id, if ticked { undo } else { text }, enabled);
     let mut menu = Vec::new();
+    // Windows installs these itself, so there is nothing to tick.
+    if p.source == pkgmngr_core::drivers::SOURCE {
+        menu.push(entry("winupdate", tr("Open Windows Update"), true));
+        if let Some(new) = &p.available {
+            menu.push(line());
+            menu.push(noted("skip", trf("Skip version {}", &[&new]), !about.running, &tr("The next release is offered again")));
+            menu.push(noted("ignore", tr("Ignore all updates"), !about.running, &tr("Until you stop ignoring it")));
+        }
+        menu.push(line());
+        menu.push(entry("name", tr("Copy name"), true));
+        return menu;
+    }
     menu.push(match tab {
         _ if about.fresh && !about.ticked => entry("get", tr("Get…"), !about.running),
         Page::Search => toggle("tick", &tr("Select to install"), &tr("Do not install"), about.ticked, free),

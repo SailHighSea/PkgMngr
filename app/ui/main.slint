@@ -58,6 +58,11 @@ export component App inherits Window {
     in property <bool> can-clear;
     in property <bool> running;
     in property <bool> picking;
+    // What is running, for the status bar, with its bar; empty when nothing is.
+    in property <string> working;
+    in property <string> working-bar;
+    in property <bool> backup-folder;
+    callback open-backup();
     in property <string> command;
     in property <string> ticked;
     // Names of open apps to be updated; asked about before anything runs.
@@ -567,6 +572,7 @@ export component App inherits Window {
                     terminal: root.terminal; ticked: root.ticked; run-label: root.run-label;
                     can-run: root.can-run; can-clear: root.can-clear; running: root.running;
                     command: root.command; open-apps: root.open-apps;
+                    backup-folder: root.backup-folder; open-backup() => { root.open-backup(); }
                     jobs: root.jobs; job-style: root.job-style; total: root.total;
                     leftovers: root.leftovers; remove-label: root.remove-label; can-remove: root.can-remove;
                     leftovers-waiting: root.leftovers-waiting; leftovers-busy: root.leftovers-busy;
@@ -606,7 +612,8 @@ export component App inherits Window {
             Rectangle { y: 0; height: 1px; background: Theme.edge; }
             HorizontalLayout {
                 padding-top: 1px;
-                Segment { text: root.notice != "" ? root.notice : (root.running ? @tr("Running") : root.busy ? @tr("Checking") : @tr("Ready")).to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
+                Segment { text: root.notice != "" ? root.notice : root.working != "" ? root.working : (root.running ? @tr("Running") : root.busy ? @tr("Checking") : @tr("Ready")).to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
+                Segment { text: root.working-bar; ink: Theme.accent; }
                 Segment { text: root.installed-total; }
                 Segment { text: root.updates-total; ink: Theme.fail; }
                 Rectangle { horizontal-stretch: 1; Rectangle { x: parent.width - 1px; width: 1px; background: Theme.edge; } }

@@ -71,13 +71,15 @@ pub struct State {
     pub machine: HashSet<String>,
 }
 
+use pkgmngr_core::drivers::SOURCE as DRIVERS;
+
 pub fn key(p: &Package) -> String {
     format!("{}\n{}", p.source, p.id)
 }
 
 /// winget also reports "msstore" and nothing at all.
 pub fn tool_of(source: &str) -> &str {
-    if matches!(source, "scoop" | "choco" | "pip" | "npm" | "cargo" | "github") {
+    if matches!(source, "scoop" | "choco" | "pip" | "npm" | "cargo" | "github" | "drivers") {
         source
     } else {
         "winget"
@@ -130,7 +132,13 @@ impl State {
     }
 
     pub fn off_sources(&self) -> Vec<String> {
-        serde_json::from_str(self.setting("off", "[]")).unwrap_or_default()
+        let mut off: Vec<String> = serde_json::from_str(self.setting("off", "[]")).unwrap_or_default();
+        // Windows drivers are off until turned on, unlike the package managers.
+        off.retain(|o| o != DRIVERS);
+        if self.setting(DRIVERS, "off") != "on" {
+            off.push(DRIVERS.into());
+        }
+        off
     }
 
     /// Whether an update is hidden: all of an app's, or this one version.
@@ -151,6 +159,13 @@ impl State {
         let off = self.off_sources();
         let rows = self.list(tab).and_then(|l| l.rows.as_deref()).unwrap_or_default();
         rows.iter().filter(|p| !off.iter().any(|o| o == tool_of(&p.source))).filter(|p| tab != Page::Updates || !self.ignored(p)).collect()
+    }
+
+    /// Windows Update was asked for drivers, with success, and offered none. An empty list
+    /// would otherwise look as if nothing had happened.
+    pub fn no_driver_offers(&self) -> bool {
+        let asked = self.list(Page::Updates).filter(|l| !l.busy && l.error.is_empty()).and_then(|l| l.rows.as_deref());
+        !self.off_sources().iter().any(|o| o == DRIVERS) && asked.is_some_and(|rows| !rows.iter().any(|p| p.source == DRIVERS))
     }
 
     /// The sources among a tab's rows, for its chips, in the order they first appear.
@@ -232,6 +247,10 @@ impl State {
     pub fn toggle(&mut self, key_wanted: &str) {
         let Some((_, action)) = self.tab.list() else { return };
         let Some(p) = self.shown().into_iter().find(|p| key(p) == key_wanted).cloned() else { return };
+        // Windows installs its driver updates; there is no command to tick.
+        if p.source == DRIVERS {
+            return;
+        }
         // It cannot remove itself.
         if action == Action::Uninstall && is_this_app(&p) {
             return;
@@ -327,6 +346,32 @@ mod tests {
         state.list_mut(Page::Installed).unwrap().rows = Some(vec![package("SailHighSea/PkgMngr", "github", None)]);
         state.toggle("github\nSailHighSea/PkgMngr");
         assert!(state.items().is_empty(), "it cannot remove itself");
+    }
+
+    #[test]
+    fn an_empty_answer_about_drivers_is_said() {
+        let mut state = State::default();
+        state.list_mut(Page::Updates).unwrap().rows = Some(Vec::new());
+        assert!(!state.no_driver_offers(), "the source is off");
+        state.settings.insert("drivers".into(), "on".into());
+        assert!(state.no_driver_offers());
+        state.list_mut(Page::Updates).unwrap().busy = true;
+        assert!(!state.no_driver_offers(), "not answered yet");
+        state.list_mut(Page::Updates).unwrap().busy = false;
+        state.list_mut(Page::Updates).unwrap().rows = Some(vec![package("abc", "drivers", Some("2"))]);
+        assert!(!state.no_driver_offers());
+    }
+
+    #[test]
+    fn windows_drivers_are_off_until_turned_on_and_never_ticked() {
+        let mut state = State { tab: Page::Updates, ..State::default() };
+        state.list_mut(Page::Updates).unwrap().rows = Some(vec![package("abc", "drivers", Some("2"))]);
+        assert!(state.off_sources().contains(&"drivers".to_string()) && state.offered(Page::Updates).is_empty());
+        state.settings.insert("drivers".into(), "on".into());
+        assert_eq!(state.offered(Page::Updates).len(), 1);
+        state.select_all(true);
+        state.toggle("drivers\nabc");
+        assert!(state.items().is_empty());
     }
 
     #[test]

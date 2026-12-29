@@ -1875,3 +1875,117 @@ msgstr "github-pre.json est illisible. Corrigez-le ou supprimez-le."
 
 msgid "{0} {1} {2}"
 msgstr "{0} {1} {2}"
+
+msgid "Drivers {}"
+msgstr "Pilotes {}"
+
+msgid "{} of {} drivers picked"
+msgstr "{} pilotes choisis sur {}"
+
+msgid "in use"
+msgstr "utilisé"
+
+msgid "not used"
+msgstr "non utilisé"
+
+msgid "network"
+msgstr "réseau"
+
+msgid "Checking the drivers…"
+msgstr "Vérification des pilotes…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr n’installe pas encore les pilotes : cela n’a pas été essayé. Copiez les commandes et exécutez-les dans PowerShell en administrateur."
+
+msgid "damaged or missing"
+msgstr "abîmé ou manquant"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "Les pilotes graphiques, d’imprimante et de micrologiciel ne sont pas cochés : prenez-les à neuf. Gardez le fichier et son dossier de pilotes hors du lecteur Windows."
+
+msgid "Back up {} and {} drivers"
+msgstr "Sauvegarder {} et {} pilotes"
+
+msgid "Copy install commands ({})"
+msgstr "Copier les commandes d’installation ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "Copie du pilote {} sur {}…"
+
+msgid " {} drivers copied."
+msgstr " {} pilotes copiés."
+
+msgid " Not copied: {}"
+msgstr " Non copiés : {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows n’a pas pu lister les pilotes."
+
+msgid "Windows could not export the driver."
+msgstr "Windows n’a pas pu exporter le pilote."
+
+msgid "Only drivers ({})"
+msgstr "Pilotes seuls ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Applis Windows seules ({})"
+
+msgid "Only my apps ({})"
+msgstr "Mes applis seules ({})"
+
+msgid "Drivers only: {}"
+msgstr "Pilotes seuls : {}"
+
+msgid "{} · my apps only"
+msgstr "{} · mes applis seules"
+
+msgid "{} · Windows apps only"
+msgstr "{} · applis Windows seules"
+
+msgid "The driver could not be compressed."
+msgstr "Le pilote n’a pas pu être compressé."
+
+msgid "Compression: off"
+msgstr "Compression : aucune"
+
+msgid "Compression: normal"
+msgstr "Compression : normale"
+
+msgid "Compression: smallest"
+msgstr "Compression : maximale"
+
+msgid "Windows drivers"
+msgstr "Pilotes Windows"
+
+msgid "Open Windows Update"
+msgstr "Ouvrir Windows Update"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Mises à jour de pilotes proposées par Windows Update"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "Impossible de rechercher des pilotes dans Windows Update."
+
+msgid "Backing up drivers"
+msgstr "Sauvegarde des pilotes"
+
+msgid "not copied"
+msgstr "non copié"
+
+msgid "copying…"
+msgstr "copie…"
+
+msgid "{} of {}"
+msgstr "{} sur {}"
+
+msgid "Backup {}/{}"
+msgstr "Sauvegarde {}/{}"
+
+msgid "Running {}/{}"
+msgstr "Exécution {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "Arrêté. Rien n’a été enregistré."
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows Update ne propose aucune mise à jour de pilote"

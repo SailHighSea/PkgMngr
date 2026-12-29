@@ -1,7 +1,10 @@
 //! Portable apps from GitHub releases: kept in `PkgMngrData\apps`, listed in `github.json`.
 //! Downloading, hashing and unpacking use the `curl`, `certutil` and `tar` that come with Windows.
 
-use pkgmngr_core::{i18n::{tr, trf}, summary::progress_line};
+use pkgmngr_core::{
+    i18n::{tr, trf},
+    summary::progress_line,
+};
 use std::{
     fs,
     path::{Path, PathBuf},

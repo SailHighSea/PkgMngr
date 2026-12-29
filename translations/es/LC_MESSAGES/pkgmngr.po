@@ -1875,3 +1875,117 @@ msgstr "No se puede leer github-pre.json. Arréglalo o elimínalo."
 
 msgid "{0} {1} {2}"
 msgstr "{0} {1} {2}"
+
+msgid "Drivers {}"
+msgstr "Controladores {}"
+
+msgid "{} of {} drivers picked"
+msgstr "{} de {} controladores elegidos"
+
+msgid "in use"
+msgstr "en uso"
+
+msgid "not used"
+msgstr "sin usar"
+
+msgid "network"
+msgstr "red"
+
+msgid "Checking the drivers…"
+msgstr "Comprobando los controladores…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr todavía no instala controladores: no se ha probado. Copia los comandos y ejecútalos en PowerShell como administrador."
+
+msgid "damaged or missing"
+msgstr "dañado o ausente"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "Los controladores de gráficos, impresora y firmware no están marcados: consíguelos nuevos. Guarda el archivo y su carpeta de controladores fuera de la unidad de Windows."
+
+msgid "Back up {} and {} drivers"
+msgstr "Guardar {} y {} controladores"
+
+msgid "Copy install commands ({})"
+msgstr "Copiar comandos de instalación ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "Copiando controlador {} de {}…"
+
+msgid " {} drivers copied."
+msgstr " {} controladores copiados."
+
+msgid " Not copied: {}"
+msgstr " No copiados: {}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows no pudo listar los controladores."
+
+msgid "Windows could not export the driver."
+msgstr "Windows no pudo exportar el controlador."
+
+msgid "Only drivers ({})"
+msgstr "Solo controladores ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "Solo apps de Windows ({})"
+
+msgid "Only my apps ({})"
+msgstr "Solo mis apps ({})"
+
+msgid "Drivers only: {}"
+msgstr "Solo controladores: {}"
+
+msgid "{} · my apps only"
+msgstr "{} · solo mis apps"
+
+msgid "{} · Windows apps only"
+msgstr "{} · solo apps de Windows"
+
+msgid "The driver could not be compressed."
+msgstr "No se pudo comprimir el controlador."
+
+msgid "Compression: off"
+msgstr "Compresión: no"
+
+msgid "Compression: normal"
+msgstr "Compresión: normal"
+
+msgid "Compression: smallest"
+msgstr "Compresión: máxima"
+
+msgid "Windows drivers"
+msgstr "Controladores de Windows"
+
+msgid "Open Windows Update"
+msgstr "Abrir Windows Update"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Actualizaciones de controladores ofrecidas por Windows Update"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "No se pudo buscar controladores en Windows Update."
+
+msgid "Backing up drivers"
+msgstr "Copiando controladores"
+
+msgid "not copied"
+msgstr "no copiado"
+
+msgid "copying…"
+msgstr "copiando…"
+
+msgid "{} of {}"
+msgstr "{} de {}"
+
+msgid "Backup {}/{}"
+msgstr "Copia {}/{}"
+
+msgid "Running {}/{}"
+msgstr "Ejecutando {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "Detenido. No se guardó nada."
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows Update no ofrece actualizaciones de controladores"

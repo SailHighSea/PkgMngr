@@ -209,6 +209,8 @@ export component TerminalPane inherits Rectangle {
     in property <bool> picking;
     // Narrow and idle: only the bar is left.
     in property <bool> folded;
+    in property <bool> backup-folder;
+    callback open-backup();
     callback run();
     callback clear();
     callback copied();
@@ -329,6 +331,11 @@ export component TerminalPane inherits Rectangle {
                         default-font-family: Theme.mono;
                         default-font-size: 12px;
                     }
+                }
+                if root.backup-folder: HorizontalLayout {
+                    padding-left: 14px;
+                    alignment: start;
+                    Button { text: @tr("Open folder"); ink: Theme.term-text; line: Theme.term-edge; clicked => { root.open-backup(); } }
                 }
                 if root.leftovers.length > 0: Leftovers {
                     lines: root.leftovers;

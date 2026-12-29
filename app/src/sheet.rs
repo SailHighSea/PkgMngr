@@ -32,13 +32,14 @@ pub struct Act {
     pub danger: bool,
 }
 
-/// How tall the lines are together, as `sheet.slint` draws them. A list cannot say so
-/// itself, and the buttons under it sit where it ends.
+/// How tall the rows are together, as `sheet.slint` draws them. A list cannot say so
+/// itself, and the buttons under it sit where it ends. Sentences are left out: how many
+/// lines one wraps to depends on the width and the language, so the window measures them.
 pub fn height(lines: &[Line]) -> f32 {
     lines
         .iter()
         .map(|l| match l.kind {
-            0 | 1 => 16.0 + 18.0 * l.text.chars().count().div_ceil(100).max(1) as f32,
+            0 | 1 => 0.0,
             2 => 36.0,
             3 => 40.0,
             4 => 32.0,
@@ -61,4 +62,15 @@ pub fn act(id: &'static str, text: impl Into<String>, icon: &'static str, primar
 
 pub fn many(n: usize, word: &str) -> String {
     format!("{n} {word}{}", if n == 1 { "" } else { "s" })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sentences_are_measured_by_the_window_and_rows_here() {
+        let card = Line { kind: 7, ..Line::default() };
+        assert_eq!(height(&[remark("long ".repeat(60)), error("x"), card]), 49.0);
+    }
 }

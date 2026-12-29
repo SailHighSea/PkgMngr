@@ -1875,3 +1875,117 @@ msgstr "无法读取 github-pre.json。请修复或删除。"
 
 msgid "{0} {1} {2}"
 msgstr "{2}年{1}{0}日"
+
+msgid "Drivers {}"
+msgstr "驱动 {}"
+
+msgid "{} of {} drivers picked"
+msgstr "已选 {} 个驱动，共 {} 个"
+
+msgid "in use"
+msgstr "使用中"
+
+msgid "not used"
+msgstr "未使用"
+
+msgid "network"
+msgstr "网络"
+
+msgid "Checking the drivers…"
+msgstr "正在检查驱动…"
+
+msgid "PkgMngr does not install drivers yet: it has not been tried. Copy the commands and run them in an administrator PowerShell."
+msgstr "PkgMngr 尚不安装驱动：此功能未经试用。请复制命令，在管理员 PowerShell 中运行。"
+
+msgid "damaged or missing"
+msgstr "已损坏或缺失"
+
+msgid "Graphics, printer and firmware drivers are not ticked: get those fresh. Keep the file and its drivers folder off the Windows drive."
+msgstr "显卡、打印机和固件驱动未勾选：请重新获取。请将备份文件及其驱动文件夹保存在 Windows 驱动器以外。"
+
+msgid "Back up {} and {} drivers"
+msgstr "备份 {} 和 {} 个驱动"
+
+msgid "Copy install commands ({})"
+msgstr "复制安装命令 ({})"
+
+msgid "Copying driver {} of {}…"
+msgstr "正在复制驱动 {}/{}…"
+
+msgid " {} drivers copied."
+msgstr " 已复制 {} 个驱动。"
+
+msgid " Not copied: {}"
+msgstr " 未复制：{}"
+
+msgid "Windows could not list the drivers."
+msgstr "Windows 无法列出驱动。"
+
+msgid "Windows could not export the driver."
+msgstr "Windows 无法导出驱动。"
+
+msgid "Only drivers ({})"
+msgstr "仅驱动程序 ({})"
+
+msgid "Only Windows apps ({})"
+msgstr "仅 Windows 应用 ({})"
+
+msgid "Only my apps ({})"
+msgstr "仅我的应用 ({})"
+
+msgid "Drivers only: {}"
+msgstr "仅驱动程序：{}"
+
+msgid "{} · my apps only"
+msgstr "{} · 仅我的应用"
+
+msgid "{} · Windows apps only"
+msgstr "{} · 仅 Windows 应用"
+
+msgid "The driver could not be compressed."
+msgstr "无法压缩该驱动程序。"
+
+msgid "Compression: off"
+msgstr "压缩：关闭"
+
+msgid "Compression: normal"
+msgstr "压缩：标准"
+
+msgid "Compression: smallest"
+msgstr "压缩：最小"
+
+msgid "Windows drivers"
+msgstr "Windows 驱动程序"
+
+msgid "Open Windows Update"
+msgstr "打开 Windows 更新"
+
+msgid "Driver updates offered by Windows Update"
+msgstr "Windows 更新提供的驱动程序更新"
+
+msgid "Windows Update could not be searched for drivers."
+msgstr "无法在 Windows 更新中搜索驱动程序。"
+
+msgid "Backing up drivers"
+msgstr "正在备份驱动程序"
+
+msgid "not copied"
+msgstr "未复制"
+
+msgid "copying…"
+msgstr "正在复制…"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Backup {}/{}"
+msgstr "备份 {}/{}"
+
+msgid "Running {}/{}"
+msgstr "正在运行 {}/{}"
+
+msgid "Stopped. Nothing was saved."
+msgstr "已停止。未保存任何内容。"
+
+msgid "Windows Update offers no driver updates"
+msgstr "Windows 更新未提供驱动程序更新"

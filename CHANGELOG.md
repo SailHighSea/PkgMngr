@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- A sentence above a list on Collections or Cleanup that wrapped to two lines was cut off, and the list scrolled although it fitted.
 - A download from GitHub, the app's own update included, moves the progress bar instead of staying at 0%.
 - Progress drawn by Chocolatey, pip, Scoop and cargo moves the progress bar too. npm gives no figure to show.
 - Some Chinese characters in package names showed as blanks.
@@ -16,6 +17,10 @@
 - The window is drawn with Slint instead of a web view. WebView2 is no longer needed, and PkgMngr starts faster and uses much less memory. Settings, History, collections and backups stay. The dashed row lines and the focus ring on rows are gone. Pages rise into place and switches glide as before; a pressed button dims where it used to shrink.
 
 ### Added
+- A driver backup is followed in the Terminal, driver by driver, with Stop; the status bar shows how far a backup or a run is.
+- "Windows drivers" in Settings → Sources, off by default: driver updates from Windows Update are listed under Updates, with a button that opens Windows Update to install them; when there are none, Updates says so.
+- Backups can hold drivers: Back up has a Drivers list, and Restore checks the copies and gives the commands to install them. PkgMngr does not install drivers itself yet. Each driver is kept as its own named .7z, with compression off, normal or smallest.
+- Each Back up chip has its own button (Only my apps, Only Windows apps, Only drivers), saved as a separate file that leaves the whole backup alone.
 - German, Spanish, French, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese. PkgMngr follows the language Windows is shown in, English otherwise. The translations were written by an AI and have not been checked by native speakers.
 - Settings has "Row height": Compact, Normal or Comfortable rows.
 - History notes an app removed outside PkgMngr when the Installed list is next read.

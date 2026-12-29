@@ -46,6 +46,13 @@ fn the_source_chips_wrap() {
     assert!(row.contains("FlexboxLayout") && row.contains("flex-wrap: wrap") && !row.contains("Flickable"));
 }
 
+/// A sentence that wrapped to two lines made the list too short, so it scrolled and cut it off.
+#[test]
+fn a_list_is_as_tall_as_its_wrapped_sentences() {
+    let sheet = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/sheet.slint")).unwrap();
+    assert!(sheet.contains("max-height: max(48px, root.tall + sentences.preferred-height);"));
+}
+
 /// A longer language must wrap or stack, not run past the edge of the page.
 #[test]
 fn long_words_have_somewhere_to_go() {

@@ -160,7 +160,8 @@ impl Ui {
             .sources
             .borrow()
             .iter()
-            .filter(|(_, there)| *there)
+            // Windows Update has no version to show.
+            .filter(|(name, there)| *there && *name != pkgmngr_core::drivers::SOURCE)
             .map(|(name, _)| {
                 let value = versions.get(name).map_or("…".into(), |v| v.clone().unwrap_or_else(|| "–".into()));
                 Fact { name: (*name).into(), value: value.into(), tone: 0 }

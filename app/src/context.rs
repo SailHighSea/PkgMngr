@@ -190,7 +190,14 @@ pub fn named(ui: &Rc<Ui>, name: &str) {
     added(ui, result);
 }
 
-fn copy(ui: &Rc<Ui>, text: &str) {
+/// The page of Settings where Windows installs driver updates.
+pub(crate) fn windows_update(ui: &Rc<Ui>) {
+    if let Err(error) = api::open_windows_update() {
+        ui.flash(&error);
+    }
+}
+
+pub(crate) fn copy(ui: &Rc<Ui>, text: &str) {
     if let Some(app) = ui.window.upgrade() {
         app.invoke_copy_text(text.into());
         ui.flash("✓ Copied");
@@ -282,6 +289,7 @@ pub fn chose(ui: &Rc<Ui>, id: &str) {
             }
             "change" => apps::choose_folder(ui, apps::Wanted { id: p.id, name: p.name }),
             "forget" => apps::stop_tracking(ui, &p.id),
+            "winupdate" => windows_update(ui),
             "news" => open_page(ui, &p, true),
             "website" => open_page(ui, &p, false),
             "badge" => copy(ui, &menu::badge(&p.id)),
