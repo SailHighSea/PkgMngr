@@ -21,9 +21,16 @@ fn parts(version: &str) -> Option<(Vec<u64>, Option<&str>)> {
     Some((numbers, pre))
 }
 
-/// "beta.10" comes after "beta.9".
+/// "beta.10" comes after "beta.9", and "dev11" after "dev9": numbers inside a word count as numbers.
 fn pre_key(pre: &str) -> Vec<(u64, &str)> {
-    pre.split(['.', '-']).map(|w| w.parse().map_or((u64::MAX, w), |n| (n, ""))).collect()
+    pre.split(['.', '-'])
+        .flat_map(|word| {
+            let (text, number) = word.split_at(word.trim_end_matches(|c: char| c.is_ascii_digit()).len());
+            [text, number]
+        })
+        .filter(|w| !w.is_empty())
+        .map(|w| w.parse().map_or((u64::MAX, w), |n| (n, "")))
+        .collect()
 }
 
 /// Whether `tag` is a later version than `current`. A finished version comes after its own

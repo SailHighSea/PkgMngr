@@ -1989,3 +1989,45 @@ msgstr "중지했습니다. 저장된 것이 없습니다."
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows 업데이트에 드라이버 업데이트가 없습니다"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS 업데이트"
+
+msgid "Pause Windows Update"
+msgstr "Windows 업데이트 일시 중지"
+
+msgid "Resume updates"
+msgstr "업데이트 다시 시작"
+
+msgid "Restart as administrator"
+msgstr "관리자로 다시 시작"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "일시 중지하는 동안 Windows는 보안 수정을 포함해 어떤 업데이트도 설치하지 않습니다. 아직 시험되지 않았습니다. 사용한 뒤 Windows의 화면을 확인하세요."
+
+msgid "Not paused"
+msgstr "일시 중지 안 됨"
+
+msgid "Paused until {}"
+msgstr "{}까지 일시 중지됨"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Windows 업데이트를 일시 중지하려면 관리자 권한이 필요합니다."
+
+msgid "Windows Update was not changed: {}"
+msgstr "Windows 업데이트를 변경하지 못했습니다: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "관리자 권한으로 모든 사용자용 다시 시도"
+
+msgid "Retry as admin"
+msgstr "관리자 권한으로 다시 시도"
+
+msgid "Drivers"
+msgstr "드라이버"
+
+msgid "Pause updates"
+msgstr "업데이트 일시 중지"
+
+msgid "Paused until you resume"
+msgstr "다시 시작할 때까지 일시 중지됨"

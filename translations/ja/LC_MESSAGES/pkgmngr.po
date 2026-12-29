@@ -1989,3 +1989,45 @@ msgstr "停止しました。何も保存されていません。"
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows Update にドライバー更新はありません"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS UPDATE"
+
+msgid "Pause Windows Update"
+msgstr "Windows Update を一時停止"
+
+msgid "Resume updates"
+msgstr "更新を再開"
+
+msgid "Restart as administrator"
+msgstr "管理者として再起動"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "一時停止中は、セキュリティ修正を含め Windows は更新をインストールしません。これはまだ試されていません。使用後は Windows の画面を確認してください。"
+
+msgid "Not paused"
+msgstr "停止していません"
+
+msgid "Paused until {}"
+msgstr "{} まで一時停止中"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Windows Update の一時停止には管理者権限が必要です。"
+
+msgid "Windows Update was not changed: {}"
+msgstr "Windows Update は変更されませんでした: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "管理者として全ユーザー向けに再試行"
+
+msgid "Retry as admin"
+msgstr "管理者として再試行"
+
+msgid "Drivers"
+msgstr "ドライバー"
+
+msgid "Pause updates"
+msgstr "更新を一時停止"
+
+msgid "Paused until you resume"
+msgstr "再開するまで一時停止中"

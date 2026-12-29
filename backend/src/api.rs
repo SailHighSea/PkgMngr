@@ -353,6 +353,24 @@ fn open_url(url: &str) -> Result<(), String> {
     opened.map(drop).map_err(|e| e.to_string())
 }
 
+/// The day a pause of Windows Update ends, while one runs.
+pub fn updates_paused_until() -> Option<String> {
+    crate::pause::until()
+}
+
+/// Pauses Windows Update until resumed, or resumes it.
+pub fn pause_updates(paused: bool) -> Result<(), String> {
+    if !admin::is_elevated() {
+        return Err(tr("Pausing Windows Update needs administrator rights."));
+    }
+    crate::pause::change(paused)
+}
+
+/// Windows' own page, to check or change the pause there.
+pub fn open_update_settings() -> Result<(), String> {
+    open_url("ms-settings:windowsupdate")
+}
+
 /// Where Windows installs the driver updates it offers.
 pub fn open_windows_update() -> Result<(), String> {
     open_url("ms-settings:windowsupdate-optionalupdates")

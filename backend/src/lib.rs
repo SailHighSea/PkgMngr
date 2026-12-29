@@ -15,6 +15,7 @@ pub mod leftovers;
 pub mod links;
 pub mod logos;
 pub mod meter;
+pub mod pause;
 pub mod restart;
 pub mod runner;
 pub mod selfupdate;

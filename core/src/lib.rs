@@ -18,6 +18,7 @@ pub mod logo;
 pub mod names;
 pub mod npm;
 pub mod pages;
+pub mod pause;
 pub mod pip;
 pub mod restart;
 pub mod scoop;

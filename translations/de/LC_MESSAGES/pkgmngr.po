@@ -1989,3 +1989,45 @@ msgstr "Gestoppt. Nichts wurde gespeichert."
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows Update bietet keine Treiberupdates an"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS UPDATE"
+
+msgid "Pause Windows Update"
+msgstr "Windows Update anhalten"
+
+msgid "Resume updates"
+msgstr "Updates fortsetzen"
+
+msgid "Restart as administrator"
+msgstr "Als Administrator neu starten"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "Während der Pause installiert Windows keine Updates, auch keine Sicherheitsupdates. Dies wurde noch nicht erprobt: Prüfen Sie danach die Windows-eigene Seite."
+
+msgid "Not paused"
+msgstr "Nicht angehalten"
+
+msgid "Paused until {}"
+msgstr "Angehalten bis {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Zum Anhalten von Windows Update sind Administratorrechte nötig."
+
+msgid "Windows Update was not changed: {}"
+msgstr "Windows Update wurde nicht geändert: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "Für alle als Administrator wiederholen"
+
+msgid "Retry as admin"
+msgstr "Als Administrator wiederholen"
+
+msgid "Drivers"
+msgstr "Treiber"
+
+msgid "Pause updates"
+msgstr "Updates anhalten"
+
+msgid "Paused until you resume"
+msgstr "Angehalten, bis Sie fortsetzen"

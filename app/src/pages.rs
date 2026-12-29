@@ -13,6 +13,7 @@ use pkgmngr_backend::{
 use pkgmngr_core::{history::Entry, Action};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
+use crate::saved;
 use crate::{
     history, left,
     models::show,
@@ -74,6 +75,15 @@ impl Ui {
             })
             .collect();
         show!(app, get_prefs, set_prefs, prefs);
+        let until = api::updates_paused_until();
+        app.set_paused(until.is_some());
+        let note = match until {
+            None => tr("Not paused"),
+            // Ours has no real end; Windows' own page gives one.
+            Some(day) if pkgmngr_core::pause::FOREVER.starts_with(&day) => tr("Paused until you resume"),
+            Some(day) => trf("Paused until {}", &[&saved::day_text(&day)]),
+        };
+        app.set_pause_note(note.into());
         let off = state.off_sources();
         let versions = self.versions.borrow();
         let running = self.run.borrow().active();

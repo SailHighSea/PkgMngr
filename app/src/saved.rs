@@ -78,6 +78,8 @@ pub struct Saves {
     /// Back up shows the drivers.
     on_drivers: bool,
     left_out: HashSet<String>,
+    /// The Drivers tick beside Back up is off: the whole backup holds apps only.
+    without_drivers: bool,
     /// Back up even though the list may lack apps.
     pub anyway: bool,
 
@@ -517,6 +519,10 @@ impl Saves {
         self.kept.iter().flatten().filter(|k| !self.left_out.contains(&k.app.id)).map(|k| k.app.clone()).collect()
     }
 
+    pub fn toggle_with_drivers(&mut self) {
+        self.without_drivers = !self.without_drivers;
+    }
+
     /// The button that saves only what the tab shown lists.
     fn tab_act(&self, held: bool) -> Act {
         let (part, apps, drivers) = self.contents(true);
@@ -532,7 +538,8 @@ impl Saves {
     /// What to save: everything, or with `tab` only what the tab shown lists.
     pub fn contents(&self, tab: bool) -> (&'static str, Vec<App>, Vec<Driver>) {
         if !tab {
-            return ("", self.chosen(), self.chosen_drivers());
+            let drivers = if self.without_drivers { Vec::new() } else { self.chosen_drivers() };
+            return ("", self.chosen(), drivers);
         }
         if self.on_drivers {
             return ("drivers", Vec::new(), self.chosen_drivers());
@@ -701,12 +708,16 @@ impl Saves {
                     sheet::act("backup", trf("Back up {}", &[&count]), "", true, count > 0)
                 };
                 let mut acts = vec![main];
-                let drivers = self.chosen_drivers().len();
+                let drivers = self.contents(false).2.len();
                 let mut folder = count > 0 && !held;
                 if drivers > 0 && !held {
                     acts[0].text = trf("Back up {} and {} drivers", &[&count, &drivers]);
                     acts[0].enabled = true;
                     folder = true;
+                }
+                if !held && !self.chosen_drivers().is_empty() {
+                    let mark = if self.without_drivers { "[ ]" } else { "[x]" };
+                    acts.push(sheet::act("with-drivers", format!("{mark} {}", tr("Drivers")), "", false, true));
                 }
                 acts.push(self.tab_act(held));
                 if self.on_drivers && !self.driver_list().is_empty() {
@@ -1058,6 +1069,18 @@ mod tests {
             let (part, apps, drivers) = saves.contents(true);
             assert_eq!((part, apps.len() + drivers.len()), (chip, 1));
         };
+        // The tick beside Back up leaves the drivers out of the whole backup, not out of their own.
+        let main = |saves: &Saves| saves.acts(here, "").swap_remove(0).text;
+        let tick = |saves: &Saves| saves.acts(here, "").into_iter().find(|a| a.id == "with-drivers").unwrap().text;
+        assert_eq!((main(&saves).as_str(), tick(&saves).as_str()), ("Back up 2 and 1 drivers", "[x] Drivers"));
+        saves.toggle_with_drivers();
+        assert_eq!((main(&saves).as_str(), tick(&saves).as_str()), ("Back up 2", "[ ] Drivers"));
+        assert!(saves.contents(false).2.is_empty());
+        saves.chose_chip(2);
+        assert_eq!(saves.contents(true).2.len(), 1);
+        saves.chose_chip(0);
+        saves.toggle_with_drivers();
+
         held(&saves, "mine");
         assert_eq!((tab(&saves, "").text.as_str(), tab(&saves, "").enabled), ("Only my apps (1)", true));
         assert!(!tab(&saves, "pip failed.").enabled);

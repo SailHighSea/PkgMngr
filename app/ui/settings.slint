@@ -53,6 +53,13 @@ export component SettingsPage inherits ScrollView {
     callback chose(string, int);
     callback source(string, bool);
     callback setup(string);
+    in property <string> pause-note;
+    in property <bool> paused;
+    in property <bool> admin;
+    // True to pause, false to resume.
+    callback pause(bool);
+    callback restart-admin();
+    callback open-updates();
     property <bool> narrow: self.width < 540px;
     property <length> each: self.width >= 620px ? 96px : 0px;
 
@@ -108,6 +115,42 @@ export component SettingsPage inherits ScrollView {
                         }
                     }
                 }
+            }
+        }
+        VerticalLayout {
+            padding-top: 14px;
+            padding-bottom: 7px;
+            Heading { text: @tr("WINDOWS UPDATE"); }
+        }
+        CardRow {
+            first: true;
+            last: true;
+            height: pausing.preferred-height;
+            pausing := VerticalLayout {
+                padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Badge { Icon { x: 6px; y: 6px; commands: Icons.updates; ink: Theme.accent; } } }
+                    Words { title: @tr("Pause Windows Update"); note: root.pause-note; ink: root.paused ? Theme.warn : Theme.muted; }
+                }
+                // Under the words: in a longer language they do not fit beside them.
+                FlexboxLayout {
+                    flex-wrap: wrap;
+                    spacing: 6px;
+                    max-height: self.preferred-height;
+                    if root.admin && !root.paused: Button { height: 32px; text: @tr("Pause updates"); clicked => { root.pause(true); } }
+                    if root.admin && root.paused: Button { height: 32px; text: @tr("Resume updates"); clicked => { root.pause(false); } }
+                    if !root.admin: Button { height: 32px; text: @tr("Restart as administrator"); clicked => { root.restart-admin(); } }
+                    Button { height: 32px; text: @tr("Open Windows Update"); clicked => { root.open-updates(); } }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-top: 6px;
+            Text {
+                text: @tr("While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it.");
+                color: Theme.muted; font-size: 12px; wrap: word-wrap;
             }
         }
         VerticalLayout {

@@ -583,6 +583,10 @@ pub fn act(ui: &Rc<Ui>, id: &str) {
             let commands = ui.saves.borrow().commands().join("\n");
             crate::context::copy(ui, &commands);
         }
+        "with-drivers" => {
+            ui.saves.borrow_mut().toggle_with_drivers();
+            ui.redraw();
+        }
         "level" => {
             {
                 let mut saves = ui.saves.borrow_mut();

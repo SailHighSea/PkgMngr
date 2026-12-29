@@ -1989,3 +1989,45 @@ msgstr "已停止。未保存任何内容。"
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows 更新未提供驱动程序更新"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS 更新"
+
+msgid "Pause Windows Update"
+msgstr "暂停 Windows 更新"
+
+msgid "Resume updates"
+msgstr "继续更新"
+
+msgid "Restart as administrator"
+msgstr "以管理员身份重新启动"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "暂停期间，Windows 不安装任何更新，包括安全修复。此功能尚未经过试用：使用后请查看 Windows 自己的页面。"
+
+msgid "Not paused"
+msgstr "未暂停"
+
+msgid "Paused until {}"
+msgstr "已暂停到 {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "暂停 Windows 更新需要管理员权限。"
+
+msgid "Windows Update was not changed: {}"
+msgstr "Windows 更新未更改：{}"
+
+msgid "Retry for everyone as admin"
+msgstr "以管理员身份为所有用户重试"
+
+msgid "Retry as admin"
+msgstr "以管理员身份重试"
+
+msgid "Drivers"
+msgstr "驱动程序"
+
+msgid "Pause updates"
+msgstr "暂停更新"
+
+msgid "Paused until you resume"
+msgstr "已暂停，直到您继续"

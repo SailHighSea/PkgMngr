@@ -1989,3 +1989,45 @@ msgstr "Arrêté. Rien n’a été enregistré."
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows Update ne propose aucune mise à jour de pilote"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS UPDATE"
+
+msgid "Pause Windows Update"
+msgstr "Suspendre Windows Update"
+
+msgid "Resume updates"
+msgstr "Reprendre les mises à jour"
+
+msgid "Restart as administrator"
+msgstr "Redémarrer en administrateur"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "Pendant la pause, Windows n’installe aucune mise à jour, correctifs de sécurité compris. Ceci n’a pas encore été essayé : vérifiez ensuite la page de Windows."
+
+msgid "Not paused"
+msgstr "Non suspendu"
+
+msgid "Paused until {}"
+msgstr "Suspendu jusqu’au {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "La suspension de Windows Update nécessite les droits d’administrateur."
+
+msgid "Windows Update was not changed: {}"
+msgstr "Windows Update n’a pas été modifié : {}"
+
+msgid "Retry for everyone as admin"
+msgstr "Réessayer pour tous en administrateur"
+
+msgid "Retry as admin"
+msgstr "Réessayer en administrateur"
+
+msgid "Drivers"
+msgstr "Pilotes"
+
+msgid "Pause updates"
+msgstr "Suspendre les mises à jour"
+
+msgid "Paused until you resume"
+msgstr "Suspendu jusqu’à la reprise"

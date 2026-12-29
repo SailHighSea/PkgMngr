@@ -1989,3 +1989,45 @@ msgstr "Остановлено. Ничего не сохранено."
 
 msgid "Windows Update offers no driver updates"
 msgstr "Центр обновления Windows не предлагает обновлений драйверов"
+
+msgid "WINDOWS UPDATE"
+msgstr "ЦЕНТР ОБНОВЛЕНИЯ WINDOWS"
+
+msgid "Pause Windows Update"
+msgstr "Приостановить обновления Windows"
+
+msgid "Resume updates"
+msgstr "Возобновить обновления"
+
+msgid "Restart as administrator"
+msgstr "Перезапустить от имени администратора"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "Во время паузы Windows не устанавливает обновления, в том числе исправления безопасности. Это ещё не проверено: после использования откройте страницу Windows."
+
+msgid "Not paused"
+msgstr "Не приостановлено"
+
+msgid "Paused until {}"
+msgstr "Приостановлено до {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Для приостановки обновлений Windows нужны права администратора."
+
+msgid "Windows Update was not changed: {}"
+msgstr "Центр обновления Windows не изменён: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "Повторить для всех от имени администратора"
+
+msgid "Retry as admin"
+msgstr "Повторить от имени администратора"
+
+msgid "Drivers"
+msgstr "Драйверы"
+
+msgid "Pause updates"
+msgstr "Приостановить обновления"
+
+msgid "Paused until you resume"
+msgstr "Приостановлено, пока вы не возобновите"

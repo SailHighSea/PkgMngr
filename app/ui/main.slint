@@ -181,6 +181,10 @@ export component App inherits Window {
     callback remove-left();
     callback keep-left();
     callback restart-admin();
+    in property <string> pause-note;
+    in property <bool> paused;
+    callback pause(bool);
+    callback open-updates();
     callback rescan();
     callback sheet-chose-view(int);
     callback sheet-chose-chip(int);
@@ -520,6 +524,12 @@ export component App inherits Window {
                             chose(key, i) => { root.chose(key, i); }
                             source(name, on) => { root.source(name, on); }
                             setup(name) => { root.setup(name); }
+                            pause-note: root.pause-note;
+                            paused: root.paused;
+                            admin: root.admin;
+                            pause(on) => { root.pause(on); }
+                            restart-admin() => { root.restart-admin(); }
+                            open-updates() => { root.open-updates(); }
                         }
                         if root.heading == "History": HistoryPage {
                             entries: root.past;

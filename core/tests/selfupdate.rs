@@ -30,6 +30,8 @@ fn the_highest_version_wins_whatever_the_order() {
     let best = |tags: &[&str]| highest(tags.iter().map(|t| tagged(t)).collect()).map(|r| r.tag);
     assert_eq!(best(&["v0.0.1-dev-2", "v0.0.1", "v0.0.1-dev-10"]).as_deref(), Some("v0.0.1"));
     assert_eq!(best(&["v0.0.1", "v0.0.2-dev-1"]).as_deref(), Some("v0.0.2-dev-1"));
+    // No hyphen before the number, and GitHub lists dev9 first.
+    assert_eq!(best(&["v0.6.8-dev9", "v0.6.8-dev11", "v0.6.8-dev10"]).as_deref(), Some("v0.6.8-dev11"));
     assert_eq!(best(&[]), None);
 }
 

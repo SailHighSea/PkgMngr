@@ -1989,3 +1989,45 @@ msgstr "Parado. Nada foi salvo."
 
 msgid "Windows Update offers no driver updates"
 msgstr "O Windows Update não oferece atualizações de driver"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS UPDATE"
+
+msgid "Pause Windows Update"
+msgstr "Pausar o Windows Update"
+
+msgid "Resume updates"
+msgstr "Retomar atualizações"
+
+msgid "Restart as administrator"
+msgstr "Reiniciar como administrador"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "Enquanto pausado, o Windows não instala atualizações, nem mesmo as de segurança. Isto ainda não foi testado: confira a página do Windows depois de usar."
+
+msgid "Not paused"
+msgstr "Não pausado"
+
+msgid "Paused until {}"
+msgstr "Pausado até {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Pausar o Windows Update exige direitos de administrador."
+
+msgid "Windows Update was not changed: {}"
+msgstr "O Windows Update não foi alterado: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "Tentar para todos como administrador"
+
+msgid "Retry as admin"
+msgstr "Tentar como administrador"
+
+msgid "Drivers"
+msgstr "Drivers"
+
+msgid "Pause updates"
+msgstr "Pausar atualizações"
+
+msgid "Paused until you resume"
+msgstr "Pausado até você retomar"

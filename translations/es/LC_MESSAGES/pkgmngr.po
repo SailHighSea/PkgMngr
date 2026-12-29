@@ -1989,3 +1989,45 @@ msgstr "Detenido. No se guardó nada."
 
 msgid "Windows Update offers no driver updates"
 msgstr "Windows Update no ofrece actualizaciones de controladores"
+
+msgid "WINDOWS UPDATE"
+msgstr "WINDOWS UPDATE"
+
+msgid "Pause Windows Update"
+msgstr "Pausar Windows Update"
+
+msgid "Resume updates"
+msgstr "Reanudar actualizaciones"
+
+msgid "Restart as administrator"
+msgstr "Reiniciar como administrador"
+
+msgid "While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it."
+msgstr "Mientras está en pausa, Windows no instala actualizaciones, ni siquiera las de seguridad. Aún no se ha probado: compruebe la página de Windows después de usarlo."
+
+msgid "Not paused"
+msgstr "Sin pausa"
+
+msgid "Paused until {}"
+msgstr "En pausa hasta el {}"
+
+msgid "Pausing Windows Update needs administrator rights."
+msgstr "Pausar Windows Update requiere derechos de administrador."
+
+msgid "Windows Update was not changed: {}"
+msgstr "No se cambió Windows Update: {}"
+
+msgid "Retry for everyone as admin"
+msgstr "Reintentar para todos como administrador"
+
+msgid "Retry as admin"
+msgstr "Reintentar como administrador"
+
+msgid "Drivers"
+msgstr "Controladores"
+
+msgid "Pause updates"
+msgstr "Pausar actualizaciones"
+
+msgid "Paused until you resume"
+msgstr "En pausa hasta que las reanude"

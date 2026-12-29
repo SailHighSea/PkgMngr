@@ -230,7 +230,35 @@ fn start(ui: &Rc<Ui>, items: Vec<Item>) {
     });
 }
 
-/// Ticks a failed command again, as its advice says to; Run does the work.
+/// What the button under a failed command says; empty for no button.
+fn retry_label(fix: Option<Fix>, admin: bool) -> String {
+    match fix {
+        Some(Fix::Everyone) if admin => tr("Retry for everyone"),
+        Some(Fix::Everyone) => tr("Retry for everyone as admin"),
+        Some(Fix::Admin) if !admin => tr("Retry as admin"),
+        // Already administrator, so that was not the trouble.
+        Some(Fix::Admin) | None => String::new(),
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Next {
+    /// Start again elevated; the tick goes with it, and Run asks first.
+    Elevate,
+    Run,
+    /// Ticked only: a removal is confirmed with Run.
+    Wait,
+}
+
+fn after_retry(action: Action, admin: bool) -> Next {
+    match action {
+        _ if !admin => Next::Elevate,
+        Action::Uninstall => Next::Wait,
+        _ => Next::Run,
+    }
+}
+
+/// Runs a failed command again, as its advice says to.
 pub fn retry(ui: &Rc<Ui>, index: usize) {
     let item = {
         let run = ui.run.borrow();
@@ -250,8 +278,18 @@ pub fn retry(ui: &Rc<Ui>, index: usize) {
             options: None,
         }
     };
-    ui.state.borrow_mut().pick(item);
-    ui.redraw();
+    match after_retry(item.action, api::is_admin()) {
+        Next::Run => one(ui, item),
+        next => {
+            ui.state.borrow_mut().pick(item);
+            ui.redraw();
+            if next == Next::Elevate {
+                if let Some(app) = ui.window.upgrade() {
+                    app.invoke_restart_admin();
+                }
+            }
+        }
+    }
 }
 
 fn view(job: &Job, number: usize, style: i32, admin: bool, running: bool) -> JobView {
@@ -289,12 +327,7 @@ fn view(job: &Job, number: usize, style: i32, admin: bool, running: bool) -> Job
         _ => String::new(),
     };
     let fix = job.advice.as_ref().filter(|_| job.stage == Stage::Fail && !running).and_then(|a| a.fix);
-    let retry = match fix {
-        Some(Fix::Everyone) => tr("Retry for everyone"),
-        Some(Fix::Admin) if !admin => String::new(),
-        Some(Fix::Admin) => tr("Retry"),
-        None => String::new(),
-    };
+    let retry = retry_label(fix, admin);
     JobView {
         mark: mark.into(),
         stage: job.stage as i32,
@@ -433,5 +466,22 @@ impl Ui {
         app.set_working(word.to_uppercase().into());
         app.set_working_bar(gauge.into());
         app.set_backup_folder(backup.as_ref().is_some_and(|l| l.file().is_some()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_retry_button_does_what_it_says() {
+        assert_eq!(after_retry(Action::Upgrade, false), Next::Elevate);
+        assert_eq!(after_retry(Action::Upgrade, true), Next::Run);
+        assert_eq!(after_retry(Action::Uninstall, true), Next::Wait);
+        assert_eq!(retry_label(Some(Fix::Everyone), false), "Retry for everyone as admin");
+        assert_eq!(retry_label(Some(Fix::Everyone), true), "Retry for everyone");
+        assert_eq!(retry_label(Some(Fix::Admin), false), "Retry as admin");
+        assert_eq!(retry_label(Some(Fix::Admin), true), "");
+        assert_eq!(retry_label(None, false), "");
     }
 }

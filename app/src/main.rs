@@ -622,6 +622,17 @@ fn wire(app: &App, ui: &Rc<Ui>) {
         }
         ui.redraw();
     });
+    on!(on_pause, |ui, paused| {
+        if let Err(error) = api::pause_updates(paused) {
+            ui.flash(&error);
+        }
+        ui.redraw();
+    });
+    on!(on_open_updates, |ui| {
+        if let Err(error) = api::open_update_settings() {
+            ui.flash(&error);
+        }
+    });
     on!(on_clear_past, |ui| { pages::clear_past(&ui) });
     on!(on_retry_past, |ui, i| { pages::retry_past(&ui, i) });
     on!(on_scan_past, |ui, i| { pages::scan_past(&ui, i) });
