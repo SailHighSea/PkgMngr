@@ -1,7 +1,7 @@
 //! Portable apps from GitHub releases: kept in `PkgMngrData\apps`, listed in `github.json`.
 //! Downloading, hashing and unpacking use the `curl`, `certutil` and `tar` that come with Windows.
 
-use pkgmngr_core::i18n::{tr, trf};
+use pkgmngr_core::{i18n::{tr, trf}, summary::progress_line};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -583,7 +583,8 @@ pub(crate) fn download(asset: &Asset, to: &Path, stop: &AtomicBool, out: &mut im
             break status;
         }
         let done = fs::metadata(to).map_or(0, |m| m.len());
-        out(trf("Downloading {}: {} of {} MB", &[&asset.name, &(done >> 20), &(asset.size >> 20)]));
+        let text = trf("Downloading {}: {} of {} MB", &[&asset.name, &(done >> 20), &(asset.size >> 20)]);
+        out(format!("{text}\n{}", progress_line(done, asset.size)));
         thread::sleep(Duration::from_millis(300));
     };
     if status.success() {

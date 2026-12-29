@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Fixed
+- A download from GitHub, the app's own update included, moves the progress bar instead of staying at 0%.
+- Progress drawn by Chocolatey, pip, Scoop and cargo moves the progress bar too. npm gives no figure to show.
 - Some Chinese characters in package names showed as blanks.
 - A category lists its well-known apps first again, with "Show more from winget" for the rest.
 - The box shown over a package row no longer runs off the window.
