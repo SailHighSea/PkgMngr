@@ -1963,8 +1963,8 @@ msgstr "Abrir o Windows Update"
 msgid "Driver updates offered by Windows Update"
 msgstr "Atualizações de driver oferecidas pelo Windows Update"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Não foi possível pesquisar drivers no Windows Update."
+msgid "Windows Update could not be searched."
+msgstr "Não foi possível pesquisar no Windows Update."
 
 msgid "Backing up drivers"
 msgstr "Fazendo backup dos drivers"
@@ -1987,8 +1987,8 @@ msgstr "Executando {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "Parado. Nada foi salvo."
 
-msgid "Windows Update offers no driver updates"
-msgstr "O Windows Update não oferece atualizações de driver"
+msgid "Windows Update offers no security or driver updates"
+msgstr "O Windows Update não oferece atualizações de segurança nem de drivers"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS UPDATE"
@@ -2029,5 +2029,74 @@ msgstr "Drivers"
 msgid "Pause updates"
 msgstr "Pausar atualizações"
 
-msgid "Paused until you resume"
-msgstr "Pausado até você retomar"
+msgid "Windows Update pause renewed until {}."
+msgstr "Pausa do Windows Update renovada até {}."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "A pausa do Windows Update não foi renovada. Reinicie o PkgMngr como administrador."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "Pausado até {}, renovado a cada início"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Instalar atualizações do Windows exige direitos de administrador. Reinicie o PkgMngr como administrador."
+
+msgid "Security update"
+msgstr "Atualização de segurança"
+
+msgid "Security updates"
+msgstr "Atualizações de segurança"
+
+msgid "Security updates from Windows Update"
+msgstr "Atualizações de segurança do Windows Update"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Temporary downloads"
+msgstr "Downloads temporários"
+
+msgid "Installers winget leaves behind"
+msgstr "Instaladores que o winget deixa"
+
+msgid "1 week"
+msgstr "1 semana"
+
+msgid "Indefinitely"
+msgstr "Indefinidamente"
+
+msgid "Clear temporary downloads ({})"
+msgstr "Limpar downloads temporários ({})"
+
+msgid "No temporary downloads"
+msgstr "Nenhum download temporário"
+
+msgid "The download could not be kept."
+msgstr "Não foi possível guardar o download."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "O arquivo baixado está danificado. Exclua o download e tente de novo."
+
+msgid "Delete the download of {}"
+msgstr "Excluir o download de {}"
+
+msgid "Delete download"
+msgstr "Excluir download"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Downloaded, ready to install"
+msgstr "Baixado, pronto para instalar"
+
+msgid "Needs internet"
+msgstr "Precisa de internet"
+
+msgid "Downloaded {}"
+msgstr "Baixados {}"
+
+msgid "Clear downloads ({})"
+msgstr "Limpar downloads ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "Baixado, mas este instalador não pode ser executado offline: atualize quando estiver online."

@@ -83,6 +83,10 @@ pub struct Planned {
     args: Vec<String>,
     /// Installs Scoop itself; `args` is then empty.
     setup: bool,
+    /// A Windows Update driver, by its update id; `tool` and `args` then mean nothing.
+    driver: Option<String>,
+    /// A downloaded installer to run: it, then the program and arguments that run it.
+    local: Option<(crate::later::Saved, String, Vec<String>)>,
 }
 
 impl Planned {
@@ -106,6 +110,13 @@ impl Planned {
             }
             return winget::command_line_for("github", &args);
         }
+        if let Some(id) = &self.driver {
+            // Not a program either: Windows Update's own interface does the work.
+            return winget::command_line_for("windows-update", &["install".into(), id.clone()]);
+        }
+        if let Some((_, program, args)) = &self.local {
+            return winget::command_line_for(&format!("& {}", winget::command_line_for("", std::slice::from_ref(program)).trim()), args);
+        }
         if self.setup {
             return scoop::SETUP.into();
         }
@@ -122,12 +133,20 @@ pub fn plan(items: &[Item], data: Option<&std::path::Path>) -> Result<Vec<Planne
         .map(|i| {
             if i.source == "github" {
                 pkgmngr_core::github::folder(&i.id).ok_or_else(|| format!("This id cannot be used: {:?}", i.id))?;
-                return Ok(Planned { github: Some((i.action, i.id.clone(), i.options.clone())), tool: Tool::Winget, args: Vec::new(), setup: false });
+                return Ok(Planned { github: Some((i.action, i.id.clone(), i.options.clone())), tool: Tool::Winget, args: Vec::new(), setup: false, driver: None, local: None });
+            }
+            if pkgmngr_core::drivers::from_windows(&i.source) {
+                return match i.action {
+                    Action::Upgrade if pkgmngr_core::drivers::install_script(&i.id).is_some() => {
+                        Ok(Planned { github: None, tool: Tool::Winget, args: Vec::new(), setup: false, driver: Some(i.id.clone()), local: None })
+                    }
+                    _ => Err(format!("This id cannot be used: {:?}", i.id)),
+                };
             }
             if i.source == "setup" {
                 // Only this one thing can be set up this way; nothing from the UI reaches the script.
                 return match (i.action, i.id.as_str()) {
-                    (Action::Install, "scoop") => Ok(Planned { github: None, tool: Tool::Scoop, args: Vec::new(), setup: true }),
+                    (Action::Install, "scoop") => Ok(Planned { github: None, tool: Tool::Scoop, args: Vec::new(), setup: true, driver: None, local: None }),
                     _ => Err(format!("unknown setup: {}", i.id)),
                 };
             }
@@ -136,13 +155,90 @@ pub fn plan(items: &[Item], data: Option<&std::path::Path>) -> Result<Vec<Planne
             if i.everyone && matches!(tool, Tool::Winget) && matches!(i.action, Action::Install | Action::Upgrade) {
                 args.extend(["--custom".into(), "ALLUSERS=1".into()]);
             }
-            if i.action == Action::Download {
-                let folder = data.ok_or(tr("There is no data folder."))?.join(INSTALLERS);
-                args.extend(["--download-directory".into(), folder.display().to_string()]);
+            // A download of the version on offer is installed from disk, network or not.
+            if let (Action::Upgrade, "winget", Some(data)) = (i.action, i.source.as_str(), data) {
+                if let Some((saved, program, args)) = saved_command(data, i) {
+                    return Ok(Planned { github: None, tool, args: Vec::new(), setup: false, driver: None, local: Some((saved, program, args)) });
+                }
             }
-            Ok(Planned { github: None, tool, args, setup: false })
+            if i.action == Action::Download {
+                let data = data.ok_or(tr("There is no data folder."))?;
+                let folder = match i.source.as_str() {
+                    "winget" => crate::later::folder(data, &i.source, &i.id),
+                    _ => data.join(INSTALLERS),
+                };
+                args.extend(["--download-directory".into(), folder.display().to_string()]);
+                if i.source == "winget" && !i.to.is_empty() && !i.to.contains(' ') {
+                    args.extend(["--version".into(), i.to.clone()]);
+                }
+            }
+            Ok(Planned { github: None, tool, args, setup: false, driver: None, local: None })
         })
         .collect()
+}
+
+/// How to run the downloaded installer of exactly the version wanted, if it can be run
+/// unattended.
+fn saved_command(data: &std::path::Path, item: &Item) -> Option<(crate::later::Saved, String, Vec<String>)> {
+    let saved = crate::later::find(data, "winget", &item.id).filter(|s| s.version == item.to)?;
+    let folder = crate::later::folder(data, "winget", &item.id);
+    let manifest = pkgmngr_core::later::manifest(&std::fs::read_to_string(yaml_in(&folder)?).ok()?);
+    let (program, args) = pkgmngr_core::later::command(&manifest, &folder.join(&saved.file).display().to_string())?;
+    let program = match program.as_str() {
+        "msiexec" => admin::windows_dir()?.join(r"System32\msiexec.exe").display().to_string(),
+        _ => program,
+    };
+    Some((saved, program, args))
+}
+
+fn yaml_in(folder: &std::path::Path) -> Option<PathBuf> {
+    std::fs::read_dir(folder).ok()?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("yaml")))
+}
+
+/// Notes what `winget download` left in the package's folder.
+/// `false` when the installer is one PkgMngr cannot run itself; it is then not listed.
+fn keep_download(data: &std::path::Path, item: &Item) -> Result<bool, String> {
+    let folder = crate::later::folder(data, "winget", &item.id);
+    let manifest = yaml_in(&folder).and_then(|p| std::fs::read_to_string(p).ok()).ok_or(tr("The download could not be kept."))?;
+    let file = std::fs::read_dir(&folder)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter(|e| !["yaml", "json", "part"].iter().any(|x| e.path().extension().is_some_and(|y| y.eq_ignore_ascii_case(x))))
+        .max_by_key(|e| e.metadata().map_or(0, |m| m.len()))
+        .ok_or(tr("The download could not be kept."))?;
+    let saved = crate::later::Saved {
+        source: "winget".into(),
+        id: item.id.clone(),
+        name: item.name.clone().unwrap_or_else(|| item.id.clone()),
+        // As the list writes it, so that the row is known again.
+        version: if item.to.is_empty() { pkgmngr_core::later::manifest(&manifest).version } else { item.to.clone() },
+        file: file.file_name().to_string_lossy().into_owned(),
+        size: file.metadata().map_err(|e| e.to_string())?.len(),
+        sha256: github::sha256(&file.path())?,
+    };
+    if pkgmngr_core::later::command(&pkgmngr_core::later::manifest(&manifest), &saved.file).is_none() {
+        return Ok(false);
+    }
+    crate::later::note(&folder, &saved).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+/// The downloads waiting to be installed.
+pub fn saved_downloads() -> Vec<crate::later::Saved> {
+    data_dir().map_or_else(Vec::new, |d| crate::later::list(&d))
+}
+
+pub fn remove_download(source: &str, id: &str) {
+    if let Some(data) = data_dir() {
+        crate::later::remove(&data, source, id);
+    }
+}
+
+pub fn clear_downloads() {
+    if let Some(data) = data_dir() {
+        crate::later::clear(&data);
+    }
 }
 
 /// The installer's log, read only from the folder winget writes them in.
@@ -195,6 +291,8 @@ pub fn running_apps(apps: Vec<Candidate>) -> Result<Vec<String>, String> {
         let installed = leftovers::installed();
         let apps: Vec<_> = apps
             .iter()
+            // A driver is no app to close, though its name may match one.
+            .filter(|a| !pkgmngr_core::drivers::from_windows(&a.source))
             // PkgMngr replaces itself while it runs.
             .filter(|a| !(a.source == "github" && pkgmngr_core::selfupdate::is_self(&a.id)))
             .map(|a| (a.id.clone(), folders_of(data.as_deref(), &a.id, &a.name, &a.source, &installed)))
@@ -247,12 +345,57 @@ pub fn run_one(
     };
     if let Some((action, id, options)) = &planned.github {
         let done = match data {
-            Some(data) => github::run(data, *action, id, options.as_ref(), &STOP, |text| send("screen", text)),
+            Some(data) => github::run(data, *action, id, &item.to, options.as_ref(), &STOP, |text| send("screen", text)),
             None => Err(tr("There is no data folder.")),
         };
         match done {
             Ok(text) => send("ok", text),
             Err(error) => send("fail", error),
+        }
+        return;
+    }
+    if let Some(id) = &planned.driver {
+        if !admin::is_elevated() {
+            send("fail", tr("Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."));
+            return;
+        }
+        let mut screen = String::new();
+        let done = drivers::install(id, &STOP, |text| {
+            screen.clone_from(&text);
+            send("screen", text);
+        });
+        match done {
+            Ok(0) if screen.contains("Restart Windows to finish.") => send("ok", tr("Restart Windows to finish.")),
+            Ok(0) => send("ok", tr("Succeeded.")),
+            Ok(code) => {
+                let said = screen.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default().trim();
+                send("fail", format!("Failed (exit {code:#010x}). {said}"));
+            }
+            Err(error) => send("fail", error),
+        }
+        return;
+    }
+    if let Some((saved, program, args)) = &planned.local {
+        let file = data.map(|d| crate::later::folder(d, "winget", &item.id).join(&saved.file));
+        if !file.is_some_and(|f| github::sha256(&f).is_ok_and(|h| h == saved.sha256)) {
+            send("fail", tr("The downloaded file is damaged. Delete the download and try again."));
+            return;
+        }
+        match crate::runner::stream(std::path::Path::new(program), args, &STOP, |text| send("screen", text)) {
+            Ok(code) if pkgmngr_core::later::installed(code) => {
+                if let Some(data) = data {
+                    crate::later::remove(data, "winget", &item.id);
+                }
+                send("ok", if code == 0 { tr("Succeeded.") } else { tr("Restart Windows to finish.") });
+            }
+            Ok(code) => send("fail", format!("Failed (exit {code:#010x}).")),
+            // ERROR_ELEVATION_REQUIRED
+            Err(e) if e.raw_os_error() == Some(740) => {
+                let advice = failure::Advice { text: "The installer needs administrator rights.", fix: Some(failure::Fix::Admin) };
+                outcome.replace(Some((false, advice.text.to_string())));
+                events(Event { kind: "fail", text: e.to_string(), index, summary: None, advice: Some(advice) });
+            }
+            Err(e) => send("fail", e.to_string()),
         }
         return;
     }
@@ -266,6 +409,10 @@ pub fn run_one(
         send("fail", trf("{} is not installed.", &[&name]));
         return;
     };
+    // A file from an earlier try must not be taken for this one.
+    if let (Action::Download, "winget", Some(data)) = (item.action, item.source.as_str(), data) {
+        crate::later::remove(data, "winget", &item.id);
+    }
     let mut screen = String::new();
     let mut show = |text: String| {
         screen.clone_from(&text);
@@ -281,13 +428,20 @@ pub fn run_one(
     match finished {
         // The installer's exit code says little; the installed script says it all.
         Ok(_) if planned.setup && tools::launch(Tool::Scoop).is_some() => send("ok", tr("Scoop is installed.")),
-        Ok(code) if !planned.setup && planned.tool.succeeded(code, &screen) => send("ok", tr("Succeeded.")),
+        Ok(code) if !planned.setup && planned.tool.succeeded(code, &screen) => match (item.action, item.source.as_str(), data) {
+            (Action::Download, "winget", Some(data)) => match keep_download(data, item) {
+                Ok(true) => send("ok", tr("Succeeded.")),
+                Ok(false) => send("ok", tr("Downloaded, but this installer cannot be run offline: update it while online.")),
+                Err(error) => send("fail", error),
+            },
+            _ => send("ok", tr("Succeeded.")),
+        },
         Ok(_) if STOP.load(Ordering::SeqCst) => send(
             "fail",
             trf("Stopped {}. An install already handed to Windows (MSI or Store), or one running as administrator, carries on by itself.", &[&name]),
         ),
         Ok(code) => {
-            let advice = failure::explain(&screen, &installer_log(&screen).unwrap_or_default());
+            let advice = failure::explain(code, &screen, &installer_log(&screen).unwrap_or_default());
             let text = format!("Failed (exit {code:#010x}).");
             outcome.replace(Some((false, advice.as_ref().map_or_else(|| text.clone(), |a| a.text.to_string()))));
             events(Event { kind: "fail", text, index, summary: None, advice });
@@ -356,6 +510,40 @@ fn open_url(url: &str) -> Result<(), String> {
 /// The day a pause of Windows Update ends, while one runs.
 pub fn updates_paused_until() -> Option<String> {
     crate::pause::until()
+}
+
+/// Bytes of installers winget has left in the temporary folder.
+pub fn temp_size() -> u64 {
+    crate::temp::folder().map_or(0, |f| crate::temp::size(&f))
+}
+
+/// Removes those older than `days`; all of them for 0.
+pub fn clear_temp(days: u64) {
+    if let Some(folder) = crate::temp::folder() {
+        crate::temp::clear(&folder, std::time::Duration::from_secs(days * 86400));
+    }
+}
+
+pub fn online() -> bool {
+    crate::online::online()
+}
+
+/// When the pause ends, to be kept so that it can be renewed.
+pub fn pause_expiry() -> Option<String> {
+    crate::pause::expiry()
+}
+
+/// Moves a pause kept until `kept` forward. `None` when it was resumed in Windows.
+pub fn renew_pause(kept: &str) -> Result<Option<String>, String> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs());
+    if pkgmngr_core::pause::resumed_elsewhere(kept, pause_expiry().as_deref(), now) {
+        return Ok(None);
+    }
+    if !admin::is_elevated() {
+        return Err(tr("The Windows Update pause was not renewed. Restart PkgMngr as administrator.").into());
+    }
+    crate::pause::change(true)?;
+    Ok(pause_expiry())
 }
 
 /// Pauses Windows Update until resumed, or resumes it.
@@ -886,7 +1074,8 @@ pub fn query(kind: String, text: String, off: Vec<String>, mut answered: impl Fn
             std::thread::spawn(move || github::list(&data, &query))
         });
         // Windows Update is slow to answer, so it is asked beside the others too.
-        let wanted = matches!(query, Query::Updates) && !off.iter().any(|o| o == pkgmngr_core::drivers::SOURCE);
+        let on = |name: &str| !off.iter().any(|o| o == name);
+        let wanted = matches!(query, Query::Updates) && (on(pkgmngr_core::drivers::SOURCE) || on(pkgmngr_core::drivers::SECURITY));
         let offered = wanted.then(|| std::thread::spawn(drivers::offers));
         let mut listing = tools::list(&query, &off, |source| {
             managers.push(source.source);
@@ -906,9 +1095,9 @@ pub fn query(kind: String, text: String, off: Vec<String>, mut answered: impl Fn
             }
         }
         match offered.map(std::thread::JoinHandle::join) {
-            Some(Ok(Ok(found))) => listing.packages.extend(found),
+            Some(Ok(Ok(found))) => listing.packages.extend(found.into_iter().filter(|p| !off.contains(&p.source))),
             Some(Ok(Err(error))) => listing.errors.push(error),
-            Some(Err(_)) => listing.errors.push(tr("Windows Update could not be searched for drivers.")),
+            Some(Err(_)) => listing.errors.push(tr("Windows Update could not be searched.")),
             None => {}
         }
         // A partial list would hide a source's packages at the next start.
@@ -1045,8 +1234,8 @@ pub fn usage() -> Result<meter::Usage, String> {
 /// Which package managers were found.
 pub fn sources() -> Vec<(&'static str, bool)> {
     // Windows Update is always there; it is off until turned on.
-    let drivers = (pkgmngr_core::drivers::SOURCE, true);
-    Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).chain([drivers]).collect()
+    let windows = [pkgmngr_core::drivers::SOURCE, pkgmngr_core::drivers::SECURITY].map(|name| (name, true));
+    Tool::ALL.iter().map(|&t| (t.name(), tools::launch(t).is_some())).chain(windows).collect()
 }
 
 pub fn settings_file() -> Option<PathBuf> {

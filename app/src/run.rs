@@ -37,6 +37,8 @@ pub struct Run {
     pub restored: bool,
     /// Waiting for the answer about open apps: their keys.
     open: Vec<String>,
+    /// What that answer will run.
+    asked: Vec<Item>,
     jobs: Vec<Job>,
     notes: Vec<String>,
     started: Option<Instant>,
@@ -54,6 +56,13 @@ impl Run {
         // Debug can say a great deal.
         let extra = self.notes.len().saturating_sub(300);
         self.notes.drain(..extra);
+    }
+
+    /// For what a refresh would otherwise repeat.
+    pub fn say_once(&mut self, note: String) {
+        if !self.notes.contains(&note) {
+            self.say(note);
+        }
     }
 
     /// The ticks changed, so what was asked no longer stands.
@@ -114,6 +123,11 @@ pub fn press(ui: &Rc<Ui>) {
         ui.terminal();
         return;
     }
+    ask_then_start(ui, items);
+}
+
+/// Starts these, asking first about any app to be updated that is open.
+fn ask_then_start(ui: &Rc<Ui>, items: Vec<Item>) {
     let upgrades: Vec<Candidate> = items
         .iter()
         .filter(|i| i.action == Action::Upgrade)
@@ -130,13 +144,37 @@ pub fn press(ui: &Rc<Ui>) {
         on_ui(move |ui| {
             ui.run.borrow_mut().checking = false;
             if open.is_empty() {
-                let items = ui.state.borrow().items();
                 return start(ui, items);
             }
-            ui.run.borrow_mut().open = open;
+            let mut run = ui.run.borrow_mut();
+            run.open = open;
+            run.asked = items;
+            drop(run);
             ui.terminal();
         });
     });
+}
+
+/// What of the ticked updates can be fetched now and installed later.
+pub fn to_download(items: &[Item]) -> Vec<Item> {
+    items
+        .iter()
+        .filter(|i| matches!(i.action, Action::Upgrade | Action::Download))
+        // PkgMngr updates itself its own way.
+        .filter(|i| i.source == "winget" || (i.source == "github" && !pkgmngr_core::selfupdate::is_self(&i.id)))
+        .map(|i| Item { action: Action::Download, everyone: false, reopen: false, ..i.clone() })
+        .collect()
+}
+
+/// The terminal's Download button: fetches them at once and installs nothing.
+pub fn download(ui: &Rc<Ui>) {
+    if ui.run.borrow().active() || ui.offline.get() {
+        return;
+    }
+    let items = to_download(&ui.state.borrow().items());
+    if !items.is_empty() {
+        start(ui, items);
+    }
 }
 
 /// Ticks one command and runs only it: "Update now" and a row's Retry.
@@ -145,13 +183,13 @@ pub fn one(ui: &Rc<Ui>, item: Item) {
         return;
     }
     ui.state.borrow_mut().pick(item.clone());
-    start(ui, vec![item]);
+    ask_then_start(ui, vec![item]);
 }
 
 /// The answer about open apps.
 pub fn answer(ui: &Rc<Ui>, reopen: bool) {
     let open = std::mem::take(&mut ui.run.borrow_mut().open);
-    let mut items = ui.state.borrow().items();
+    let mut items = std::mem::take(&mut ui.run.borrow_mut().asked);
     for item in &mut items {
         item.reopen = reopen && item.action == Action::Upgrade && open.contains(&item.id);
     }
@@ -215,6 +253,15 @@ fn start(ui: &Rc<Ui>, items: Vec<Item>) {
             };
             // What failed stays ticked.
             ui.state.borrow_mut().picked.retain(|(k, _)| !done.contains(k));
+            if ui.offline.get() {
+                let updated: Vec<(String, String)> = {
+                    let run = ui.run.borrow();
+                    run.jobs.iter().filter(|j| j.stage == Stage::Ok && j.action == Action::Upgrade).map(|j| (j.source.clone(), j.id.clone())).collect()
+                };
+                if let Some(rows) = ui.state.borrow_mut().list_mut(Page::Updates).and_then(|l| l.rows.as_mut()) {
+                    rows.retain(|p| !updated.iter().any(|(source, id)| *source == p.source && *id == p.id));
+                }
+            }
             let gone: Vec<Gone> = {
                 let run = ui.run.borrow();
                 removed.into_iter().filter(|a| run.jobs.iter().any(|j| j.id == a.id && j.stage == Stage::Ok)).collect()
@@ -433,6 +480,7 @@ impl Ui {
                     || (self.backup.borrow().is_some() && !backing_up)
                     || self.gone.borrow().is_some()),
         );
+        app.set_can_download(!run.running && !run.checking && !self.offline.get() && !to_download(&items).is_empty());
         app.set_picking(picking);
         app.set_command(command_text.into());
         let size = self.screen.borrow().picked_size(&state);

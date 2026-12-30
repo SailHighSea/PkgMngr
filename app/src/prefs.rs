@@ -53,6 +53,7 @@ pub const ALL: &[Pref] = &[
     pref!("", "tray", "Close to tray", "Closing keeps it running", [("on", "On"), ("off", "Off")], "off"),
     pref!("", "notify", "Notifications", "When updates appear", [("on", "On"), ("off", "Off")], "on"),
     pref!("Links", "links", "Add to PkgMngr", "Open such links from web pages", [("on", "On"), ("off", "Off")], "on"),
+    pref!("Downloads", "keep-downloads", "Temporary downloads", "Installers winget leaves behind", [("week", "1 week"), ("forever", "Indefinitely")], "forever"),
     pref!("Troubleshooting", "debug", "Debug", "Show each command; kept in debug.log", [("off", "Off"), ("on", "On")], "off"),
 ];
 

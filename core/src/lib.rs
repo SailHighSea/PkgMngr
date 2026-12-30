@@ -12,6 +12,7 @@ pub mod genres;
 pub mod github;
 pub mod history;
 pub mod i18n;
+pub mod later;
 pub mod leftovers;
 pub mod link;
 pub mod logo;

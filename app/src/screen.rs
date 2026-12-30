@@ -121,6 +121,14 @@ impl Ui {
         if hidden > 0 {
             chips.push(special("ignored", trf("Ignored {}", &[&hidden]), showing));
         }
+        if tab == Page::Updates && !showing {
+            let saved = api::saved_downloads();
+            if !saved.is_empty() {
+                chips.push(special("downloaded", trf("Downloaded {}", &[&saved.len()]), apps.show_downloaded));
+                let size = idle::bytes(saved.iter().map(|s| s.size).sum());
+                chips.push(special("clear-downloads", trf("Clear downloads ({})", &[&size]), false));
+            }
+        }
         // Nothing installed matches what was typed: offer to look for what it left behind.
         let typed = state.filter.trim();
         if tab == Page::Installed && typed.chars().count() >= 3 && state.list(tab).is_some_and(|l| l.rows.is_some()) && state.shown().is_empty() {
@@ -161,7 +169,7 @@ impl Ui {
             .borrow()
             .iter()
             // Windows Update has no version to show.
-            .filter(|(name, there)| *there && *name != pkgmngr_core::drivers::SOURCE)
+            .filter(|(name, there)| *there && !pkgmngr_core::drivers::from_windows(name))
             .map(|(name, _)| {
                 let value = versions.get(name).map_or("…".into(), |v| v.clone().unwrap_or_else(|| "–".into()));
                 Fact { name: (*name).into(), value: value.into(), tone: 0 }
@@ -283,6 +291,19 @@ pub fn chose_chip(ui: &Rc<Ui>, index: usize) {
             let show = !ui.apps.borrow().show_ignored;
             ui.apps.borrow_mut().show_ignored = show;
             return ui.redraw();
+        }
+        "downloaded" => {
+            let show = !ui.apps.borrow().show_downloaded;
+            ui.apps.borrow_mut().show_downloaded = show;
+            return ui.redraw();
+        }
+        "clear-downloads" => {
+            if !ui.run.borrow().active() {
+                api::clear_downloads();
+                ui.apps.borrow_mut().show_downloaded = false;
+                ui.redraw();
+            }
+            return;
         }
         "leftovers" => return pages::find_leftovers_named(ui, typed),
         "get" => {

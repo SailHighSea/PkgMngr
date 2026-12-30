@@ -1963,8 +1963,8 @@ msgstr "Ouvrir Windows Update"
 msgid "Driver updates offered by Windows Update"
 msgstr "Mises à jour de pilotes proposées par Windows Update"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Impossible de rechercher des pilotes dans Windows Update."
+msgid "Windows Update could not be searched."
+msgstr "Impossible d'interroger Windows Update."
 
 msgid "Backing up drivers"
 msgstr "Sauvegarde des pilotes"
@@ -1987,8 +1987,8 @@ msgstr "Exécution {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "Arrêté. Rien n’a été enregistré."
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows Update ne propose aucune mise à jour de pilote"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows Update ne propose aucune mise à jour de sécurité ou de pilote"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS UPDATE"
@@ -2029,5 +2029,74 @@ msgstr "Pilotes"
 msgid "Pause updates"
 msgstr "Suspendre les mises à jour"
 
-msgid "Paused until you resume"
-msgstr "Suspendu jusqu’à la reprise"
+msgid "Windows Update pause renewed until {}."
+msgstr "Pause de Windows Update prolongée jusqu'au {}."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "La pause de Windows Update n'a pas été prolongée. Redémarrez PkgMngr en tant qu'administrateur."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "En pause jusqu'au {}, prolongée à chaque démarrage"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "L'installation de mises à jour Windows nécessite les droits d'administrateur. Redémarrez PkgMngr en tant qu'administrateur."
+
+msgid "Security update"
+msgstr "Mise à jour de sécurité"
+
+msgid "Security updates"
+msgstr "Mises à jour de sécurité"
+
+msgid "Security updates from Windows Update"
+msgstr "Mises à jour de sécurité de Windows Update"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Temporary downloads"
+msgstr "Téléchargements temporaires"
+
+msgid "Installers winget leaves behind"
+msgstr "Programmes d’installation laissés par winget"
+
+msgid "1 week"
+msgstr "1 semaine"
+
+msgid "Indefinitely"
+msgstr "Indéfiniment"
+
+msgid "Clear temporary downloads ({})"
+msgstr "Effacer les téléchargements temporaires ({})"
+
+msgid "No temporary downloads"
+msgstr "Aucun téléchargement temporaire"
+
+msgid "The download could not be kept."
+msgstr "Le téléchargement n’a pas pu être conservé."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "Le fichier téléchargé est endommagé. Supprimez le téléchargement et réessayez."
+
+msgid "Delete the download of {}"
+msgstr "Supprimer le téléchargement de {}"
+
+msgid "Delete download"
+msgstr "Supprimer le téléchargement"
+
+msgid "Offline"
+msgstr "Hors ligne"
+
+msgid "Downloaded, ready to install"
+msgstr "Téléchargé, prêt à installer"
+
+msgid "Needs internet"
+msgstr "Internet nécessaire"
+
+msgid "Downloaded {}"
+msgstr "Téléchargées {}"
+
+msgid "Clear downloads ({})"
+msgstr "Effacer les téléchargements ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "Téléchargé, mais ce programme d’installation ne peut pas être exécuté hors ligne : mettez à jour en ligne."

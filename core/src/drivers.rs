@@ -191,6 +191,13 @@ pub fn unpack_command(archive: &str, inf: &str) -> String {
 
 /// The source name of the driver updates Windows Update offers.
 pub const SOURCE: &str = "drivers";
+/// Windows security updates, offered by the same search and switched on separately.
+pub const SECURITY: &str = "security";
+
+/// Whether rows of this source are Windows Update's to install.
+pub fn from_windows(source: &str) -> bool {
+    source == SOURCE || source == SECURITY
+}
 
 #[derive(Deserialize)]
 struct Offers {
@@ -207,7 +214,46 @@ struct Offer {
     class: Option<String>,
     date: Option<String>,
     size: u64,
+    /// A Windows security update rather than a driver, with its article number.
+    security: bool,
+    kb: Option<String>,
 }
+
+/// The PowerShell that downloads and installs one offered update through Windows Update's
+/// own interface. It changes no pause setting. `None` for an id that is not one.
+pub fn install_script(id: &str) -> Option<String> {
+    let usable = !id.is_empty() && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
+    usable.then(|| INSTALL.replace("{id}", id))
+}
+
+/// Exits 0 when installed, 2 when the update is no longer offered, else 1.
+const INSTALL: &str = r#"$ErrorActionPreference = 'Stop'
+try {
+    $session = New-Object -ComObject Microsoft.Update.Session
+    $searcher = $session.CreateUpdateSearcher()
+    $searcher.ServerSelection = 2
+    'Searching Windows Update...'
+    $found = @($searcher.Search("IsInstalled=0 and IsHidden=0").Updates | Where-Object { $_.Identity.UpdateID -eq '{id}' })
+    if (-not $found) { 'Windows Update no longer offers this update.'; exit 2 }
+    $list = New-Object -ComObject Microsoft.Update.UpdateColl
+    if (-not $found[0].EulaAccepted) { $found[0].AcceptEula() }
+    [void]$list.Add($found[0])
+    "Downloading $($found[0].Title)"
+    $downloader = $session.CreateUpdateDownloader()
+    $downloader.Updates = $list
+    $result = $downloader.Download()
+    if ($result.ResultCode -ne 2) { 'The download failed: 0x{0:x8}' -f $result.GetUpdateResult(0).HResult; exit 1 }
+    'Installing...'
+    $installer = $session.CreateUpdateInstaller()
+    $installer.Updates = $list
+    $result = $installer.Install()
+    if ($result.ResultCode -ne 2) { 'The install failed: 0x{0:x8}' -f $result.GetUpdateResult(0).HResult; exit 1 }
+    if ($result.RebootRequired) { 'Restart Windows to finish.' }
+    exit 0
+} catch {
+    $_.Exception.Message
+    exit 1
+}"#;
 
 /// What the Windows Update search wrote, as rows for Updates. Firmware is left out. `None`
 /// when it is not the JSON asked for.
@@ -219,6 +265,20 @@ pub fn offers(output: &str) -> Option<Vec<crate::Package>> {
         let usable = !id.is_empty() && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
         if !usable || text(o.class).eq_ignore_ascii_case("Firmware") {
             return None;
+        }
+        if o.security {
+            let kb = text(o.kb);
+            let new = if kb.is_empty() { date.clone() } else { format!("KB{kb}") };
+            // The size Windows Update gives is the most it could download, many times what it does.
+            let about = [crate::i18n::tr("Security update"), date];
+            return Some(crate::Package {
+                name: title,
+                id,
+                version: String::new(),
+                available: Some(new),
+                source: SECURITY.into(),
+                about: about.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · "),
+            });
         }
         // There is no version field; most titles end with one.
         let version = title.split_whitespace().rev().find(|word| word.split('.').count() >= 3 && word.split('.').all(|p| p.parse::<u32>().is_ok()));
@@ -340,5 +400,32 @@ mod tests {
         assert!(saved.here(&installed)); // 17 here is newer than 9
         assert!(!Saved { version: "10/01/2026 1.0".into(), ..saved.clone() }.here(&installed));
         assert_eq!(install_command(r"E:\Bob's\a.inf"), r"pnputil /add-driver 'E:\Bob''s\a.inf' /install");
+    }
+}
+
+#[cfg(test)]
+mod install {
+    use super::install_script;
+
+    #[test]
+    fn only_an_update_id_reaches_the_script() {
+        let script = install_script("702e6ed7-4f31-4f3b-9f49-de333467baf8").unwrap();
+        assert!(script.contains("-eq '702e6ed7-4f31-4f3b-9f49-de333467baf8'") && !script.contains("{id}"));
+        for bad in ["", "x'; Remove-Item C:\\", "abc def", "$(calc)"] {
+            assert_eq!(install_script(bad), None, "{bad}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod security {
+    use super::offers;
+
+    #[test]
+    fn a_security_update_is_named_by_its_article() {
+        let json = r#"{"offers":[{"id":"ab-1","title":"2026-12 Cumulative Update (KB5050000)","date":"2026-12-08","size":900000000,"security":true,"kb":"5050000"}]}"#;
+        let row = offers(json).unwrap().remove(0);
+        assert_eq!((row.name.as_str(), row.available.as_deref()), ("2026-12 Cumulative Update (KB5050000)", Some("KB5050000")));
+        assert_eq!((row.source.as_str(), row.about.as_str()), ("security", "Security update · 2026-12-08"));
     }
 }

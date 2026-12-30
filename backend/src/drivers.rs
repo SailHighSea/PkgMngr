@@ -91,19 +91,32 @@ const SEARCH: &str = r#"$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
 $searcher.ServerSelection = 2
-$found = $searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0").Updates
+$found = $searcher.Search("IsInstalled=0 and IsHidden=0").Updates
 $offers = @(foreach ($u in $found) {
+    # Drivers, and what Windows files under Security Updates.
+    $security = [bool](@($u.Categories | Where-Object { $_.CategoryID -eq '0fa1201d-4330-4fa8-8ae9-b877473b6441' }).Count)
+    if ($u.Type -ne 2 -and -not $security) { continue }
     @{ id = $u.Identity.UpdateID; title = $u.Title; maker = $u.DriverProvider; model = $u.DriverModel; class = $u.DriverClass
-       date = $(if ($u.DriverVerDate) { $u.DriverVerDate.ToString('yyyy-MM-dd') }); size = [long]$u.MaxDownloadSize }
+       date = $(if ($u.DriverVerDate) { $u.DriverVerDate.ToString('yyyy-MM-dd') }); size = [long]$u.MaxDownloadSize
+       security = $security; kb = "$(@($u.KBArticleIDs)[0])" }
 })
 ConvertTo-Json -Compress -Depth 3 -InputObject @{ offers = $offers }"#;
 
 /// The driver updates Windows Update offers this PC.
 pub fn offers() -> Result<Vec<Package>, String> {
-    let failed = || tr("Windows Update could not be searched for drivers.");
+    let failed = || tr("Windows Update could not be searched.");
     let output =
         system32(r"WindowsPowerShell\v1.0\powershell.exe")?.args(["-NoProfile", "-NonInteractive", "-Command", SEARCH]).output().map_err(|_| failed())?;
     output.status.success().then(|| drivers::offers(&String::from_utf8_lossy(&output.stdout))).flatten().ok_or_else(failed)
+}
+
+/// Downloads and installs one offered driver update, its progress going to `out`. Needs
+/// administrator rights. Stop ends PowerShell; what Windows already took on carries on.
+pub fn install(id: &str, stop: &AtomicBool, out: impl FnMut(String)) -> Result<i32, String> {
+    let script = drivers::install_script(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    let program = crate::admin::windows_dir().ok_or("Windows folder unknown")?.join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let args = ["-NoProfile", "-NonInteractive", "-Command", &script].map(String::from);
+    crate::runner::stream(&program, &args, stop, out).map_err(|e| e.to_string())
 }
 
 /// SHA-256 by Windows' own library. A backup holds hundreds of files, too many to start

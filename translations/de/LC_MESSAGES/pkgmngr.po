@@ -1963,8 +1963,8 @@ msgstr "Windows Update öffnen"
 msgid "Driver updates offered by Windows Update"
 msgstr "Von Windows Update angebotene Treiberupdates"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Windows Update konnte nicht nach Treibern durchsucht werden."
+msgid "Windows Update could not be searched."
+msgstr "Windows Update konnte nicht durchsucht werden."
 
 msgid "Backing up drivers"
 msgstr "Treiber werden gesichert"
@@ -1987,8 +1987,8 @@ msgstr "Läuft {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "Gestoppt. Nichts wurde gespeichert."
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows Update bietet keine Treiberupdates an"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows Update bietet keine Sicherheits- oder Treiberupdates an"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS UPDATE"
@@ -2029,5 +2029,74 @@ msgstr "Treiber"
 msgid "Pause updates"
 msgstr "Updates anhalten"
 
-msgid "Paused until you resume"
-msgstr "Angehalten, bis Sie fortsetzen"
+msgid "Windows Update pause renewed until {}."
+msgstr "Windows-Update-Pause bis {} verlängert."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "Die Windows-Update-Pause wurde nicht verlängert. Starte PkgMngr als Administrator neu."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "Angehalten bis {}, wird bei jedem Start verlängert"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Zum Installieren von Windows-Updates sind Administratorrechte nötig. Starte PkgMngr als Administrator neu."
+
+msgid "Security update"
+msgstr "Sicherheitsupdate"
+
+msgid "Security updates"
+msgstr "Sicherheitsupdates"
+
+msgid "Security updates from Windows Update"
+msgstr "Sicherheitsupdates von Windows Update"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Temporary downloads"
+msgstr "Temporäre Downloads"
+
+msgid "Installers winget leaves behind"
+msgstr "Von winget zurückgelassene Installationsprogramme"
+
+msgid "1 week"
+msgstr "1 Woche"
+
+msgid "Indefinitely"
+msgstr "Unbegrenzt"
+
+msgid "Clear temporary downloads ({})"
+msgstr "Temporäre Downloads löschen ({})"
+
+msgid "No temporary downloads"
+msgstr "Keine temporären Downloads"
+
+msgid "The download could not be kept."
+msgstr "Der Download konnte nicht aufbewahrt werden."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "Die heruntergeladene Datei ist beschädigt. Lösche den Download und versuche es erneut."
+
+msgid "Delete the download of {}"
+msgstr "Download von {} löschen"
+
+msgid "Delete download"
+msgstr "Download löschen"
+
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Downloaded, ready to install"
+msgstr "Heruntergeladen, bereit zur Installation"
+
+msgid "Needs internet"
+msgstr "Internet erforderlich"
+
+msgid "Downloaded {}"
+msgstr "Heruntergeladen {}"
+
+msgid "Clear downloads ({})"
+msgstr "Downloads löschen ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "Heruntergeladen, aber dieses Installationsprogramm kann offline nicht ausgeführt werden: Aktualisiere es online."

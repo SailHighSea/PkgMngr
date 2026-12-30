@@ -71,7 +71,7 @@ pub struct State {
     pub machine: HashSet<String>,
 }
 
-use pkgmngr_core::drivers::SOURCE as DRIVERS;
+use pkgmngr_core::drivers::{from_windows, SECURITY, SOURCE as DRIVERS};
 
 pub fn key(p: &Package) -> String {
     format!("{}\n{}", p.source, p.id)
@@ -79,7 +79,7 @@ pub fn key(p: &Package) -> String {
 
 /// winget also reports "msstore" and nothing at all.
 pub fn tool_of(source: &str) -> &str {
-    if matches!(source, "scoop" | "choco" | "pip" | "npm" | "cargo" | "github" | "drivers") {
+    if matches!(source, "scoop" | "choco" | "pip" | "npm" | "cargo" | "github" | "drivers" | "security") {
         source
     } else {
         "winget"
@@ -133,10 +133,12 @@ impl State {
 
     pub fn off_sources(&self) -> Vec<String> {
         let mut off: Vec<String> = serde_json::from_str(self.setting("off", "[]")).unwrap_or_default();
-        // Windows drivers are off until turned on, unlike the package managers.
-        off.retain(|o| o != DRIVERS);
-        if self.setting(DRIVERS, "off") != "on" {
-            off.push(DRIVERS.into());
+        // Windows' own updates are off until turned on, unlike the package managers.
+        off.retain(|o| !from_windows(o));
+        for name in [DRIVERS, SECURITY] {
+            if self.setting(name, "off") != "on" {
+                off.push(name.into());
+            }
         }
         off
     }
@@ -165,7 +167,9 @@ impl State {
     /// would otherwise look as if nothing had happened.
     pub fn no_driver_offers(&self) -> bool {
         let asked = self.list(Page::Updates).filter(|l| !l.busy && l.error.is_empty()).and_then(|l| l.rows.as_deref());
-        !self.off_sources().iter().any(|o| o == DRIVERS) && asked.is_some_and(|rows| !rows.iter().any(|p| p.source == DRIVERS))
+        let off = self.off_sources();
+        let wanted = [DRIVERS, SECURITY].iter().any(|name| !off.iter().any(|o| o == name));
+        wanted && asked.is_some_and(|rows| !rows.iter().any(|p| from_windows(&p.source)))
     }
 
     /// The sources among a tab's rows, for its chips, in the order they first appear.
@@ -220,7 +224,8 @@ impl State {
             return;
         }
         let name = Some(p.name.clone());
-        let (from, to) = (String::new(), String::new());
+        // The version being fetched, so that it can be told apart from a later one.
+        let (from, to) = (String::new(), p.available.clone().unwrap_or_else(|| p.version.clone()));
         self.pick(Item { action: Action::Download, id: p.id, source: p.source, everyone: false, name, from, to, reopen: false, options: None });
     }
 
@@ -247,10 +252,6 @@ impl State {
     pub fn toggle(&mut self, key_wanted: &str) {
         let Some((_, action)) = self.tab.list() else { return };
         let Some(p) = self.shown().into_iter().find(|p| key(p) == key_wanted).cloned() else { return };
-        // Windows installs its driver updates; there is no command to tick.
-        if p.source == DRIVERS {
-            return;
-        }
         // It cannot remove itself.
         if action == Action::Uninstall && is_this_app(&p) {
             return;
@@ -363,15 +364,19 @@ mod tests {
     }
 
     #[test]
-    fn windows_drivers_are_off_until_turned_on_and_never_ticked() {
+    fn windows_updates_are_off_until_turned_on_and_then_tick_like_any_update() {
         let mut state = State { tab: Page::Updates, ..State::default() };
         state.list_mut(Page::Updates).unwrap().rows = Some(vec![package("abc", "drivers", Some("2"))]);
         assert!(state.off_sources().contains(&"drivers".to_string()) && state.offered(Page::Updates).is_empty());
         state.settings.insert("drivers".into(), "on".into());
         assert_eq!(state.offered(Page::Updates).len(), 1);
-        state.select_all(true);
         state.toggle("drivers\nabc");
-        assert!(state.items().is_empty());
+        assert_eq!((state.items().len(), state.items()[0].action), (1, Action::Upgrade));
+        // Each of the two has its own switch.
+        state.list_mut(Page::Updates).unwrap().rows = Some(vec![package("def", "security", Some("KB1"))]);
+        assert!(state.offered(Page::Updates).is_empty());
+        state.settings.insert("security".into(), "on".into());
+        assert_eq!(state.offered(Page::Updates).len(), 1);
     }
 
     #[test]

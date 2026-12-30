@@ -55,8 +55,8 @@ pub fn package(tab: Page, p: &Package, about: About) -> Vec<Entry> {
     let free = !about.running && !cut;
     let toggle = |id: &str, text: &str, undo: &str, ticked: bool, enabled: bool| entry(id, if ticked { undo } else { text }, enabled);
     let mut menu = Vec::new();
-    // Windows installs these itself, so there is nothing to tick.
-    if p.source == pkgmngr_core::drivers::SOURCE {
+    // A driver is ticked like any update; its menu has no uninstall or app pages.
+    if pkgmngr_core::drivers::from_windows(&p.source) {
         menu.push(entry("winupdate", tr("Open Windows Update"), true));
         if let Some(new) = &p.available {
             menu.push(line());

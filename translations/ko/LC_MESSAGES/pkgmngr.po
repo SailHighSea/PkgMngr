@@ -1963,8 +1963,8 @@ msgstr "Windows 업데이트 열기"
 msgid "Driver updates offered by Windows Update"
 msgstr "Windows 업데이트에서 제공하는 드라이버 업데이트"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Windows 업데이트에서 드라이버를 검색하지 못했습니다."
+msgid "Windows Update could not be searched."
+msgstr "Windows 업데이트를 검색할 수 없습니다."
 
 msgid "Backing up drivers"
 msgstr "드라이버 백업 중"
@@ -1987,8 +1987,8 @@ msgstr "실행 중 {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "중지했습니다. 저장된 것이 없습니다."
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows 업데이트에 드라이버 업데이트가 없습니다"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows 업데이트에 보안 또는 드라이버 업데이트가 없습니다"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS 업데이트"
@@ -2029,5 +2029,74 @@ msgstr "드라이버"
 msgid "Pause updates"
 msgstr "업데이트 일시 중지"
 
-msgid "Paused until you resume"
-msgstr "다시 시작할 때까지 일시 중지됨"
+msgid "Windows Update pause renewed until {}."
+msgstr "Windows 업데이트 일시 중지를 {}까지 연장했습니다."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "Windows 업데이트 일시 중지를 연장하지 못했습니다. PkgMngr를 관리자 권한으로 다시 시작하세요."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "{}까지 일시 중지됨, 시작할 때마다 연장"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Windows 업데이트를 설치하려면 관리자 권한이 필요합니다. PkgMngr를 관리자 권한으로 다시 시작하세요."
+
+msgid "Security update"
+msgstr "보안 업데이트"
+
+msgid "Security updates"
+msgstr "보안 업데이트"
+
+msgid "Security updates from Windows Update"
+msgstr "Windows 업데이트의 보안 업데이트"
+
+msgid "Downloads"
+msgstr "다운로드"
+
+msgid "Temporary downloads"
+msgstr "임시 다운로드"
+
+msgid "Installers winget leaves behind"
+msgstr "winget이 남긴 설치 파일"
+
+msgid "1 week"
+msgstr "1주"
+
+msgid "Indefinitely"
+msgstr "무기한"
+
+msgid "Clear temporary downloads ({})"
+msgstr "임시 다운로드 지우기 ({})"
+
+msgid "No temporary downloads"
+msgstr "임시 다운로드 없음"
+
+msgid "The download could not be kept."
+msgstr "다운로드를 보관할 수 없습니다."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "다운로드한 파일이 손상되었습니다. 삭제하고 다시 시도하세요."
+
+msgid "Delete the download of {}"
+msgstr "{} 다운로드 삭제"
+
+msgid "Delete download"
+msgstr "다운로드 삭제"
+
+msgid "Offline"
+msgstr "오프라인"
+
+msgid "Downloaded, ready to install"
+msgstr "다운로드됨, 설치 준비 완료"
+
+msgid "Needs internet"
+msgstr "인터넷 필요"
+
+msgid "Downloaded {}"
+msgstr "다운로드됨 {}"
+
+msgid "Clear downloads ({})"
+msgstr "다운로드 지우기 ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "다운로드했지만 이 설치 파일은 오프라인에서 실행할 수 없습니다. 온라인에서 업데이트하세요."

@@ -1,5 +1,5 @@
-//! Says in plain words why an installer failed, from what winget printed and the
-//! installer's own log, and whether PkgMngr can help.
+//! Says in plain words why an installer failed, from winget's exit code, what it printed
+//! and the installer's own log, and whether PkgMngr can help.
 
 use serde::Serialize;
 
@@ -18,6 +18,10 @@ pub struct Advice {
     pub fix: Option<Fix>,
 }
 
+/// winget's own codes for "package in use", "file in use" and "in use by another
+/// application".
+const IN_USE: [u32; 3] = [0x8A15_0101, 0x8A15_0103, 0x8A15_0111];
+
 /// The exit code winget reports for the installer it ran.
 fn installer_code(screen: &str) -> Option<i64> {
     let rest = screen.rsplit_once("exit code:")?.1.trim_start();
@@ -33,12 +37,12 @@ pub fn log_path(screen: &str) -> Option<String> {
 }
 
 /// `None` when there is nothing more useful to say than the error itself.
-pub fn explain(screen: &str, log: &str) -> Option<Advice> {
+pub fn explain(code: i32, screen: &str, log: &str) -> Option<Advice> {
     let advice = |text, fix| Some(Advice { text, fix });
     if log.contains("already installed for everyone") {
         return advice("This app is installed for all users, and the installer only updates it that way.", Some(Fix::Everyone));
     }
-    if screen.contains("0x80073d02") || screen.contains("0x80073D02") {
+    if IN_USE.contains(&(code as u32)) || screen.contains("0x80073d02") || screen.contains("0x80073D02") {
         return advice("The app is open. Close it, then press Run again.", None);
     }
     match installer_code(screen) {

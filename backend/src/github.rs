@@ -608,7 +608,7 @@ fn unfinished(said: &str) -> String {
     }
 }
 
-fn sha256(file: &Path) -> Result<String, String> {
+pub(crate) fn sha256(file: &Path) -> Result<String, String> {
     let output = system32("certutil.exe")?.arg("-hashfile").arg(file).arg("SHA256").output().map_err(|e| e.to_string())?;
     String::from_utf8_lossy(&output.stdout)
         .lines()
@@ -720,7 +720,10 @@ fn place(file: &Path, dir: &Path, work: &Path, before: &[String]) -> Result<(Vec
     overlay(&root, &ready).map_err(io)?;
     let old = work.join("old");
     if dir.exists() {
-        fs::rename(dir, &old).map_err(|_| tr("Close the app, then press Run again.").to_string())?;
+        // A scan of the files just copied can hold the folder for a moment. Windows' own reason
+        // is kept, as an open Explorer or terminal window there stops this too.
+        crate::tools::patiently(&[1, 2, 3], || fs::rename(dir, &old))
+            .map_err(|e| format!("{} ({}: {e})", tr("Close the app, then press Run again."), dir.display()))?;
     }
     if let Some(parent) = dir.parent() {
         fs::create_dir_all(parent).map_err(io)?;
@@ -822,13 +825,14 @@ fn clear_old_work(beside: &Path) {
 /// Installs, updates or removes one app; the text says what was done.
 /// The release's file, checked, in `installers\owner_repo`. Nothing is installed.
 fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMut(String)) -> Result<String, String> {
-    let folder = pkgmngr_core::github::folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
+    pkgmngr_core::github::folder(id).ok_or_else(|| format!("This id cannot be used: {id:?}"))?;
     let found = latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?;
     let asset = pick(&found.assets).ok_or(tr("This release has no portable Windows file (.zip, .7z or .exe)."))?;
     if !file_name_ok(&asset.name) {
         return Err(format!("The release's file name cannot be used: {:?}", asset.name));
     }
-    let dir = data.join("installers").join(folder);
+    crate::later::remove(data, "github", id);
+    let dir = crate::later::folder(data, "github", id);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Under its own name only once it is whole and checked.
     let part = dir.join(format!("{}.part", asset.name));
@@ -836,10 +840,23 @@ fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMu
     let file = dir.join(&asset.name);
     let done = checked.and_then(|checked| fs::rename(&part, &file).map(|()| checked).map_err(|e| e.to_string()));
     let _ = fs::remove_file(&part);
-    Ok(trf("Downloaded {} {} ({}).\n{}", &[&id, &found.tag, &done?, &file.display()]))
+    let checked = done?;
+    let name = id.rsplit('/').next().unwrap_or(id).to_string();
+    let saved = crate::later::Saved {
+        source: "github".into(),
+        id: id.into(),
+        name,
+        version: found.tag.clone(),
+        file: asset.name.clone(),
+        size: asset.size,
+        sha256: sha256(&file)?,
+    };
+    crate::later::note(&dir, &saved).map_err(|e| e.to_string())?;
+    Ok(trf("Downloaded {} {} ({}).\n{}", &[&id, &found.tag, &checked, &file.display()]))
 }
 
-pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
+/// `wanted` is the version the list offers: a download of it is used instead of the network.
+pub fn run(data: &Path, action: Action, id: &str, wanted: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
     if action == Action::Download {
         return fetch_installer(data, id, stop, &mut out);
     }
@@ -876,8 +893,15 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
             trf("The folder was not found, so nothing was moved to the Recycle Bin. No longer tracked:\n{}", &[&dir.display()])
         });
     }
-    let found = latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?;
-    let asset = pick(&found.assets).ok_or(tr("This release has no portable Windows file (.zip, .7z or .exe)."))?;
+    let saved = crate::later::find(data, "github", id).filter(|s| action == Action::Upgrade && s.version == wanted);
+    let found = match &saved {
+        Some(s) => Release { tag: s.version.clone(), assets: vec![Asset { name: s.file.clone(), url: String::new(), size: s.size, sha256: Some(s.sha256.clone()) }] },
+        None => latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?,
+    };
+    let asset = match &saved {
+        Some(_) => &found.assets[0],
+        None => pick(&found.assets).ok_or(tr("This release has no portable Windows file (.zip, .7z or .exe)."))?,
+    };
     // Choices are checked before anything is downloaded.
     let new = new.filter(|_| !apps.iter().any(|a| a.id.eq_ignore_ascii_case(id)) && !dir.exists());
     if let Some(options) = new {
@@ -902,7 +926,11 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let file = work.join(&asset.name);
-    let installed = download(asset, &file, stop, &mut out).and_then(|()| {
+    let fetched = match &saved {
+        Some(_) => fs::copy(crate::later::folder(data, "github", id).join(&asset.name), &file).map(drop).map_err(|e| e.to_string()),
+        None => download(asset, &file, stop, &mut out),
+    };
+    let installed = fetched.and_then(|()| {
         let checked = verify(asset, &file)?;
         out(format!("{}: {checked}. Unpacking…", asset.name));
         let (_, notes) = apply(data, id, &found.tag, &file, &work, new)?;
@@ -912,6 +940,7 @@ pub fn run(data: &Path, action: Action, id: &str, new: Option<&Options>, stop: &
         let _ = fs::remove_dir_all(&work);
     }
     let (checked, notes) = installed?;
+    crate::later::remove(data, "github", id);
     let mut said = trf("Installed {} {} ({}).\n{}", &[&id, &found.tag, &checked, &dir.display()]);
     for note in notes {
         said.push('\n');
@@ -1025,7 +1054,7 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        let said = run(&data, Action::Uninstall, "owner/gone", None, &AtomicBool::new(false), |_| {}).unwrap();
+        let said = run(&data, Action::Uninstall, "owner/gone", "", None, &AtomicBool::new(false), |_| {}).unwrap();
         assert!(said.starts_with("The folder was not found"), "{said}");
         assert_eq!(tracked(&data), Some(Vec::new()));
         fs::remove_dir_all(root).unwrap();
@@ -1121,7 +1150,7 @@ mod tests {
         assert_eq!(fs::read_to_string(data.join(r"app-backups\owner_tool\tool-1.0.exe")).unwrap(), "new");
         assert!(!data.join(r"app-backups\owner_tool.new").exists(), "no half-made copy is left");
 
-        run(&data, Action::Uninstall, "owner/tool", None, &AtomicBool::new(false), |_| {}).unwrap();
+        run(&data, Action::Uninstall, "owner/tool", "", None, &AtomicBool::new(false), |_| {}).unwrap();
         assert!(own.join("tool-1.0.exe").is_file(), "the user's folder stays");
         assert_eq!(tracked(&data), Some(Vec::new()));
     }
@@ -1198,7 +1227,7 @@ mod tests {
             assert!(check(&data, "owner/other", &bad).is_err(), "{bad:?}");
         }
 
-        run(&data, Action::Uninstall, "owner/tool", None, &AtomicBool::new(false), |_| {}).unwrap();
+        run(&data, Action::Uninstall, "owner/tool", "", None, &AtomicBool::new(false), |_| {}).unwrap();
         assert!(!chosen.exists(), "a folder PkgMngr made goes with the app");
     }
 
@@ -1271,7 +1300,7 @@ mod tests {
         assert_eq!(tracked(&root), Some(Vec::new()));
         fs::write(root.join("github.json"), "{broken").unwrap();
         assert_eq!(tracked(&root), None);
-        assert!(run(&root, Action::Uninstall, "owner/tool", None, &AtomicBool::new(false), |_| {}).is_err());
+        assert!(run(&root, Action::Uninstall, "owner/tool", "", None, &AtomicBool::new(false), |_| {}).is_err());
     }
 
     /// Downloads a real release into `test\github\real` and removes it again:
@@ -1282,7 +1311,7 @@ mod tests {
         let data = fresh("real");
         let stop = AtomicBool::new(false);
         let mut last = String::new();
-        let done = run(&data, Action::Install, "sharkdp/bat", None, &stop, |text| last = text).unwrap();
+        let done = run(&data, Action::Install, "sharkdp/bat", "", None, &stop, |text| last = text).unwrap();
         println!("{last}\n{done}");
         let dir = app_dir(&data, "sharkdp/bat").unwrap();
         for entry in fs::read_dir(&dir).unwrap().flatten() {
@@ -1291,7 +1320,7 @@ mod tests {
         assert!(dir.join("bat.exe").is_file());
         println!("listed: {:?}", list(&data, &Query::Installed));
         println!("updates: {:?}", list(&data, &Query::Updates));
-        println!("{}", run(&data, Action::Uninstall, "sharkdp/bat", None, &stop, |_| {}).unwrap());
+        println!("{}", run(&data, Action::Uninstall, "sharkdp/bat", "", None, &stop, |_| {}).unwrap());
         assert!(!dir.exists());
         assert_eq!(tracked(&data), Some(Vec::new()));
     }

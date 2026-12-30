@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 ### Fixed
+- After winget updated itself, the lists could fail with "Access is denied". PkgMngr now tries again for a few seconds.
+- Retry and "Update now" ask about an open app before updating it, as Run does.
+- A GitHub app that could not be replaced now says which folder, and Windows' reason, and is tried again for a few seconds first.
+- An update or install that winget stopped because the app or its files were in use showed only an exit code. It now says to close the app.
 - A GitHub app numbered like "dev9", "dev10", "dev11" was offered dev9 as the latest.
 - "Retry for everyone" only ticked the app again. It now runs the update, after restarting as administrator when needed (you confirm Run there), and "Retry as admin" is offered again when an installer needs it.
 - A sentence above a list on Collections or Cleanup that wrapped to two lines was cut off, and the list scrolled although it fitted.
@@ -14,15 +18,20 @@
 - History filters, the buttons under Collections, Settings choices and About tiles wrap or move below instead of being cut off.
 
 ### Changed
+- A package row keeps to two lines: where a GitHub app lives is shown on hover.
+- What goes wrong while listing is said in the terminal instead of under the page title.
 - A "What's new" box comes up once after an update, with a link to all release notes. A first ever start does not show it.
 - About shows each source, and "Rust + Slint", as its own pill with a coloured dot.
 - The window is drawn with Slint instead of a web view. WebView2 is no longer needed, and PkgMngr starts faster and uses much less memory. Settings, History, collections and backups stay. The dashed row lines and the focus ring on rows are gone. Pages rise into place and switches glide as before; a pressed button dims where it used to shrink.
 
 ### Added
+- Download updates now and install them later, offline too (winget and GitHub): a **Download** button beside Run, **Update now** and delete on a downloaded row, and **Clear downloads**. Not yet tried on a PC.
+- The status bar says Offline when Windows has no internet; the last Updates list stays.
+- Settings → Downloads: keep winget's temporary installers for a week or indefinitely, or clear them.
 - A "Drivers" tick beside Back up: untick it for a backup of apps only.
-- Settings → Windows Update: see whether updates are paused and, as administrator, pause them until you resume. Not yet tried on a PC.
+- Settings → Windows Update: see whether updates are paused and, as administrator, pause them until you resume. The pause reaches five weeks ahead and is moved forward each time PkgMngr starts as administrator. Not yet tried on a PC.
 - A driver backup is followed in the Terminal, driver by driver, with Stop; the status bar shows how far a backup or a run is.
-- "Windows drivers" in Settings → Sources, off by default: driver updates from Windows Update are listed under Updates, with a button that opens Windows Update to install them; when there are none, Updates says so.
+- "Security updates" and "Windows drivers" in Settings → Sources, each off by default: those updates from Windows Update are listed under Updates, to tick and install with Run as administrator, leaving a pause in place (installing not yet tried on a PC); when there are none, Updates says so.
 - Backups can hold drivers: Back up has a Drivers list, and Restore checks the copies and gives the commands to install them. PkgMngr does not install drivers itself yet. Each driver is kept as its own named .7z, with compression off, normal or smallest.
 - Each Back up chip has its own button (Only my apps, Only Windows apps, Only drivers), saved as a separate file that leaves the whole backup alone.
 - German, Spanish, French, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese. PkgMngr follows the language Windows is shown in, English otherwise. The translations were written by an AI and have not been checked by native speakers.

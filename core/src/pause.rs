@@ -5,8 +5,9 @@
 pub const KEY: &str = r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
 /// Where Windows says until when.
 pub const EXPIRY: &str = "PauseUpdatesExpiryTime";
-/// The end of a pause that lasts until it is resumed. Windows' own page stops at five weeks.
-pub const FOREVER: &str = "2099-12-31T00:00:00Z";
+/// How far ahead each pause reaches, the most Windows' own page offers. PkgMngr moves it
+/// forward at every start until the pause is resumed.
+const AHEAD: u64 = 35 * 86400;
 
 const STARTS: [&str; 3] = ["PauseUpdatesStartTime", "PauseFeatureUpdatesStartTime", "PauseQualityUpdatesStartTime"];
 const ENDS: [&str; 3] = [EXPIRY, "PauseFeatureUpdatesEndTime", "PauseQualityUpdatesEndTime"];
@@ -34,12 +35,18 @@ pub fn iso(seconds: u64) -> String {
 
 /// What to write to pause from `now` until resumed.
 pub fn values(now: u64) -> Vec<(&'static str, String)> {
-    let start = iso(now);
-    STARTS.into_iter().map(|n| (n, start.clone())).chain(ENDS.into_iter().map(|n| (n, FOREVER.to_string()))).collect()
+    let (start, end) = (iso(now), iso(now + AHEAD));
+    STARTS.into_iter().map(|n| (n, start.clone())).chain(ENDS.into_iter().map(|n| (n, end.clone()))).collect()
 }
 
 /// The day a pause ends, `2027-02-02`, while it still runs. `None` for anything else.
 pub fn until(expiry: &str, now: u64) -> Option<&str> {
     let shape = expiry.len() == 20 && expiry.bytes().zip("0000-00-00T00:00:00Z".bytes()).all(|(c, s)| if s == b'0' { c.is_ascii_digit() } else { c == s });
     (shape && expiry > iso(now).as_str()).then(|| &expiry[..10])
+}
+
+/// Whether a pause kept until `kept` was resumed outside PkgMngr: Windows no longer holds
+/// any pause, though ours has not run out.
+pub fn resumed_elsewhere(kept: &str, expiry: Option<&str>, now: u64) -> bool {
+    expiry.is_none() && kept > iso(now).as_str()
 }

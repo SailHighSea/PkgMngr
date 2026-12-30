@@ -75,6 +75,8 @@ pub struct Ui {
     /// Ids whose maker's logo is wanted.
     logos: mpsc::Sender<String>,
     system_dark: std::cell::Cell<bool>,
+    /// Windows says the internet cannot be reached.
+    pub offline: std::cell::Cell<bool>,
     pub screen: RefCell<screen::Screen>,
     cleanup: RefCell<cleanup::Cleanup>,
     saves: RefCell<saved::Saves>,
@@ -166,10 +168,18 @@ fn row(state: &State, pictures: &HashMap<String, slint::Image>, size: Option<u64
         // Store apps need a sign-in to download, and the other managers have no such command.
         download: matches!(p.source.as_str(), "winget" | "github") && !p.id.ends_with('…'),
         downloading: state.downloading(p),
-        // In place of the tick box: Windows installs these itself.
-        get: if p.source == pkgmngr_core::drivers::SOURCE { tr("Open Windows Update").into() } else { Default::default() },
         ..Row::default()
     }
+}
+
+/// Keeps a row to two lines: where an app lives is shown on hover. What went wrong stays.
+fn fold(row: &mut Row) {
+    if row.r#where.is_empty() || row.where_failed {
+        return;
+    }
+    let apart = if row.tip.is_empty() { "" } else { "\n" };
+    row.tip = format!("{}{apart}{}", row.tip, row.r#where).into();
+    row.r#where = Default::default();
 }
 
 fn material(state: &State) -> i32 {
@@ -223,6 +233,23 @@ impl Ui {
         if hidden {
             rows = self.ignored_rows();
         }
+        if tab == Page::Updates && !hidden {
+            let saved = api::saved_downloads();
+            for (row, p) in rows.iter_mut().zip(&shown) {
+                if saved.iter().any(|s| s.source == p.source && s.id == p.id && p.available.as_deref() == Some(s.version.as_str())) {
+                    row.saved = true;
+                    row.detail = format!("{} · {}", tr("Downloaded, ready to install"), row.detail).into();
+                } else if self.offline.get() {
+                    row.detail = format!("{} · {}", tr("Needs internet"), row.detail).into();
+                }
+            }
+            if self.apps.borrow().show_downloaded && rows.iter().any(|r| r.saved) {
+                rows.retain(|r| r.saved);
+            }
+        }
+        for row in &mut rows {
+            fold(row);
+        }
         let listed = rows.len();
         let state = self.state.borrow();
         if rows.len() == self.rows.row_count() {
@@ -239,9 +266,8 @@ impl Ui {
         let busy = list.is_some_and(|l| l.busy);
         let error = list.map(|l| l.error.clone()).unwrap_or_default();
         let known = list.is_some_and(|l| l.rows.is_some());
-        let status = if !error.is_empty() {
-            error.clone()
-        } else if busy && !known {
+        // What went wrong is said in the terminal.
+        let status = if busy && !known {
             tr("Checking…")
         } else if list.is_none() || !known {
             String::new()
@@ -252,7 +278,7 @@ impl Ui {
         let empty = match (tab, list) {
             (_, None) => "",
             (Page::Search, _) if !known && !busy => "",
-            (_, _) if !known => &tr("Checking…"),
+            (_, _) if !known && busy => &tr("Checking…"),
             (_, _) if listed == 0 => &tr("Nothing to show."),
             _ => "",
         };
@@ -261,7 +287,6 @@ impl Ui {
         app.set_title_shown(tr(tab.title()).into());
         app.set_has_list(list.is_some());
         app.set_busy(busy);
-        app.set_failed(!error.is_empty());
         let status = match tab {
             Page::Settings => tr("Changes are saved at once."),
             Page::History => tr("What PkgMngr has run, and apps it saw removed"),
@@ -270,7 +295,7 @@ impl Ui {
             Page::Collections => self.saves.borrow().status(),
             Page::Search if !known && !busy && error.is_empty() => tr("Type a name and press Enter, or pick a category."),
             Page::Updates if hidden => trf("{} ignored", &[&listed]),
-            Page::Updates if state.no_driver_offers() => format!("{status} · {}", tr("Windows Update offers no driver updates")),
+            Page::Updates if state.no_driver_offers() => format!("{status} · {}", tr("Windows Update offers no security or driver updates")),
             _ => status,
         };
         app.set_status(status.into());
@@ -379,6 +404,10 @@ impl Ui {
                 list.again = true;
                 return;
             }
+            // Offline, the last lists stay: asking again would only lose them.
+            if self.offline.get() && tab == Page::Updates && list.rows.is_some() {
+                return;
+            }
             list.busy = true;
             list.error.clear();
             if tab == Page::Search {
@@ -410,6 +439,9 @@ impl Ui {
                         }
                         Err(error) => list.error = error,
                     }
+                    if !list.error.is_empty() {
+                        ui.run.borrow_mut().say_once(list.error.clone());
+                    }
                     let again = std::mem::take(&mut list.again);
                     if list.error.is_empty() {
                         state.prune(tab);
@@ -440,6 +472,9 @@ impl Ui {
         }
     }
 }
+
+/// The setting holding when the pause made here ends; empty once resumed.
+const KEEP_PAUSED: &str = "keep-paused";
 
 fn wire(app: &App, ui: &Rc<Ui>) {
     macro_rules! on {
@@ -480,13 +515,28 @@ fn wire(app: &App, ui: &Rc<Ui>) {
         match what.as_str() {
             "unignore" => context::unignore(&ui, &key),
             "more" => context::more(&ui, &key, x, y),
+            // Puts the command in the terminal; Run does it.
+            "update-now" => {
+                if !ui.run.borrow().active() {
+                    let picked = ui.state.borrow().items().iter().any(|i| format!("{}\n{}", i.source, i.id) == key.as_str() && i.action == pkgmngr_core::Action::Upgrade);
+                    if !picked {
+                        ui.state.borrow_mut().toggle(&key);
+                        ui.run.borrow_mut().changed();
+                    }
+                    ui.redraw();
+                }
+            }
+            "delete-download" => {
+                if let (false, Some((source, id))) = (ui.run.borrow().active(), key.split_once('\n')) {
+                    api::remove_download(source, id);
+                    ui.redraw();
+                }
+            }
             "get" | "retry" => {
                 let Some((source, id)) = key.split_once('\n') else { return };
                 let found = ui.state.borrow().shown().into_iter().find(|p| p.source == source && p.id == id).map(|p| p.name.clone());
                 let Some(name) = found else { return };
-                if source == pkgmngr_core::drivers::SOURCE {
-                    context::windows_update(&ui);
-                } else if what == "get" {
+                if what == "get" {
                     apps::get_row(&ui, id, &name);
                 } else {
                     let job = ui.run.borrow().retry_of(id);
@@ -612,6 +662,13 @@ fn wire(app: &App, ui: &Rc<Ui>) {
         ui.redraw();
     });
     on!(on_chose, |ui, key, i| { pages::chose(&ui, &key, i as usize) });
+    on!(on_download_ticked, |ui| { run::download(&ui) });
+    on!(on_clear_temp, |ui| {
+        if !ui.run.borrow().active() {
+            api::clear_temp(0);
+            ui.redraw();
+        }
+    });
     on!(on_source, |ui, name, on| { pages::set_source(&ui, &name, on) });
     on!(on_setup, |ui, name| { pages::setup(&ui, &name) });
     on!(on_chose_filter, |ui, i| {
@@ -623,8 +680,12 @@ fn wire(app: &App, ui: &Rc<Ui>) {
         ui.redraw();
     });
     on!(on_pause, |ui, paused| {
-        if let Err(error) = api::pause_updates(paused) {
-            ui.flash(&error);
+        match api::pause_updates(paused) {
+            Ok(()) => {
+                let kept = paused.then(api::pause_expiry).flatten().unwrap_or_default();
+                ui.save(KEEP_PAUSED, &kept);
+            }
+            Err(error) => ui.flash(&error),
         }
         ui.redraw();
     });
@@ -754,6 +815,24 @@ fn main() -> Result<(), slint::PlatformError> {
             run.say(trf("Settings not saved: {}", &[&error]));
         }
     }
+    // A pause the user made here is moved forward at every start, until resumed.
+    if let Some(kept) = state.settings.get(KEEP_PAUSED).filter(|k| !k.is_empty()).cloned() {
+        match api::renew_pause(&kept) {
+            Ok(renewed) => {
+                if let Some(day) = renewed.as_deref().and_then(|e| e.get(..10)) {
+                    run.say(trf("Windows Update pause renewed until {}.", &[&saved::day_text(day)]));
+                }
+                state.settings.insert(KEEP_PAUSED.into(), renewed.unwrap_or_default());
+                if let Err(error) = api::save_settings(state.settings.clone()) {
+                    run.say(trf("Settings not saved: {}", &[&error]));
+                }
+            }
+            Err(error) => run.say(error),
+        }
+    }
+    if prefs::get(&state.settings, "keep-downloads") == "week" {
+        std::thread::spawn(|| api::clear_temp(7));
+    }
     // Someone who has used PkgMngr before has settings or kept lists.
     let used_before = !state.settings.is_empty() || api::cached("installed".into()).is_some();
     let seen = state.settings.get(news::SEEN).map(String::as_str);
@@ -783,6 +862,7 @@ fn main() -> Result<(), slint::PlatformError> {
     app.set_rows(ModelRc::from(rows.clone()));
     app.set_exe(std::env::current_exe().map(|e| e.display().to_string()).unwrap_or_default().into());
     app.set_admin(api::is_admin());
+    app.set_offline(!api::online());
     app.set_version(format!("v{}", api::version()).into());
 
     let ui = Rc::new(Ui {
@@ -798,6 +878,7 @@ fn main() -> Result<(), slint::PlatformError> {
         versions: RefCell::default(),
         log: RefCell::default(),
         gone: RefCell::default(),
+        offline: std::cell::Cell::new(!api::online()),
         logos: logo_workers(),
         system_dark: std::cell::Cell::new(true),
         screen: RefCell::default(),
@@ -861,6 +942,17 @@ fn main() -> Result<(), slint::PlatformError> {
                 ui.terminal();
             }
             screen::tick(&ui);
+            let offline = !api::online();
+            if offline != ui.offline.replace(offline) {
+                if let Some(app) = ui.window.upgrade() {
+                    app.set_offline(offline);
+                }
+                if !offline {
+                    ui.load(Page::Updates);
+                }
+                ui.redraw();
+                ui.terminal();
+            }
         }
     });
     let check = slint::Timer::default();
@@ -875,4 +967,19 @@ fn main() -> Result<(), slint::PlatformError> {
     pkgmngr_backend::tray::remove();
     UI.with(|held| held.borrow_mut().take());
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_keeps_to_two_lines_unless_something_failed() {
+        let mut row = Row { r#where: "Replaces files in D:\\apps".into(), tip: "swiftdl".into(), ..Row::default() };
+        fold(&mut row);
+        assert_eq!((row.r#where.as_str(), row.tip.as_str()), ("", "swiftdl\nReplaces files in D:\\apps"));
+        let mut row = Row { r#where: "Failed".into(), where_failed: true, ..Row::default() };
+        fold(&mut row);
+        assert_eq!(row.r#where.as_str(), "Failed");
+    }
 }

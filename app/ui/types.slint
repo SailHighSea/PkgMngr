@@ -28,6 +28,8 @@ export struct Row {
     retry: bool,
     // An ignored update: how much of it is hidden.
     ignored: string,
+    // Downloaded, so it can be installed without the network.
+    saved: bool,
     tip: string,
 }
 

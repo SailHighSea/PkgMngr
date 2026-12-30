@@ -33,15 +33,37 @@ impl Launch {
         Launch { program, prefix, limited: false }
     }
 
+    fn is_winget(&self) -> bool {
+        self.program.file_name().is_some_and(|name| name.eq_ignore_ascii_case("winget.exe"))
+    }
+
+    /// An update of winget itself moves it, and Windows refuses to start it for a moment.
+    fn waits(&self) -> &'static [u64] {
+        if self.is_winget() {
+            &[2, 4, 8]
+        } else {
+            &[]
+        }
+    }
+
+    /// Where the program is now: winget's folder is named after its version.
+    fn current(&self) -> PathBuf {
+        let moved = self.is_winget().then(winget_path).flatten();
+        moved.unwrap_or_else(|| self.program.clone())
+    }
+
     /// Runs the tool without a window; `args` follow the prefix.
     fn output(&self, args: &[String]) -> std::io::Result<Output> {
         let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
         let started = Instant::now();
-        let output = if self.limited {
-            unelevated::output(&self.program, &args)
-        } else {
-            Command::new(&self.program).args(&args).creation_flags(CREATE_NO_WINDOW).output()
-        };
+        let output = patiently(self.waits(), || {
+            let program = self.current();
+            if self.limited {
+                unelevated::output(&program, &args)
+            } else {
+                Command::new(&program).args(&args).creation_flags(CREATE_NO_WINDOW).output()
+            }
+        });
         debug::note(|| {
             let outcome = match &output {
                 Ok(output) if output.status.success() => "exit 0".to_string(),
@@ -57,15 +79,34 @@ impl Launch {
     }
 
     /// Runs the tool as a terminal shows it; `args` follow the prefix.
-    pub fn stream(&self, args: &[String], stop: &AtomicBool, out: impl FnMut(String)) -> std::io::Result<i32> {
+    pub fn stream(&self, args: &[String], stop: &AtomicBool, mut out: impl FnMut(String)) -> std::io::Result<i32> {
         let args: Vec<String> = self.prefix.iter().chain(args).cloned().collect();
-        let run = if self.limited { unelevated::stream } else { runner::stream };
         debug::note(|| format!("run {} {}{}", self.program.display(), args.join(" "), if self.limited { " (without admin rights)" } else { "" }));
         let started = Instant::now();
-        let code = run(&self.program, &args, stop, out);
+        let code = patiently(self.waits(), || {
+            let program = self.current();
+            if self.limited {
+                unelevated::stream(&program, &args, stop, &mut out)
+            } else {
+                runner::stream(&program, &args, stop, &mut out)
+            }
+        });
         debug::note(|| format!("run ended {code:?} ({} ms)", started.elapsed().as_millis()));
         code
     }
+}
+
+/// Tries again, after each of `waits` seconds, while Windows says access is denied.
+pub fn patiently<T>(waits: &[u64], mut run: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    let mut result = run();
+    for &wait in waits {
+        if !matches!(&result, Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied) {
+            break;
+        }
+        thread::sleep(Duration::from_secs(wait));
+        result = run();
+    }
+    result
 }
 
 /// Installed wherever the user likes and set up by files of theirs.
@@ -465,5 +506,27 @@ mod tests {
             }
             println!("errors: {:?}", listing.errors);
         }
+    }
+}
+
+#[cfg(test)]
+mod patience {
+    use super::patiently;
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn only_a_refusal_is_tried_again() {
+        let mut tries = 0;
+        let done = patiently(&[0, 0, 0], || {
+            tries += 1;
+            if tries < 3 { Err(Error::from(ErrorKind::PermissionDenied)) } else { Ok(tries) }
+        });
+        assert_eq!(done.unwrap(), 3);
+        let mut tries = 0;
+        let gone: std::io::Result<()> = patiently(&[0, 0], || {
+            tries += 1;
+            Err(Error::from(ErrorKind::NotFound))
+        });
+        assert!(gone.is_err() && tries == 1);
     }
 }

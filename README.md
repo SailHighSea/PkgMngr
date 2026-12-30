@@ -54,8 +54,13 @@ What PkgMngr installed, updated or removed, by day, with why a run failed and a 
 | F5 or Ctrl+R | Refreshes the list, History, or scans again on Cleanup |
 | Ctrl+Enter | Presses Run. An uninstall still needs a second press. It never stops a run |
 
+### Temporary downloads
+winget leaves the installers it downloads in `%TEMP%\\WinGet`. **Settings → Downloads** keeps them indefinitely (the default) or for one week (older ones are removed at start), and **Clear temporary downloads** removes them all. winget's source cache and logs stay. GitHub downloads are removed once installed; installers saved with the download button are not touched.
+
 ### Download an installer without installing
-The down-arrow button on a winget or GitHub row puts a download in the terminal. Run saves the installer under `PkgMngrData\installers` and installs nothing; History then has **Open folder**. Microsoft Store, Scoop, Chocolatey, pip, npm and cargo packages have no such button.
+Updates can also be fetched now and installed later. **Download**, beside Run, fetches the ticked winget and GitHub updates; a downloaded row offers **Update now** (puts the command in the terminal; Run installs from the saved file, with or without internet) and a delete button, and **Clear downloads** removes them all. They are kept in `PkgMngrData\\installers\\later`. A winget installer is run directly, so only MSI, Inno, Nullsoft, Burn and `.exe` installers with a silent switch can be used; others update from the internet as usual. The saved file is checked against its own note for damage, which does not show nobody changed it on purpose. **Not yet tried on a PC.**
+
+The down-arrow button on a winget or GitHub row puts a download in the terminal. Run saves the installer under `PkgMngrData\installers` (winget and GitHub in its `later` folder) and installs nothing; History then has **Open folder**. Microsoft Store, Scoop, Chocolatey, pip, npm and cargo packages have no such button.
 
 ### What's new and website
 Right-click a package: **What's new** opens its release notes and **Open website** its page. winget apps go to the maker's addresses (the website when no notes are listed); GitHub, PyPI, npm, crates.io and Chocolatey to the package's page there; Scoop to a search on scoop.sh. Microsoft Store apps have neither.
@@ -125,11 +130,11 @@ Saves the list of your apps (not their files or settings), sorted into your own 
 
 ![Choosing which apps to back up](docs/screenshots/backup.png)
 
-### Driver updates
-Turn on **Settings → Sources → Windows drivers** (off by default) and Updates also asks Windows Update for driver updates, which takes some seconds longer. Firmware is left out. When there are none, the line under **Updates** says "Windows Update offers no driver updates". PkgMngr does not install them: **Open Windows Update** on a row takes you to Windows' optional updates. Seeing a real offer in the list is not yet tried.
+### Windows security and driver updates
+Turn on **Settings → Sources → Security updates** or **Windows drivers** (each off by default) and Updates also asks Windows Update for them, which takes some seconds longer. Firmware and other kinds of update are left out. When there are none, the line under **Updates** says "Windows Update offers no security or driver updates". Tick one and press **Run**, run as administrator, and PkgMngr downloads and installs it through Windows Update's own interface; no pause setting is changed, so a paused Windows Update stays paused. The terminal shows it as `windows-update install <id>`. **Installing is not yet tried on a PC**, nor is it known whether Windows allows it while paused. The right-click menu still has **Open Windows Update**. Seeing a real offer in the list is not yet tried.
 
 ### Pausing Windows Update
-**Settings → Windows Update** shows whether updates are paused, and until when. Run as administrator, it has **Pause updates** and **Resume updates**; otherwise it offers to restart as administrator. A pause has no end date: it lasts until resumed. It writes the values Windows' own page writes, with an end far past the five weeks that page offers; Microsoft does not document them, and Windows may shorten or ignore such a date. **Not yet tried**: check Windows' page (the **Open Windows Update** button) after using it. While paused, no updates are installed, security fixes included.
+**Settings → Windows Update** shows whether updates are paused, and until when. Run as administrator, it has **Pause updates** and **Resume updates**; otherwise it offers to restart as administrator. A pause made here reaches five weeks ahead, the most Windows' own page offers, and PkgMngr moves it forward each time it starts as administrator, until you press **Resume updates**. Without administrator rights the terminal says it was not renewed; if you resume in Windows instead, PkgMngr leaves it resumed. A pause made in Windows, or by an earlier build, is not renewed: resume and pause again here. It writes the values Windows' own page writes; Microsoft does not document them. **Not yet tried**: check Windows' page (the **Open Windows Update** button) after using it. While paused, no updates are installed, security fixes included.
 
 ### Drivers in a backup
 Back up has a **Drivers** chip listing the third-party drivers on this PC. Those a device uses are ticked, except graphics, printer and firmware drivers, which are better fetched fresh. Network drivers come first. **Back up** copies the ticked ones with Windows' `pnputil` into a `drivers-<date>` folder beside the backup file, one `.7z` each, named like `Net - Maker - netcard 1.2.3.7z` and packed with Windows' own `tar.exe`, and writes the file only after that. On the Drivers chip, **Compression** switches between **off** (about the drivers' own size, quickest), **normal** (the default) and **smallest** (a little smaller, several times slower). It applies to the whole backup too. On one laptop with 45 drivers: off 735 MB in 15 seconds, normal 274 MB in under 2 minutes, smallest 243 MB in about 5 minutes. Keep both off the Windows drive. Deleting a backup in the app also sends its drivers folder to the Recycle Bin.
@@ -206,6 +211,9 @@ The window was rewritten without a web view. A state below that says Working was
 | Restart an updated app | Working |
 | Collections: app lists, backup, restore and clean-up | Built; not yet tried across a real reinstall |
 | Drivers: back up | Built; the export is tried on a real PC, the buttons not yet in the window |
+| Security and driver updates installed from the terminal | Built; the search runs while updates are paused, installing not yet tried |
+| Windows Update pause renewed at each start | Built; not yet tried |
+| Temporary downloads: keep or clear | Built; tested on a test folder, not yet in the window |
 | Drivers: restore | Lists and checks only; installing is not available until tried |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
 | Terminal idle screen (fetch) | Working |

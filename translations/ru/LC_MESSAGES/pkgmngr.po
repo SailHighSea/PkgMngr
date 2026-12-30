@@ -1963,8 +1963,8 @@ msgstr "Открыть Центр обновления Windows"
 msgid "Driver updates offered by Windows Update"
 msgstr "Обновления драйверов из Центра обновления Windows"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Не удалось выполнить поиск драйверов в Центре обновления Windows."
+msgid "Windows Update could not be searched."
+msgstr "Не удалось выполнить поиск в Центре обновления Windows."
 
 msgid "Backing up drivers"
 msgstr "Копирование драйверов"
@@ -1987,8 +1987,8 @@ msgstr "Выполняется {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "Остановлено. Ничего не сохранено."
 
-msgid "Windows Update offers no driver updates"
-msgstr "Центр обновления Windows не предлагает обновлений драйверов"
+msgid "Windows Update offers no security or driver updates"
+msgstr "В Центре обновления Windows нет обновлений безопасности и драйверов"
 
 msgid "WINDOWS UPDATE"
 msgstr "ЦЕНТР ОБНОВЛЕНИЯ WINDOWS"
@@ -2029,5 +2029,74 @@ msgstr "Драйверы"
 msgid "Pause updates"
 msgstr "Приостановить обновления"
 
-msgid "Paused until you resume"
-msgstr "Приостановлено, пока вы не возобновите"
+msgid "Windows Update pause renewed until {}."
+msgstr "Приостановка Центра обновления Windows продлена до {}."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "Приостановка Центра обновления Windows не продлена. Перезапустите PkgMngr от имени администратора."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "Приостановлено до {}, продлевается при каждом запуске"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Для установки обновлений Windows нужны права администратора. Перезапустите PkgMngr от имени администратора."
+
+msgid "Security update"
+msgstr "Обновление безопасности"
+
+msgid "Security updates"
+msgstr "Обновления безопасности"
+
+msgid "Security updates from Windows Update"
+msgstr "Обновления безопасности из Центра обновления Windows"
+
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgid "Temporary downloads"
+msgstr "Временные загрузки"
+
+msgid "Installers winget leaves behind"
+msgstr "Установщики, оставленные winget"
+
+msgid "1 week"
+msgstr "1 неделя"
+
+msgid "Indefinitely"
+msgstr "Бессрочно"
+
+msgid "Clear temporary downloads ({})"
+msgstr "Удалить временные загрузки ({})"
+
+msgid "No temporary downloads"
+msgstr "Нет временных загрузок"
+
+msgid "The download could not be kept."
+msgstr "Не удалось сохранить загрузку."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "Загруженный файл повреждён. Удалите его и повторите попытку."
+
+msgid "Delete the download of {}"
+msgstr "Удалить загрузку {}"
+
+msgid "Delete download"
+msgstr "Удалить загрузку"
+
+msgid "Offline"
+msgstr "Не в сети"
+
+msgid "Downloaded, ready to install"
+msgstr "Загружено, готово к установке"
+
+msgid "Needs internet"
+msgstr "Нужен интернет"
+
+msgid "Downloaded {}"
+msgstr "Загружено {}"
+
+msgid "Clear downloads ({})"
+msgstr "Удалить загрузки ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "Загружено, но этот установщик нельзя запустить без сети: обновите приложение при подключении."

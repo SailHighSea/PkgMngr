@@ -1,5 +1,9 @@
 # UI design
 
+- Package rows are two lines; a third appears only for a description or a failure. Where an app lives is in the hover box.
+- Downloaded updates: the row's second line starts "Downloaded, ready to install", with "Update now" and a delete button in place of the download icon. Chips "Downloaded n" and "Clear downloads (size)". The terminal has a "Download" button beside Run while a ticked update can be fetched.
+- Offline: the status bar's first part reads OFFLINE in the fail colour, and rows that are not downloaded say "Needs internet".
+
 Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
 
 - The window has no Windows title bar. Its own holds the logo and name, and minimise, maximise and close; empty space in it drags the window.
@@ -7,7 +11,7 @@ Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
 - Language: the Windows display language, else English; no setting. Every sentence shown is in `@tr(…)` or `tr(…)` and in each file under `translations/` (a test checks). Longer languages decide the layout: rows of chips and buttons wrap, choices move under their words, History buttons move under the name, and About tiles are as tall as the tallest. Nothing is cut off or scrolls sideways.
 - One layout: icon rail, package list, drag handle, terminal on the right. Below 860px the terminal goes underneath; there, an idle one (nothing ticked, running or previewed) shows only its bar.
 - Rail: tab icons (Search, Installed, Updates with a count badge, Collections, Cleanup, History, Settings, About), then Restart as admin at the bottom. Every icon button has a tooltip. When elevated the admin button is hidden. Ticks kept over that restart are confirmed: the first Run becomes "Confirm run (n)", or "Confirm uninstall (n)".
-- One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it.
+- One shared header above the list: page title with the status under it, Search or Refresh, then the search or filter box across the full width of the list. Source filters sit below it. The status under the title never shows an error: what goes wrong while listing is written in the terminal, once until Clear.
 - Rows: tick box, app icon (a coloured letter when there is none), name with id and source, version (old and new on Updates). A shield after the name means installed for all users.
 - A progress bar under the terminal follows winget's percentage.
 - Settings are grouped rows (icon, title, note, control): a segmented control for two or three short choices, a drop-down for longer lists. Settings rows have no hover. In a wide list every segment is 96px, so the groups start in columns. Notes are short enough for one line.
@@ -85,7 +89,8 @@ Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
 - Back up waits for the installed list to finish loading. If the list has an error, a warning says apps may be left out and the button reads "Back up n anyway…" before it saves.
 - Drivers: a third chip on Back up ("Drivers n"), and a last chip on Restore when the backup holds any. Rows are ticked rows with a letter tile, never a fetched logo. The main button reads "Back up n and m drivers"; it is hidden while copying, with "Copying driver i of n…" above. Restore's only button is "Copy install commands (n)": there is no Run until installing has been tried. Back up also has a plain button for the chip shown ("Only my apps (n)", "Only Windows apps (n)", "Only drivers (n)"), beside the main one. While any driver is ticked, a plain "[x] Drivers" button follows the main one on every chip; unticked ("[ ] Drivers"), the whole backup holds apps only and the main button reads "Back up n". The Drivers chip also has a button that cycles "Compression: off / normal / smallest". The folder button (save elsewhere) is always last.
 - Long work: the Terminal lists a driver backup driver by driver (✓, ›, a text bar, count, time, size), Run reads "Stop", and "Open folder" follows. The status bar's first part reads "BACKUP n/m" or "RUNNING n/m", with a text bar beside it.
-- With Windows drivers on and nothing offered, the line under the Updates title ends "· Windows Update offers no driver updates" (not while checking or after a failed check).
-- Settings has a "Windows Update" card above Sources: the state ("Not paused", or "Paused until <date>" in the warning colour), then wrapping buttons under it: "Pause updates" or, while paused, "Resume updates", or "Restart as administrator" in their place, and "Open Windows Update". A note under it says what a pause costs.
-- Windows drivers on Updates: no tick box; the row has "Open Windows Update" where a new GitHub app has "Get". The right-click menu has that, Skip, Ignore and Copy name.
+- With Security updates or Windows drivers on and nothing offered, the line under the Updates title ends "· Windows Update offers no security or driver updates" (not while checking or after a failed check).
+- Settings has a "Downloads" group: the Temporary downloads choice (1 week, Indefinitely) with a "Clear temporary downloads (size)" button in the same card, disabled when there is nothing or a run is going.
+- Settings has a "Windows Update" card above Sources: the state ("Not paused", or "Paused until <date>" in the warning colour, with ", renewed at each start" for a pause made here), then wrapping buttons under it: "Pause updates" or, while paused, "Resume updates", or "Restart as administrator" in their place, and "Open Windows Update". A note under it says what a pause costs.
+- Windows security and driver updates on Updates: ticked like any update, and the terminal shows `windows-update install <id>`. The right-click menu has Open Windows Update, Skip, Ignore and Copy name.
 - The window is drawn with Slint's software renderer (`app/ui/*.slint`). The right-click menu is `menu.slint`, popups are `popup.slint`, icons `icons.slint`. Text inside text and drawings uses two flat colours, not a gradient.

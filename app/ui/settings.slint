@@ -60,6 +60,9 @@ export component SettingsPage inherits ScrollView {
     callback pause(bool);
     callback restart-admin();
     callback open-updates();
+    in property <string> temp-label;
+    in property <bool> temp-clearable;
+    callback clear-temp();
     property <bool> narrow: self.width < 540px;
     property <length> each: self.width >= 620px ? 96px : 0px;
 
@@ -97,6 +100,12 @@ export component SettingsPage inherits ScrollView {
                     Rectangle {
                         height: 0px;
                         probe := Segments { visible: false; each: root.each; names: pref.options; current: pref.current; }
+                    }
+                    if pref.key == "keep-downloads": HorizontalLayout {
+                        // Second in the card: under the choice made below.
+                        padding-left: 12px; padding-top: 8px;
+                        alignment: start;
+                        Button { height: 32px; text: root.temp-label; enabled: root.temp-clearable; clicked => { root.clear-temp(); } }
                     }
                     if pref.key != "look": HorizontalLayout {
                         padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;

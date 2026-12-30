@@ -58,6 +58,8 @@ pub struct Apps {
     pub pre: HashSet<String>,
     /// Updates shows what is ignored instead of what is offered.
     pub show_ignored: bool,
+    /// Only the downloaded updates are listed.
+    pub show_downloaded: bool,
     /// Repositories suggested for a folder.
     found: Option<Found>,
     pub finding: bool,
@@ -593,7 +595,10 @@ pub fn widen(ui: &Rc<Ui>) {
                         rows.extend(found.into_iter().filter(|p| !listed.contains(&p.id.to_lowercase())));
                         ui.apps.borrow_mut().widened = true;
                     }
-                    Err(error) => list.error = error,
+                    Err(error) => {
+                        ui.run.borrow_mut().say_once(error.clone());
+                        list.error = error;
+                    }
                 }
             }
             ui.redraw();

@@ -212,6 +212,8 @@ export component TerminalPane inherits Rectangle {
     in property <bool> backup-folder;
     callback open-backup();
     callback run();
+    in property <bool> can-download;
+    callback download-ticked();
     callback clear();
     callback copied();
     callback close-and-update();
@@ -263,6 +265,14 @@ export component TerminalPane inherits Rectangle {
                     Button { least: 34px; plain: true; icon: Icons.eraser; icon-size: 15px; ink: Theme.term-muted; label: @tr("Clear"); enabled: root.can-clear; clicked => { root.clear(); } }
                     Button { least: 34px; plain: true; icon: Icons.clipboard; icon-size: 15px; ink: Theme.term-muted; label: @tr("Copy"); enabled: root.command != ""; clicked => { clip.select-all(); clip.copy(); root.copied(); } }
                 }
+            }
+            if root.can-download: Button {
+                text: @tr("Download");
+                icon: Icons.download;
+                icon-size: 14px;
+                ink: Theme.term-text;
+                line: Theme.term-edge;
+                clicked => { root.download-ticked(); }
             }
             Button {
                 min-width: 88px;

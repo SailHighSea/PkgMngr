@@ -43,7 +43,6 @@ export component App inherits Window {
     // The heading as it is read; `heading` itself names the page to the code.
     in property <string> title-shown;
     in property <string> status;
-    in property <bool> failed;
     in property <string> empty;
     in property <bool> has-list;
     in property <bool> busy;
@@ -55,6 +54,9 @@ export component App inherits Window {
     in property <styled-text> terminal;
     in property <string> run-label;
     in property <bool> can-run;
+    in property <bool> can-download;
+    callback download-ticked();
+    in property <bool> offline;
     in property <bool> can-clear;
     in property <bool> running;
     in property <bool> picking;
@@ -183,6 +185,9 @@ export component App inherits Window {
     callback restart-admin();
     in property <string> pause-note;
     in property <bool> paused;
+    in property <string> temp-label;
+    in property <bool> temp-clearable;
+    callback clear-temp();
     callback pause(bool);
     callback open-updates();
     callback rescan();
@@ -365,7 +370,7 @@ export component App inherits Window {
                             horizontal-stretch: 1;
                             alignment: center;
                             Text { text: Theme.terminal ? "~/" + root.title-shown.to-lowercase() : root.title-shown; font-size: 17px; font-weight: 700; color: Theme.text; }
-                            Text { text: root.status; font-size: 12px; color: root.failed ? Theme.fail : Theme.muted; overflow: elide; }
+                            Text { text: root.status; font-size: 12px; color: Theme.muted; overflow: elide; }
                         }
                         if root.has-list: VerticalLayout {
                             alignment: center;
@@ -526,6 +531,9 @@ export component App inherits Window {
                             setup(name) => { root.setup(name); }
                             pause-note: root.pause-note;
                             paused: root.paused;
+                            temp-label: root.temp-label;
+                            temp-clearable: root.temp-clearable;
+                            clear-temp() => { root.clear-temp(); }
                             admin: root.admin;
                             pause(on) => { root.pause(on); }
                             restart-admin() => { root.restart-admin(); }
@@ -581,6 +589,7 @@ export component App inherits Window {
                     height: root.wide ? body.height - 24px : body.card-height;
                     terminal: root.terminal; ticked: root.ticked; run-label: root.run-label;
                     can-run: root.can-run; can-clear: root.can-clear; running: root.running;
+                    can-download: root.can-download; download-ticked => { root.download-ticked(); }
                     command: root.command; open-apps: root.open-apps;
                     backup-folder: root.backup-folder; open-backup() => { root.open-backup(); }
                     jobs: root.jobs; job-style: root.job-style; total: root.total;
@@ -622,7 +631,7 @@ export component App inherits Window {
             Rectangle { y: 0; height: 1px; background: Theme.edge; }
             HorizontalLayout {
                 padding-top: 1px;
-                Segment { text: root.notice != "" ? root.notice : root.working != "" ? root.working : (root.running ? @tr("Running") : root.busy ? @tr("Checking") : @tr("Ready")).to-uppercase(); fill: Theme.new; ink: Theme.ink; weight: 700; }
+                Segment { text: root.notice != "" ? root.notice : root.working != "" ? root.working : (root.running ? @tr("Running") : root.offline ? @tr("Offline") : root.busy ? @tr("Checking") : @tr("Ready")).to-uppercase(); fill: root.offline ? Theme.fail : Theme.new; ink: Theme.ink; weight: 700; }
                 Segment { text: root.working-bar; ink: Theme.accent; }
                 Segment { text: root.installed-total; }
                 Segment { text: root.updates-total; ink: Theme.fail; }

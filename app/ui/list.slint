@@ -86,9 +86,14 @@ component PackageRow inherits Rectangle {
         if root.item.version != "": VerticalLayout { alignment: center; Pill { text: root.item.version; } }
         if root.item.available != "": VerticalLayout { alignment: center; Icon { commands: Icons.arrow; size: 14px; ink: Theme.muted; } }
         if root.item.available != "": VerticalLayout { alignment: center; Pill { text: root.item.available; ink: Theme.new; } }
+        if root.item.saved: VerticalLayout { alignment: center; Button { text: @tr("Update now"); enabled: !root.running; clicked => { root.press("update-now", 0px, 0px); } } }
+        if root.item.saved: VerticalLayout {
+            alignment: center;
+            Button { plain: true; icon: Icons.trash; icon-size: 15px; label: @tr("Delete the download of {}", root.item.name); hint: @tr("Delete download"); enabled: !root.running; clicked => { root.press("delete-download", 0px, 0px); } }
+        }
         if root.item.retry: VerticalLayout { alignment: center; Button { text: @tr("Retry"); enabled: !root.running; clicked => { root.press("retry", 0px, 0px); } } }
         if root.item.get != "": VerticalLayout { alignment: center; Button { text: root.item.get; enabled: !root.running; clicked => { root.press("get", 0px, 0px); } } }
-        if root.item.download: VerticalLayout {
+        if root.item.download && !root.item.saved: VerticalLayout {
             alignment: center;
             Button { plain: true; icon: Icons.download; icon-size: 15px; label: @tr("Download the installer of {}", root.item.name); on: root.item.downloading; enabled: !root.running; clicked => { root.download(); } }
         }

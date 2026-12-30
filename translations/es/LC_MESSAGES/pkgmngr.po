@@ -1963,8 +1963,8 @@ msgstr "Abrir Windows Update"
 msgid "Driver updates offered by Windows Update"
 msgstr "Actualizaciones de controladores ofrecidas por Windows Update"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "No se pudo buscar controladores en Windows Update."
+msgid "Windows Update could not be searched."
+msgstr "No se pudo buscar en Windows Update."
 
 msgid "Backing up drivers"
 msgstr "Copiando controladores"
@@ -1987,8 +1987,8 @@ msgstr "Ejecutando {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "Detenido. No se guardó nada."
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows Update no ofrece actualizaciones de controladores"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows Update no ofrece actualizaciones de seguridad ni de controladores"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS UPDATE"
@@ -2029,5 +2029,74 @@ msgstr "Controladores"
 msgid "Pause updates"
 msgstr "Pausar actualizaciones"
 
-msgid "Paused until you resume"
-msgstr "En pausa hasta que las reanude"
+msgid "Windows Update pause renewed until {}."
+msgstr "Pausa de Windows Update renovada hasta el {}."
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "No se renovó la pausa de Windows Update. Reinicia PkgMngr como administrador."
+
+msgid "Paused until {}, renewed at each start"
+msgstr "En pausa hasta el {}, se renueva en cada inicio"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Instalar actualizaciones de Windows requiere derechos de administrador. Reinicia PkgMngr como administrador."
+
+msgid "Security update"
+msgstr "Actualización de seguridad"
+
+msgid "Security updates"
+msgstr "Actualizaciones de seguridad"
+
+msgid "Security updates from Windows Update"
+msgstr "Actualizaciones de seguridad de Windows Update"
+
+msgid "Downloads"
+msgstr "Descargas"
+
+msgid "Temporary downloads"
+msgstr "Descargas temporales"
+
+msgid "Installers winget leaves behind"
+msgstr "Instaladores que winget deja"
+
+msgid "1 week"
+msgstr "1 semana"
+
+msgid "Indefinitely"
+msgstr "Indefinidamente"
+
+msgid "Clear temporary downloads ({})"
+msgstr "Borrar descargas temporales ({})"
+
+msgid "No temporary downloads"
+msgstr "No hay descargas temporales"
+
+msgid "The download could not be kept."
+msgstr "No se pudo conservar la descarga."
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "El archivo descargado está dañado. Elimina la descarga e inténtalo de nuevo."
+
+msgid "Delete the download of {}"
+msgstr "Eliminar la descarga de {}"
+
+msgid "Delete download"
+msgstr "Eliminar descarga"
+
+msgid "Offline"
+msgstr "Sin conexión"
+
+msgid "Downloaded, ready to install"
+msgstr "Descargado, listo para instalar"
+
+msgid "Needs internet"
+msgstr "Necesita internet"
+
+msgid "Downloaded {}"
+msgstr "Descargadas {}"
+
+msgid "Clear downloads ({})"
+msgstr "Borrar descargas ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "Descargado, pero este instalador no se puede ejecutar sin conexión: actualízalo con conexión."

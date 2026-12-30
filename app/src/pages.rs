@@ -14,6 +14,7 @@ use pkgmngr_core::{history::Entry, Action};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::saved;
+use crate::idle;
 use crate::{
     history, left,
     models::show,
@@ -75,12 +76,20 @@ impl Ui {
             })
             .collect();
         show!(app, get_prefs, set_prefs, prefs);
+        // Measured only while it can be seen.
+        if state.tab == Page::Settings {
+            let size = api::temp_size();
+            app.set_temp_clearable(size > 0 && !self.run.borrow().active());
+            let label = if size > 0 { trf("Clear temporary downloads ({})", &[&idle::bytes(size)]) } else { tr("No temporary downloads").into() };
+            app.set_temp_label(label.into());
+        }
         let until = api::updates_paused_until();
         app.set_paused(until.is_some());
         let note = match until {
             None => tr("Not paused"),
-            // Ours has no real end; Windows' own page gives one.
-            Some(day) if pkgmngr_core::pause::FOREVER.starts_with(&day) => tr("Paused until you resume"),
+            Some(day) if state.settings.get(crate::KEEP_PAUSED).is_some_and(|k| !k.is_empty()) => {
+                trf("Paused until {}, renewed at each start", &[&saved::day_text(&day)])
+            }
             Some(day) => trf("Paused until {}", &[&saved::day_text(&day)]),
         };
         app.set_pause_note(note.into());
@@ -98,7 +107,9 @@ impl Ui {
                 .map(|(at, &(name, found))| {
                     let setup = prefs::setup(name).filter(|_| !found);
                     let picked = setup.is_some_and(|(id, source, _)| state.picked.iter().any(|(k, _)| *k == format!("{source}\n{id}")));
-                    let note = if name == pkgmngr_core::drivers::SOURCE {
+                    let note = if name == pkgmngr_core::drivers::SECURITY {
+                        tr("Security updates from Windows Update")
+                    } else if name == pkgmngr_core::drivers::SOURCE {
                         tr("Driver updates offered by Windows Update")
                     } else if found {
                         versions.get(name).cloned().flatten().unwrap_or_else(|| tr("Installed"))
@@ -107,7 +118,11 @@ impl Ui {
                     };
                     SourceRow {
                         name: name.into(),
-                        title: if name == pkgmngr_core::drivers::SOURCE { tr("Windows drivers").into() } else { prefs::source_title(name).into() },
+                        title: match name {
+                            pkgmngr_core::drivers::SOURCE => tr("Windows drivers").into(),
+                            pkgmngr_core::drivers::SECURITY => tr("Security updates").into(),
+                            _ => prefs::source_title(name).into(),
+                        },
                         note: note.into(),
                         found,
                         on: !off.iter().any(|o| o == name),
@@ -320,13 +335,14 @@ pub fn chose(ui: &Rc<Ui>, key: &str, index: usize) {
     };
     match key {
         "look" | "theme" | "material" => ui.look(),
+        "keep-downloads" if !ui.run.borrow().active() && prefs::get(&ui.state.borrow().settings, key) == "week" => api::clear_temp(7),
         _ => {}
     }
     ui.redraw();
 }
 
 pub fn set_source(ui: &Rc<Ui>, name: &str, on: bool) {
-    if name == pkgmngr_core::drivers::SOURCE {
+    if pkgmngr_core::drivers::from_windows(name) {
         ui.save(name, if on { "on" } else { "off" });
     } else {
         let off = prefs::set_source(&ui.state.borrow().off_sources(), name, on);

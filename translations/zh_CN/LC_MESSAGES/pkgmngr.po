@@ -1963,8 +1963,8 @@ msgstr "打开 Windows 更新"
 msgid "Driver updates offered by Windows Update"
 msgstr "Windows 更新提供的驱动程序更新"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "无法在 Windows 更新中搜索驱动程序。"
+msgid "Windows Update could not be searched."
+msgstr "无法搜索 Windows 更新。"
 
 msgid "Backing up drivers"
 msgstr "正在备份驱动程序"
@@ -1987,8 +1987,8 @@ msgstr "正在运行 {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "已停止。未保存任何内容。"
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows 更新未提供驱动程序更新"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows 更新没有提供安全更新或驱动程序更新"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS 更新"
@@ -2029,5 +2029,74 @@ msgstr "驱动程序"
 msgid "Pause updates"
 msgstr "暂停更新"
 
-msgid "Paused until you resume"
-msgstr "已暂停，直到您继续"
+msgid "Windows Update pause renewed until {}."
+msgstr "已将 Windows 更新的暂停延长至 {}。"
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "未能延长 Windows 更新的暂停。请以管理员身份重新启动 PkgMngr。"
+
+msgid "Paused until {}, renewed at each start"
+msgstr "已暂停至 {}，每次启动时延长"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "安装 Windows 更新需要管理员权限。请以管理员身份重新启动 PkgMngr。"
+
+msgid "Security update"
+msgstr "安全更新"
+
+msgid "Security updates"
+msgstr "安全更新"
+
+msgid "Security updates from Windows Update"
+msgstr "Windows 更新提供的安全更新"
+
+msgid "Downloads"
+msgstr "下载"
+
+msgid "Temporary downloads"
+msgstr "临时下载"
+
+msgid "Installers winget leaves behind"
+msgstr "winget 遗留的安装程序"
+
+msgid "1 week"
+msgstr "1 周"
+
+msgid "Indefinitely"
+msgstr "无限期"
+
+msgid "Clear temporary downloads ({})"
+msgstr "清除临时下载 ({})"
+
+msgid "No temporary downloads"
+msgstr "没有临时下载"
+
+msgid "The download could not be kept."
+msgstr "无法保留下载内容。"
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "下载的文件已损坏。请删除后重试。"
+
+msgid "Delete the download of {}"
+msgstr "删除 {} 的下载"
+
+msgid "Delete download"
+msgstr "删除下载"
+
+msgid "Offline"
+msgstr "离线"
+
+msgid "Downloaded, ready to install"
+msgstr "已下载，可以安装"
+
+msgid "Needs internet"
+msgstr "需要联网"
+
+msgid "Downloaded {}"
+msgstr "已下载 {}"
+
+msgid "Clear downloads ({})"
+msgstr "清除下载 ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "已下载，但此安装程序无法离线运行：请联网时更新。"

@@ -1963,8 +1963,8 @@ msgstr "Windows Update を開く"
 msgid "Driver updates offered by Windows Update"
 msgstr "Windows Update が提供するドライバー更新"
 
-msgid "Windows Update could not be searched for drivers."
-msgstr "Windows Update でドライバーを検索できませんでした。"
+msgid "Windows Update could not be searched."
+msgstr "Windows Update を検索できませんでした。"
 
 msgid "Backing up drivers"
 msgstr "ドライバーをバックアップ中"
@@ -1987,8 +1987,8 @@ msgstr "実行中 {}/{}"
 msgid "Stopped. Nothing was saved."
 msgstr "停止しました。何も保存されていません。"
 
-msgid "Windows Update offers no driver updates"
-msgstr "Windows Update にドライバー更新はありません"
+msgid "Windows Update offers no security or driver updates"
+msgstr "Windows Update にセキュリティ更新もドライバー更新もありません"
 
 msgid "WINDOWS UPDATE"
 msgstr "WINDOWS UPDATE"
@@ -2029,5 +2029,74 @@ msgstr "ドライバー"
 msgid "Pause updates"
 msgstr "更新を一時停止"
 
-msgid "Paused until you resume"
-msgstr "再開するまで一時停止中"
+msgid "Windows Update pause renewed until {}."
+msgstr "Windows Update の一時停止を {} まで延長しました。"
+
+msgid "The Windows Update pause was not renewed. Restart PkgMngr as administrator."
+msgstr "Windows Update の一時停止は延長されませんでした。PkgMngr を管理者として再起動してください。"
+
+msgid "Paused until {}, renewed at each start"
+msgstr "{} まで一時停止中、起動のたびに延長します"
+
+msgid "Installing Windows updates needs administrator rights. Restart PkgMngr as administrator."
+msgstr "Windows の更新プログラムのインストールには管理者権限が必要です。PkgMngr を管理者として再起動してください。"
+
+msgid "Security update"
+msgstr "セキュリティ更新プログラム"
+
+msgid "Security updates"
+msgstr "セキュリティ更新プログラム"
+
+msgid "Security updates from Windows Update"
+msgstr "Windows Update のセキュリティ更新プログラム"
+
+msgid "Downloads"
+msgstr "ダウンロード"
+
+msgid "Temporary downloads"
+msgstr "一時ダウンロード"
+
+msgid "Installers winget leaves behind"
+msgstr "winget が残したインストーラー"
+
+msgid "1 week"
+msgstr "1 週間"
+
+msgid "Indefinitely"
+msgstr "無期限"
+
+msgid "Clear temporary downloads ({})"
+msgstr "一時ダウンロードを削除 ({})"
+
+msgid "No temporary downloads"
+msgstr "一時ダウンロードはありません"
+
+msgid "The download could not be kept."
+msgstr "ダウンロードを保存できませんでした。"
+
+msgid "The downloaded file is damaged. Delete the download and try again."
+msgstr "ダウンロードしたファイルが壊れています。削除してやり直してください。"
+
+msgid "Delete the download of {}"
+msgstr "{} のダウンロードを削除"
+
+msgid "Delete download"
+msgstr "ダウンロードを削除"
+
+msgid "Offline"
+msgstr "オフライン"
+
+msgid "Downloaded, ready to install"
+msgstr "ダウンロード済み、インストールできます"
+
+msgid "Needs internet"
+msgstr "インターネット接続が必要"
+
+msgid "Downloaded {}"
+msgstr "ダウンロード済み {}"
+
+msgid "Clear downloads ({})"
+msgstr "ダウンロードを削除 ({})"
+
+msgid "Downloaded, but this installer cannot be run offline: update it while online."
+msgstr "ダウンロードしましたが、このインストーラーはオフラインで実行できません。オンラインで更新してください。"

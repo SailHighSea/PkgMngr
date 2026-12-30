@@ -48,6 +48,11 @@ fn set(root: HKEY, key: &str, paused: bool) -> Result<(), String> {
     done.map_err(|e| trf("Windows Update was not changed: {}", &[&e]))
 }
 
+/// When the pause ends, as Windows holds it, run out or not.
+pub fn expiry() -> Option<String> {
+    read(HKEY_LOCAL_MACHINE, pause::KEY)
+}
+
 /// The day the pause ends, while Windows Update is paused.
 pub fn until() -> Option<String> {
     let expiry = read(HKEY_LOCAL_MACHINE, pause::KEY)?;
