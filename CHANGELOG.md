@@ -18,6 +18,8 @@
 - History filters, the buttons under Collections, Settings choices and About tiles wrap or move below instead of being cut off.
 
 ### Changed
+- The question about open apps is asked in the terminal, below the command, not above it.
+- Settings: the Windows drivers and Security updates switches are grouped under Windows Update.
 - Updated zbus to 5.19.2 and zvariant to 5.15.2 for two security advisories (used on Linux only, not built into the Windows app).
 - A package row keeps to two lines: where a GitHub app lives is shown on hover.
 - What goes wrong while listing is said in the terminal instead of under the page title.

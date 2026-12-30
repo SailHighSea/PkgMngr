@@ -2086,9 +2086,6 @@ msgstr "Удалить загрузку"
 msgid "Offline"
 msgstr "Не в сети"
 
-msgid "Downloaded, ready to install"
-msgstr "Загружено, готово к установке"
-
 msgid "Needs internet"
 msgstr "Нужен интернет"
 

@@ -3,6 +3,7 @@
 use pkgmngr_core::i18n::{tr, trf};
 use std::{rc::Rc, time::Instant};
 
+use pkgmngr_backend::later::Saved;
 use pkgmngr_backend::{
     api::{self, Candidate, Item},
     leftovers::App as Gone,
@@ -155,10 +156,16 @@ fn ask_then_start(ui: &Rc<Ui>, items: Vec<Item>) {
     });
 }
 
+/// Whether exactly this version is already downloaded.
+pub fn is_saved(saved: &[Saved], source: &str, id: &str, version: &str) -> bool {
+    saved.iter().any(|s| s.source == source && s.id == id && s.version == version)
+}
+
 /// What of the ticked updates can be fetched now and installed later.
-pub fn to_download(items: &[Item]) -> Vec<Item> {
+pub fn to_download(items: &[Item], saved: &[Saved]) -> Vec<Item> {
     items
         .iter()
+        .filter(|i| !is_saved(saved, &i.source, &i.id, &i.to))
         .filter(|i| matches!(i.action, Action::Upgrade | Action::Download))
         // PkgMngr updates itself its own way.
         .filter(|i| i.source == "winget" || (i.source == "github" && !pkgmngr_core::selfupdate::is_self(&i.id)))
@@ -171,7 +178,7 @@ pub fn download(ui: &Rc<Ui>) {
     if ui.run.borrow().active() || ui.offline.get() {
         return;
     }
-    let items = to_download(&ui.state.borrow().items());
+    let items = to_download(&ui.state.borrow().items(), &api::saved_downloads());
     if !items.is_empty() {
         start(ui, items);
     }
@@ -480,7 +487,7 @@ impl Ui {
                     || (self.backup.borrow().is_some() && !backing_up)
                     || self.gone.borrow().is_some()),
         );
-        app.set_can_download(!run.running && !run.checking && !self.offline.get() && !to_download(&items).is_empty());
+        app.set_can_download(!run.running && !run.checking && !self.offline.get() && !to_download(&items, &api::saved_downloads()).is_empty());
         app.set_picking(picking);
         app.set_command(command_text.into());
         let size = self.screen.borrow().picked_size(&state);
@@ -519,6 +526,26 @@ impl Ui {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn what_is_downloaded_is_not_offered_again() {
+        use super::*;
+        let item = |to: &str| Item {
+            action: Action::Upgrade,
+            id: "o/r".into(),
+            source: "github".into(),
+            everyone: false,
+            name: None,
+            from: "1".into(),
+            to: to.into(),
+            reopen: false,
+            options: None,
+        };
+        let saved =
+            [Saved { source: "github".into(), id: "o/r".into(), name: "r".into(), version: "2".into(), file: "r.zip".into(), size: 1, sha256: String::new() }];
+        assert!(to_download(&[item("2")], &saved).is_empty());
+        assert_eq!(to_download(&[item("3")], &saved).len(), 1, "a later version is fetched");
+    }
+
     use super::*;
 
     #[test]

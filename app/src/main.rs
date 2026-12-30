@@ -236,9 +236,12 @@ impl Ui {
         if tab == Page::Updates && !hidden {
             let saved = api::saved_downloads();
             for (row, p) in rows.iter_mut().zip(&shown) {
-                if saved.iter().any(|s| s.source == p.source && s.id == p.id && p.available.as_deref() == Some(s.version.as_str())) {
+                if run::is_saved(&saved, &p.source, &p.id, p.available.as_deref().unwrap_or_default()) {
                     row.saved = true;
-                    row.detail = format!("{} · {}", tr("Downloaded, ready to install"), row.detail).into();
+                    // Short, as the buttons leave little room; the rest is in the hover box.
+                    let apart = if row.tip.is_empty() { "" } else { "\n" };
+                    row.tip = format!("{}{apart}{}", row.tip, row.detail).into();
+                    row.detail = format!("✓ {}", tr("Downloaded")).into();
                 } else if self.offline.get() {
                     row.detail = format!("{} · {}", tr("Needs internet"), row.detail).into();
                 }

@@ -289,23 +289,8 @@ export component TerminalPane inherits Rectangle {
                 clicked => { root.run(); }
             }
         }
-        if root.open-apps != "": Rectangle {
-            height: ask.preferred-height;
-            background: Theme.solid;
-            ask := VerticalLayout {
-                padding: 10px;
-                spacing: 8px;
-                Text { text: @tr("Open now: {}. An app which only hides in the tray is ended.", root.open-apps); color: Theme.text; wrap: word-wrap; }
-                HorizontalLayout {
-                    alignment: start;
-                    spacing: 6px;
-                    Button { primary: true; text: @tr("Close, update and reopen"); clicked => { root.close-and-update(); } }
-                    Button { text: @tr("Update anyway"); clicked => { root.update-anyway(); } }
-                    Button { text: @tr("Cancel"); clicked => { root.cancel-run(); } }
-                }
-            }
-        }
-        if !root.folded: output := ScrollView {
+        // A question waiting for its answer is shown even when the card is folded.
+        if !root.folded || root.open-apps != "": output := ScrollView {
             vertical-stretch: 1;
             content-width: self.visible-width;
             content-height: max(self.visible-height, stack.preferred-height);
@@ -340,6 +325,20 @@ export component TerminalPane inherits Rectangle {
                         default-color: Theme.term-text;
                         default-font-family: Theme.mono;
                         default-font-size: 12px;
+                    }
+                }
+                // Below the command it is about, where the eye already is.
+                if root.open-apps != "": VerticalLayout {
+                    padding-left: 14px; padding-right: 14px;
+                    spacing: 8px;
+                    Mono { text: @tr("Open now: {}. An app which only hides in the tray is ended.", root.open-apps); color: Theme.term-accent; }
+                    FlexboxLayout {
+                        flex-wrap: wrap;
+                        spacing: 6px;
+                        max-height: self.preferred-height;
+                        Button { primary: true; text: @tr("Close, update and reopen"); clicked => { root.close-and-update(); } }
+                        Button { text: @tr("Update anyway"); ink: Theme.term-text; line: Theme.term-edge; clicked => { root.update-anyway(); } }
+                        Button { text: @tr("Cancel"); ink: Theme.term-text; line: Theme.term-edge; clicked => { root.cancel-run(); } }
                     }
                 }
                 if root.backup-folder: HorizontalLayout {

@@ -2086,9 +2086,6 @@ msgstr "删除下载"
 msgid "Offline"
 msgstr "离线"
 
-msgid "Downloaded, ready to install"
-msgstr "已下载，可以安装"
-
 msgid "Needs internet"
 msgstr "需要联网"
 

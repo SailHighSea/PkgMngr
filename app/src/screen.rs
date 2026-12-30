@@ -42,7 +42,11 @@ impl Screen {
     /// What the ticked updates come to, as far as their sources say.
     pub fn picked_size(&self, state: &State) -> String {
         let (mut total, mut unknown) = (0, false);
-        for p in state.offered(Page::Updates).into_iter().filter(|p| state.picked.iter().any(|(k, _)| *k == state::key(p))) {
+        // What is already downloaded costs nothing more.
+        let saved = api::saved_downloads();
+        let ticked = |p: &&Package| state.picked.iter().any(|(k, _)| *k == state::key(p));
+        let wanted = |p: &&Package| !crate::run::is_saved(&saved, &p.source, &p.id, p.available.as_deref().unwrap_or_default());
+        for p in state.offered(Page::Updates).into_iter().filter(ticked).filter(wanted) {
             match self.sizes.get(&size_key(p)) {
                 Some(size) => total += size,
                 None => unknown = true,

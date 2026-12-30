@@ -47,9 +47,39 @@ component Look inherits Rectangle {
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
+// One source: its switch, or the button that installs it.
+component SourceLine inherits VerticalLayout {
+    in property <SourceRow> source;
+    in property <length> each;
+    callback toggled(bool);
+    callback install();
+    padding-top: root.source.first ? 0px : -1px;
+    CardRow {
+        first: root.source.first;
+        last: root.source.last;
+        height: line.preferred-height;
+        line := HorizontalLayout {
+            padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Badge { Icon { x: 6px; y: 6px; commands: Icons.source; ink: Theme.accent; } } }
+            Words { title: root.source.title; note: root.source.note; ink: root.source.found ? Theme.new : Theme.muted; }
+            if root.source.found: VerticalLayout {
+                alignment: center;
+                Segments { each: root.each; names: [@tr("On"), @tr("Off")]; current: root.source.on ? 0 : 1; chosen(i) => { root.toggled(i == 0); } }
+            }
+            if !root.source.found && root.source.setup != "": VerticalLayout {
+                alignment: center;
+                Button { text: root.source.setup; enabled: root.source.can-setup; clicked => { root.install(); } }
+            }
+        }
+    }
+}
+
 export component SettingsPage inherits ScrollView {
     in property <[Pref]> prefs;
     in property <[SourceRow]> sources;
+    // Drivers and security updates, which Windows Update supplies.
+    in property <[SourceRow]> windows;
     callback chose(string, int);
     callback source(string, bool);
     callback setup(string);
@@ -133,7 +163,7 @@ export component SettingsPage inherits ScrollView {
         }
         CardRow {
             first: true;
-            last: true;
+            last: root.windows.length == 0;
             height: pausing.preferred-height;
             pausing := VerticalLayout {
                 padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
@@ -155,6 +185,10 @@ export component SettingsPage inherits ScrollView {
                 }
             }
         }
+        for source in root.windows: SourceLine {
+            source: source; each: root.each;
+            toggled(on) => { root.source(source.name, on); }
+        }
         VerticalLayout {
             padding-top: 6px;
             Text {
@@ -167,27 +201,10 @@ export component SettingsPage inherits ScrollView {
             padding-bottom: 7px;
             Heading { text: @tr("SOURCES"); }
         }
-        for source in root.sources: VerticalLayout {
-            padding-top: source.first ? 0px : -1px;
-            CardRow {
-                first: source.first;
-                last: source.last;
-                height: line.preferred-height;
-                line := HorizontalLayout {
-                    padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
-                    spacing: 10px;
-                    VerticalLayout { alignment: center; Badge { Icon { x: 6px; y: 6px; commands: Icons.source; ink: Theme.accent; } } }
-                    Words { title: source.title; note: source.note; ink: source.found ? Theme.new : Theme.muted; }
-                    if source.found: VerticalLayout {
-                        alignment: center;
-                        Segments { each: root.each; names: [@tr("On"), @tr("Off")]; current: source.on ? 0 : 1; chosen(i) => { root.source(source.name, i == 0); } }
-                    }
-                    if !source.found && source.setup != "": VerticalLayout {
-                        alignment: center;
-                        Button { text: source.setup; enabled: source.can-setup; clicked => { root.setup(source.name); } }
-                    }
-                }
-            }
+        for source in root.sources: SourceLine {
+            source: source; each: root.each;
+            toggled(on) => { root.source(source.name, on); }
+            install => { root.setup(source.name); }
         }
         VerticalLayout {
             padding-top: 6px;

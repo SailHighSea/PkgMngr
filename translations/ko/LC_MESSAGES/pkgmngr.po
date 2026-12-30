@@ -2086,9 +2086,6 @@ msgstr "다운로드 삭제"
 msgid "Offline"
 msgstr "오프라인"
 
-msgid "Downloaded, ready to install"
-msgstr "다운로드됨, 설치 준비 완료"
-
 msgid "Needs internet"
 msgstr "인터넷 필요"
 

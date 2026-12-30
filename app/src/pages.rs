@@ -96,15 +96,11 @@ impl Ui {
         let off = state.off_sources();
         let versions = self.versions.borrow();
         let running = self.run.borrow().active();
-        show!(
-            app,
-            get_source_rows,
-            set_source_rows,
+        let (windows, others) = grouped(
             self.sources
                 .borrow()
                 .iter()
-                .enumerate()
-                .map(|(at, &(name, found))| {
+                .map(|&(name, found)| {
                     let setup = prefs::setup(name).filter(|_| !found);
                     let picked = setup.is_some_and(|(id, source, _)| state.picked.iter().any(|(k, _)| *k == format!("{source}\n{id}")));
                     let note = if name == pkgmngr_core::drivers::SECURITY {
@@ -128,12 +124,14 @@ impl Ui {
                         on: !off.iter().any(|o| o == name),
                         setup: setup.map_or_else(String::new, |_| tr(if picked { "Press Run" } else { "Install" })).into(),
                         can_setup: !picked && !running,
-                        first: at == 0,
-                        last: at + 1 == self.sources.borrow().len(),
+                        first: false,
+                        last: false,
                     }
                 })
-                .collect()
+                .collect(),
         );
+        show!(app, get_windows_rows, set_windows_rows, windows);
+        show!(app, get_source_rows, set_source_rows, others);
     }
 
     fn history_page(&self, app: &App) {
@@ -455,4 +453,33 @@ pub fn remove_leftovers(ui: &Rc<Ui>) {
             ui.terminal();
         });
     });
+}
+
+/// Windows' own sources go under Windows Update, below the pause; the rest make up Sources.
+fn grouped(rows: Vec<SourceRow>) -> (Vec<SourceRow>, Vec<SourceRow>) {
+    let (mut windows, mut others): (Vec<_>, Vec<_>) = rows.into_iter().partition(|r| pkgmngr_core::drivers::from_windows(&r.name));
+    // The pause card is above the first of Windows' rows, so none of them opens the group.
+    if let Some(row) = windows.last_mut() {
+        row.last = true;
+    }
+    if let Some(row) = others.first_mut() {
+        row.first = true;
+    }
+    if let Some(row) = others.last_mut() {
+        row.last = true;
+    }
+    (windows, others)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_sources_join_the_windows_update_group() {
+        let row = |name: &str| SourceRow { name: name.into(), ..SourceRow::default() };
+        let (windows, others) = grouped(["winget", "cargo", pkgmngr_core::drivers::SOURCE, pkgmngr_core::drivers::SECURITY].map(row).to_vec());
+        assert_eq!(windows.iter().map(|r| (r.first, r.last)).collect::<Vec<_>>(), [(false, false), (false, true)]);
+        assert_eq!(others.iter().map(|r| (r.name.as_str(), r.first, r.last)).collect::<Vec<_>>(), [("winget", true, false), ("cargo", false, true)]);
+    }
 }

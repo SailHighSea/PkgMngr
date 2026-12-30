@@ -2086,9 +2086,6 @@ msgstr "Download löschen"
 msgid "Offline"
 msgstr "Offline"
 
-msgid "Downloaded, ready to install"
-msgstr "Heruntergeladen, bereit zur Installation"
-
 msgid "Needs internet"
 msgstr "Internet erforderlich"
 

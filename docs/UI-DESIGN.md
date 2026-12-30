@@ -1,7 +1,7 @@
 # UI design
 
 - Package rows are two lines; a third appears only for a description or a failure. Where an app lives is in the hover box.
-- Downloaded updates: the row's second line starts "Downloaded, ready to install", with "Update now" and a delete button in place of the download icon. Chips "Downloaded n" and "Clear downloads (size)". The terminal has a "Download" button beside Run while a ticked update can be fetched.
+- Downloaded updates: the row's second line is "✓ Downloaded" (the rest moves to the hover box), with "Update now" and a delete button in place of the download icon. Chips "Downloaded n" and "Clear downloads (size)". The terminal has a "Download" button beside Run while a ticked update can be fetched and is not downloaded already.
 - Offline: the status bar's first part reads OFFLINE in the fail colour, and rows that are not downloaded say "Needs internet".
 
 Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
@@ -91,6 +91,6 @@ Names like `--solid` or `--muted` are the theme tokens in `app/ui/theme.slint`.
 - Long work: the Terminal lists a driver backup driver by driver (✓, ›, a text bar, count, time, size), Run reads "Stop", and "Open folder" follows. The status bar's first part reads "BACKUP n/m" or "RUNNING n/m", with a text bar beside it.
 - With Security updates or Windows drivers on and nothing offered, the line under the Updates title ends "· Windows Update offers no security or driver updates" (not while checking or after a failed check).
 - Settings has a "Downloads" group: the Temporary downloads choice (1 week, Indefinitely) with a "Clear temporary downloads (size)" button in the same card, disabled when there is nothing or a run is going.
-- Settings has a "Windows Update" card above Sources: the state ("Not paused", or "Paused until <date>" in the warning colour, with ", renewed at each start" for a pause made here), then wrapping buttons under it: "Pause updates" or, while paused, "Resume updates", or "Restart as administrator" in their place, and "Open Windows Update". A note under it says what a pause costs.
+- Settings has a "Windows Update" card above Sources: the state ("Not paused", or "Paused until <date>" in the warning colour, with ", renewed at each start" for a pause made here), then wrapping buttons under it: "Pause updates" or, while paused, "Resume updates", or "Restart as administrator" in their place, and "Open Windows Update". The "Windows drivers" and "Security updates" switches are joined under that card, not listed in Sources. A note under the group says what a pause costs.
 - Windows security and driver updates on Updates: ticked like any update, and the terminal shows `windows-update install <id>`. The right-click menu has Open Windows Update, Skip, Ignore and Copy name.
 - The window is drawn with Slint's software renderer (`app/ui/*.slint`). The right-click menu is `menu.slint`, popups are `popup.slint`, icons `icons.slint`. Text inside text and drawings uses two flat colours, not a gradient.
