@@ -13,8 +13,8 @@ use pkgmngr_backend::{
 use pkgmngr_core::{history::Entry, Action};
 use slint::{Model, ModelRc, SharedString, VecModel};
 
-use crate::saved;
 use crate::idle;
+use crate::saved;
 use crate::{
     history, left,
     models::show,
@@ -80,7 +80,7 @@ impl Ui {
         if state.tab == Page::Settings {
             let size = api::temp_size();
             app.set_temp_clearable(size > 0 && !self.run.borrow().active());
-            let label = if size > 0 { trf("Clear temporary downloads ({})", &[&idle::bytes(size)]) } else { tr("No temporary downloads").into() };
+            let label = if size > 0 { trf("Clear temporary downloads ({})", &[&idle::bytes(size)]) } else { tr("No temporary downloads") };
             app.set_temp_label(label.into());
         }
         let until = api::updates_paused_until();

@@ -519,7 +519,11 @@ mod patience {
         let mut tries = 0;
         let done = patiently(&[0, 0, 0], || {
             tries += 1;
-            if tries < 3 { Err(Error::from(ErrorKind::PermissionDenied)) } else { Ok(tries) }
+            if tries < 3 {
+                Err(Error::from(ErrorKind::PermissionDenied))
+            } else {
+                Ok(tries)
+            }
         });
         assert_eq!(done.unwrap(), 3);
         let mut tries = 0;

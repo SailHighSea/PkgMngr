@@ -518,7 +518,12 @@ fn wire(app: &App, ui: &Rc<Ui>) {
             // Puts the command in the terminal; Run does it.
             "update-now" => {
                 if !ui.run.borrow().active() {
-                    let picked = ui.state.borrow().items().iter().any(|i| format!("{}\n{}", i.source, i.id) == key.as_str() && i.action == pkgmngr_core::Action::Upgrade);
+                    let picked = ui
+                        .state
+                        .borrow()
+                        .items()
+                        .iter()
+                        .any(|i| format!("{}\n{}", i.source, i.id) == key.as_str() && i.action == pkgmngr_core::Action::Upgrade);
                     if !picked {
                         ui.state.borrow_mut().toggle(&key);
                         ui.run.borrow_mut().changed();

@@ -856,7 +856,15 @@ fn fetch_installer(data: &Path, id: &str, stop: &AtomicBool, out: &mut impl FnMu
 }
 
 /// `wanted` is the version the list offers: a download of it is used instead of the network.
-pub fn run(data: &Path, action: Action, id: &str, wanted: &str, new: Option<&Options>, stop: &AtomicBool, mut out: impl FnMut(String)) -> Result<String, String> {
+pub fn run(
+    data: &Path,
+    action: Action,
+    id: &str,
+    wanted: &str,
+    new: Option<&Options>,
+    stop: &AtomicBool,
+    mut out: impl FnMut(String),
+) -> Result<String, String> {
     if action == Action::Download {
         return fetch_installer(data, id, stop, &mut out);
     }
@@ -895,7 +903,9 @@ pub fn run(data: &Path, action: Action, id: &str, wanted: &str, new: Option<&Opt
     }
     let saved = crate::later::find(data, "github", id).filter(|s| action == Action::Upgrade && s.version == wanted);
     let found = match &saved {
-        Some(s) => Release { tag: s.version.clone(), assets: vec![Asset { name: s.file.clone(), url: String::new(), size: s.size, sha256: Some(s.sha256.clone()) }] },
+        Some(s) => {
+            Release { tag: s.version.clone(), assets: vec![Asset { name: s.file.clone(), url: String::new(), size: s.size, sha256: Some(s.sha256.clone()) }] }
+        }
         None => latest(id, wants_pre(&pre_list(data).ok_or(tr(PRE_UNREADABLE))?, id))?,
     };
     let asset = match &saved {

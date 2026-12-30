@@ -423,7 +423,8 @@ mod security {
 
     #[test]
     fn a_security_update_is_named_by_its_article() {
-        let json = r#"{"offers":[{"id":"ab-1","title":"2026-12 Cumulative Update (KB5050000)","date":"2026-12-08","size":900000000,"security":true,"kb":"5050000"}]}"#;
+        let json =
+            r#"{"offers":[{"id":"ab-1","title":"2026-12 Cumulative Update (KB5050000)","date":"2026-12-08","size":900000000,"security":true,"kb":"5050000"}]}"#;
         let row = offers(json).unwrap().remove(0);
         assert_eq!((row.name.as_str(), row.available.as_deref()), ("2026-12 Cumulative Update (KB5050000)", Some("KB5050000")));
         assert_eq!((row.source.as_str(), row.about.as_str()), ("security", "Security update · 2026-12-08"));

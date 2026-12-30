@@ -133,7 +133,14 @@ pub fn plan(items: &[Item], data: Option<&std::path::Path>) -> Result<Vec<Planne
         .map(|i| {
             if i.source == "github" {
                 pkgmngr_core::github::folder(&i.id).ok_or_else(|| format!("This id cannot be used: {:?}", i.id))?;
-                return Ok(Planned { github: Some((i.action, i.id.clone(), i.options.clone())), tool: Tool::Winget, args: Vec::new(), setup: false, driver: None, local: None });
+                return Ok(Planned {
+                    github: Some((i.action, i.id.clone(), i.options.clone())),
+                    tool: Tool::Winget,
+                    args: Vec::new(),
+                    setup: false,
+                    driver: None,
+                    local: None,
+                });
             }
             if pkgmngr_core::drivers::from_windows(&i.source) {
                 return match i.action {
@@ -540,7 +547,7 @@ pub fn renew_pause(kept: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     if !admin::is_elevated() {
-        return Err(tr("The Windows Update pause was not renewed. Restart PkgMngr as administrator.").into());
+        return Err(tr("The Windows Update pause was not renewed. Restart PkgMngr as administrator."));
     }
     crate::pause::change(true)?;
     Ok(pause_expiry())

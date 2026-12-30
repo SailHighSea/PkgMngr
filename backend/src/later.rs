@@ -76,7 +76,15 @@ mod tests {
         assert_eq!(dir.parent(), Some(root(&data).as_path()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("a.exe"), "abc").unwrap();
-        let mut saved = Saved { source: "winget".into(), id: r"A\..\B".into(), name: "A".into(), version: "1".into(), file: "a.exe".into(), size: 3, sha256: String::new() };
+        let mut saved = Saved {
+            source: "winget".into(),
+            id: r"A\..\B".into(),
+            name: "A".into(),
+            version: "1".into(),
+            file: "a.exe".into(),
+            size: 3,
+            sha256: String::new(),
+        };
         assert!(list(&data).is_empty(), "no note yet");
         note(&dir, &saved).unwrap();
         assert_eq!(find(&data, "winget", r"A\..\B").unwrap().version, "1");
