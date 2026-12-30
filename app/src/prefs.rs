@@ -53,16 +53,26 @@ pub const ALL: &[Pref] = &[
     pref!("", "tray", "Close to tray", "Closing keeps it running", [("on", "On"), ("off", "Off")], "off"),
     pref!("", "notify", "Notifications", "When updates appear", [("on", "On"), ("off", "Off")], "on"),
     pref!("Links", "links", "Add to PkgMngr", "Open such links from web pages", [("on", "On"), ("off", "Off")], "on"),
-    pref!(
-        "Downloads",
-        "keep-downloads",
-        "Temporary downloads",
-        "Installers winget leaves behind",
-        [("week", "1 week"), ("forever", "Indefinitely")],
-        "forever"
-    ),
+    pref!("Downloads", "keep-downloads", "Temporary downloads", "Installers winget leaves behind", [("week", "1 week"), ("forever", "Indefinitely")], "week"),
     pref!("Troubleshooting", "debug", "Debug", "Show each command; kept in debug.log", [("off", "Off"), ("on", "On")], "off"),
 ];
+
+/// Set on a first ever start and emptied by "Get started" or "Skip", so that a restart in
+/// between, as administrator say, comes back to the welcome screen.
+pub const WELCOME: &str = "welcome";
+
+pub fn welcoming(settings: &Settings) -> bool {
+    settings.get(WELCOME).is_some_and(|v| !v.is_empty())
+}
+
+/// What leaving the welcome screen saves. "Get started" also keeps the shown answer to the
+/// close-to-tray question; after "Skip" the first close still asks it.
+pub fn welcomed(settings: &mut Settings, start: bool) {
+    if start && !settings.contains_key("tray") {
+        settings.insert("tray".into(), get(settings, "tray").to_string());
+    }
+    settings.insert(WELCOME.into(), String::new());
+}
 
 /// The saved value, or the default when there is none or it is not one of the choices.
 pub fn get<'a>(settings: &'a Settings, key: &str) -> &'a str {
@@ -125,10 +135,28 @@ mod tests {
     #[test]
     fn what_a_new_copy_starts_with() {
         let none = Settings::new();
-        let expected = [("output", "tidy"), ("commands", "short"), ("tray", "off"), ("startup", "off"), ("links", "on"), ("rows", "normal")];
+        let expected =
+            [("output", "tidy"), ("commands", "short"), ("tray", "off"), ("startup", "off"), ("links", "on"), ("rows", "normal"), ("keep-downloads", "week")];
         for (key, value) in expected {
             assert_eq!(get(&none, key), value, "{key}");
         }
+    }
+
+    #[test]
+    fn the_welcome_screen_stays_until_left() {
+        let mut settings = Settings::new();
+        assert!(!welcoming(&settings));
+        settings.insert(WELCOME.into(), "due".into());
+        assert!(welcoming(&settings));
+        let mut skipped = settings.clone();
+        welcomed(&mut skipped, false);
+        assert!(!welcoming(&skipped) && !skipped.contains_key("tray"));
+        welcomed(&mut settings, true);
+        assert!(!welcoming(&settings));
+        assert_eq!(settings.get("tray").map(String::as_str), Some("off"));
+        settings.insert("tray".into(), "on".into());
+        welcomed(&mut settings, true);
+        assert_eq!(get(&settings, "tray"), "on");
     }
 
     #[test]

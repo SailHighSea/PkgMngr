@@ -133,7 +133,11 @@ pub fn close(ui: &Rc<Ui>) {
         let state = ui.state.borrow();
         (state.settings.contains_key("tray"), prefs::get(&state.settings, "tray") == "on")
     };
-    if !chosen {
+    // The welcome screen asks it, so closing from there just closes.
+    let welcoming = prefs::welcoming(&ui.state.borrow().settings);
+    if welcoming && !ui.run.borrow().active() {
+        drop(slint::quit_event_loop());
+    } else if !chosen {
         app.set_ask_tray(true);
     } else if to_tray {
         hide(ui);

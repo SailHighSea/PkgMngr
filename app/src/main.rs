@@ -219,6 +219,7 @@ impl Ui {
     /// Draws the page from what is held.
     pub fn redraw(self: &Rc<Self>) {
         let Some(app) = self.window.upgrade() else { return };
+        app.set_welcome(prefs::welcoming(&self.state.borrow().settings));
         let state = self.state.borrow();
         let tab = state.tab;
         let shown: Vec<Package> = state.shown().into_iter().cloned().collect();
@@ -307,7 +308,8 @@ impl Ui {
             "comfortable" => 2,
             _ => 1,
         });
-        LOGOS.store(prefs::get(&state.settings, "logos") == "on", Ordering::SeqCst);
+        // Nothing is asked of makers' websites before the welcome screen has been answered.
+        LOGOS.store(prefs::get(&state.settings, "logos") == "on" && !prefs::welcoming(&state.settings), Ordering::SeqCst);
         app.set_empty(empty.into());
 
         let installed = state.list(Page::Installed).and_then(|l| l.rows.as_ref()).map(|_| state.offered(Page::Installed).len());
@@ -744,6 +746,7 @@ fn wire(app: &App, ui: &Rc<Ui>) {
         ui.terminal();
     });
     on!(on_tray_answer, |ui, answer| { shell::tray_answer(&ui, answer) });
+    on!(on_welcome_done, |ui, start| { pages::welcomed(&ui, start) });
     on!(on_minimize, |ui| {
         if let Some(app) = ui.window.upgrade() {
             app.window().set_minimized(true);
@@ -802,9 +805,13 @@ fn main() -> Result<(), slint::PlatformError> {
 
     let mut state = State::default();
     let mut run = run::Run::default();
+    let mut unread = false;
     match api::load_settings() {
         Ok(settings) => state.settings = settings.unwrap_or_default(),
-        Err(error) => run.say(error),
+        Err(error) => {
+            unread = true;
+            run.say(error);
+        }
     }
     // Ticked before a restart as administrator; used once.
     if let Some(note) = state.settings.remove("restore").filter(|n| !n.is_empty()) {
@@ -838,9 +845,6 @@ fn main() -> Result<(), slint::PlatformError> {
             Err(error) => run.say(error),
         }
     }
-    if prefs::get(&state.settings, "keep-downloads") == "week" {
-        std::thread::spawn(|| api::clear_temp(7));
-    }
     // Someone who has used PkgMngr before has settings or kept lists.
     let used_before = !state.settings.is_empty() || api::cached("installed".into()).is_some();
     let seen = state.settings.get(news::SEEN).map(String::as_str);
@@ -848,9 +852,17 @@ fn main() -> Result<(), slint::PlatformError> {
     // A new user is not told later about what was there from the start.
     if !used_before {
         state.settings.insert(news::SEEN.into(), news::mark());
+        // A file that could not be read is someone's, not a first start.
+        if !unread {
+            state.settings.insert(prefs::WELCOME.into(), "due".into());
+        }
         if let Err(error) = api::save_settings(state.settings.clone()) {
             run.say(trf("Settings not saved: {}", &[&error]));
         }
+    }
+    // Not before the welcome screen has been answered: "Indefinitely" may be the answer.
+    if prefs::get(&state.settings, "keep-downloads") == "week" && !prefs::welcoming(&state.settings) {
+        std::thread::spawn(|| api::clear_temp(7));
     }
     if show_news {
         let notes: Vec<Note> = news::NOTES.iter().map(|&(title, text)| Note { title: tr(title).into(), text: tr(text).into() }).collect();

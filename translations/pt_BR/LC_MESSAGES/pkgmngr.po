@@ -2097,3 +2097,27 @@ msgstr "Limpar downloads ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "Baixado, mas este instalador não pode ser executado offline: atualize quando estiver online."
+
+msgid "Welcome"
+msgstr "Boas-vindas"
+
+msgid "All of these can be changed later in Settings."
+msgstr "Tudo pode ser alterado depois em Configurações."
+
+msgid "APPEARANCE"
+msgstr "APARÊNCIA"
+
+msgid "IN THE BACKGROUND"
+msgstr "EM SEGUNDO PLANO"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "DOWNLOADS E PRIVACIDADE"
+
+msgid "Skip"
+msgstr "Pular"
+
+msgid "Next"
+msgstr "Avançar"
+
+msgid "Get started"
+msgstr "Começar"

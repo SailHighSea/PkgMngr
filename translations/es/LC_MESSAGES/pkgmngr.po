@@ -2097,3 +2097,27 @@ msgstr "Borrar descargas ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "Descargado, pero este instalador no se puede ejecutar sin conexión: actualízalo con conexión."
+
+msgid "Welcome"
+msgstr "Te damos la bienvenida"
+
+msgid "All of these can be changed later in Settings."
+msgstr "Todo se puede cambiar después en Ajustes."
+
+msgid "APPEARANCE"
+msgstr "APARIENCIA"
+
+msgid "IN THE BACKGROUND"
+msgstr "EN SEGUNDO PLANO"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "DESCARGAS Y PRIVACIDAD"
+
+msgid "Skip"
+msgstr "Omitir"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Get started"
+msgstr "Empezar"

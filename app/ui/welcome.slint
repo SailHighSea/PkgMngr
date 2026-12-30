@@ -1,0 +1,218 @@
+// Shown on a first start, over the app: the few choices worth making before anything else.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Segments, Heading, Group } from "parts.slint";
+import { Pref, SourceRow } from "types.slint";
+
+component Words inherits VerticalLayout {
+    in property <string> title;
+    in property <string> note;
+    in property <color> ink: Theme.muted;
+    alignment: center;
+    horizontal-stretch: 1;
+    Text { text: root.title; color: Theme.text; wrap: word-wrap; }
+    Text { text: root.note; color: root.ink; font-size: 12.5px; wrap: word-wrap; }
+}
+
+component Section inherits VerticalLayout {
+    in property <string> text;
+    padding-top: 12px;
+    padding-bottom: 6px;
+    Heading { text: root.text; }
+}
+
+// One setting: its words, and its choices beside them or, where they do not fit, under them.
+component Choice inherits VerticalLayout {
+    in property <Pref> pref;
+    in property <length> room;
+    callback chosen(int);
+    property <bool> stacked: probe.preferred-width > root.room - 240px;
+    Rectangle {
+        height: 0px;
+        probe := Segments { visible: false; names: root.pref.options; current: root.pref.current; }
+    }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 6px;
+            Words { title: root.pref.title; note: root.pref.note; }
+            if root.stacked: Segments { names: root.pref.options; current: root.pref.current; chosen(i) => { root.chosen(i); } }
+        }
+        if !root.stacked: VerticalLayout {
+            alignment: center;
+            Segments { names: root.pref.options; current: root.pref.current; chosen(i) => { root.chosen(i); } }
+        }
+    }
+}
+
+// A source to turn on or off, or to install.
+component Tile inherits Rectangle {
+    in property <SourceRow> source;
+    callback toggled(bool);
+    callback install();
+    property <bool> on: source.found && source.on;
+    property <bool> usable: source.found || (source.setup != "" && source.can-setup);
+    property <string> state: source.found ? (source.on ? @tr("On") : @tr("Off")) : source.setup != "" ? source.setup : @tr("Not installed");
+    function press() {
+        if (root.source.found) { root.toggled(!root.source.on); }
+        else if (root.usable) { root.install(); }
+    }
+    height: 48px;
+    border-width: on ? 2px : 1px;
+    border-color: on ? Theme.accent : Theme.edge;
+    border-radius: 8px * Theme.round;
+    background: touch.has-hover && usable ? Theme.hover : Theme.pane;
+    accessible-role: button;
+    accessible-label: source.title + ", " + state;
+    accessible-checked: on;
+    accessible-action-default => { root.press(); }
+    VerticalLayout {
+        padding-left: 12px; padding-right: 8px;
+        alignment: center;
+        Text { text: root.source.title; color: Theme.text; overflow: elide; }
+        Text { text: root.state; color: Theme.muted; font-size: 12.5px; overflow: elide; }
+    }
+    touch := TouchArea { mouse-cursor: root.usable ? pointer : default; clicked => { root.press(); } }
+    focus := FocusScope {
+        width: 0px;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.press(); return accept; }
+            reject
+        }
+    }
+    if focus.has-focus: Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: parent.height + 6px; border-width: 2px; border-color: Theme.accent; border-radius: 10px * Theme.round; }
+}
+
+export component Welcome inherits Rectangle {
+    in property <[Pref]> prefs;
+    in property <[SourceRow]> sources;
+    in property <[SourceRow]> windows;
+    in property <string> pause-note;
+    in property <bool> paused;
+    in property <bool> admin;
+    callback chose(string, int);
+    callback source(string, bool);
+    callback setup(string);
+    callback pause(bool);
+    callback restart-admin();
+    // True for "Get started", false for "Skip".
+    callback done(bool);
+    property <int> page;
+    property <length> column: card.width - 32px;
+
+    // Dims the app behind, and takes the clicks meant for it.
+    background: #00000080;
+    TouchArea { }
+
+    card := Rectangle {
+        width: min(700px, parent.width - 32px);
+        height: min(page.preferred-height + footer.preferred-height, parent.height - 24px);
+        background: Theme.solid;
+        border-width: 1px;
+        border-color: Theme.edge;
+        border-radius: 12px * Theme.round;
+        clip: true;
+        VerticalLayout {
+            ScrollView {
+                vertical-stretch: 1;
+                page := VerticalLayout {
+                    alignment: start;
+                    padding: 16px;
+                    padding-bottom: 8px;
+                    HorizontalLayout {
+                        padding-top: 8px;
+                        spacing: 10px;
+                        Text { horizontal-stretch: 1; text: Theme.terminal ? "~/" + @tr("Welcome").to-lowercase() : @tr("Welcome"); font-size: 17px; font-weight: 700; color: Theme.text; }
+                        Text { text: @tr("{} of {}", root.page + 1, 2); color: Theme.muted; vertical-alignment: center; }
+                    }
+                    Text { text: @tr("All of these can be changed later in Settings."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+
+                    if root.page == 0: VerticalLayout {
+                        Section { text: @tr("APPEARANCE"); }
+                        Group {
+                            for pref in root.prefs: VerticalLayout {
+                                if pref.key == "look" || pref.key == "theme" || pref.key == "material": Choice { pref: pref; room: root.column; chosen(i) => { root.chose(pref.key, i); } }
+                            }
+                        }
+                        Section { text: @tr("IN THE BACKGROUND"); }
+                        Group {
+                            for pref in root.prefs: VerticalLayout {
+                                if pref.key == "startup" || pref.key == "tray" || pref.key == "notify": Choice { pref: pref; room: root.column; chosen(i) => { root.chose(pref.key, i); } }
+                            }
+                        }
+                        Section { text: @tr("SOURCES"); }
+                        FlexboxLayout {
+                            flex-wrap: wrap;
+                            spacing: 6px;
+                            max-height: self.preferred-height;
+                            for row in root.sources: Tile {
+                                width: (root.column - 12px) / 3;
+                                source: row;
+                                toggled(on) => { root.source(row.name, on); }
+                                install => { root.setup(row.name); }
+                            }
+                        }
+                    }
+
+                    if root.page == 1: VerticalLayout {
+                        Section { text: @tr("DOWNLOADS AND PRIVACY"); }
+                        Group {
+                            for pref in root.prefs: VerticalLayout {
+                                if pref.key == "keep-downloads": Choice { pref: pref; room: root.column; chosen(i) => { root.chose(pref.key, i); } }
+                            }
+                            for pref in root.prefs: VerticalLayout {
+                                if pref.key == "logos": Choice { pref: pref; room: root.column; chosen(i) => { root.chose(pref.key, i); } }
+                            }
+                        }
+                        Section { text: @tr("WINDOWS UPDATE"); }
+                        Group {
+                            VerticalLayout {
+                                padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                                spacing: 8px;
+                                Words { title: @tr("Pause Windows Update"); note: root.pause-note; ink: root.paused ? Theme.warn : Theme.muted; }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    if root.admin && !root.paused: Button { height: 44px; text: @tr("Pause updates"); clicked => { root.pause(true); } }
+                                    if root.admin && root.paused: Button { height: 44px; text: @tr("Resume updates"); clicked => { root.pause(false); } }
+                                    if !root.admin: Button { height: 44px; text: @tr("Restart as administrator"); clicked => { root.restart-admin(); } }
+                                }
+                            }
+                            for row in root.windows: HorizontalLayout {
+                                padding-left: 12px; padding-right: 12px; padding-top: 8px; padding-bottom: 8px;
+                                spacing: 10px;
+                                Words { title: row.title; note: row.note; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Segments { names: [@tr("On"), @tr("Off")]; current: row.on ? 0 : 1; chosen(i) => { root.source(row.name, i == 0); } }
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            padding-top: 6px;
+                            Text {
+                                text: @tr("While paused, Windows installs no updates, security fixes included. This has not been tried yet: check Windows' own page after using it.");
+                                color: Theme.muted; font-size: 12px; wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Stays put while the page above it scrolls.
+            footer := HorizontalLayout {
+                padding: 16px;
+                padding-top: 8px;
+                spacing: 6px;
+                Button { height: 44px; text: @tr("Skip"); clicked => { root.done(false); } }
+                Rectangle { horizontal-stretch: 1; }
+                if root.page == 1: Button { height: 44px; text: @tr("Back"); clicked => { root.page = 0; } }
+                if root.page == 0: Button { height: 44px; text: @tr("Next"); primary: true; clicked => { root.page = 1; } }
+                if root.page == 1: Button { height: 44px; text: @tr("Get started"); primary: true; clicked => { root.done(true); } }
+            }
+        }
+    }
+}

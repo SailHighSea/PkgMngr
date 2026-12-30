@@ -47,6 +47,9 @@ What PkgMngr installed, updated or removed, by day, with why a run failed and a 
 ### Debug
 **Settings → Troubleshooting → Debug** (off by default) writes to the terminal where each package manager was found, every command it was given, how it ended and how long it took. The same lines are kept in `PkgMngrData\debug.log` (1 MB, then moved to `debug.old.log`). GitHub downloads are not included. The log holds folder paths, with your user name, and the search text, so read it before sharing.
 
+### Welcome screen
+A first ever start shows a two-page popup over the app: theme, mode, material, the tray options and the sources; then temporary downloads, logos and Windows Update. Every choice is saved as you click it and is the same one as in Settings. **Skip** leaves the defaults, and the first close still asks about the tray. Until you press **Get started** or **Skip**, no logo is fetched and no temporary download is removed. Someone who has used PkgMngr before does not see it. To see it again, move the `PkgMngrData` folder away, and `%LOCALAPPDATA%\com.pkgmngr.app\settings.json` if an earlier build left one.
+
 ### Keyboard
 | Keys | Does |
 |---|---|
@@ -55,7 +58,7 @@ What PkgMngr installed, updated or removed, by day, with why a run failed and a 
 | Ctrl+Enter | Presses Run. An uninstall still needs a second press. It never stops a run |
 
 ### Temporary downloads
-winget leaves the installers it downloads in `%TEMP%\\WinGet`. **Settings → Downloads** keeps them indefinitely (the default) or for one week (older ones are removed at start), and **Clear temporary downloads** removes them all. winget's source cache and logs stay. GitHub downloads are removed once installed; installers saved with the download button are not touched.
+winget leaves the installers it downloads in `%TEMP%\\WinGet`. **Settings → Downloads** keeps them for one week (the default; older ones are removed at start) or indefinitely, and **Clear temporary downloads** removes them all. winget's source cache and logs stay. GitHub downloads are removed once installed; installers saved with the download button are not touched.
 
 ### Download an installer without installing
 Updates can also be fetched now and installed later. **Download**, beside Run, fetches the ticked winget and GitHub updates; a downloaded row offers **Update now** (puts the command in the terminal; Run installs from the saved file, with or without internet) and a delete button, and **Clear downloads** removes them all. They are kept in `PkgMngrData\\installers\\later`. A winget installer is run directly, so only MSI, Inno, Nullsoft, Burn and `.exe` installers with a silent switch can be used; others update from the internet as usual. The saved file is checked against its own note for damage, which does not show nobody changed it on purpose. **Not yet tried on a PC.**
@@ -213,6 +216,7 @@ The window was rewritten without a web view. A state below that says Working was
 | Drivers: back up | Built; the export is tried on a real PC, the buttons not yet in the window |
 | Security and driver updates installed from the terminal | Built; the search runs while updates are paused, installing not yet tried |
 | Windows Update pause renewed at each start | Built; not yet tried |
+| Welcome screen on a first start | Built; the saved choices are tested, both pages and Next seen in the window; Skip and Get started not yet tried |
 | Temporary downloads: keep or clear | Built; tested on a test folder, not yet in the window |
 | Drivers: restore | Lists and checks only; installing is not available until tried |
 | Shield on apps installed for all users (they usually need admin) | Working for installed apps; search results are not marked |
@@ -273,6 +277,7 @@ A stable copy is offered stable releases. A dev or test build is offered the new
 4. Press Run on a small package you do not mind changing and watch the output.
 
 5. Search `requests` with pip present: one pip row (an exact name only). Search `ripgrep`: cargo rows appear.
+0. Quit any running PkgMngr, move `PkgMngrData` from beside the exe (and the old `%LOCALAPPDATA%\com.pkgmngr.app\settings.json`, if there) and start it: the welcome screen shows. **Next** and **Back** move between its two pages; **Get started** opens the app, and a second start does not show it again.
 6. Settings lists all six sources; one that is not found says Not installed.
 
 7. Search `sharkdp/bat`: one github row. Tick it, press Run, then right-click it on Installed and choose Open folder.

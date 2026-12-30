@@ -11,6 +11,7 @@ import { SheetPage } from "sheet.slint";
 import { Menu } from "menu.slint";
 import { Dialog } from "popup.slint";
 import { WhatsNew } from "news.slint";
+import { Welcome } from "welcome.slint";
 
 export { Theme, Icons }
 
@@ -209,6 +210,9 @@ export component App inherits Window {
     in property <[Note]> news;
     in property <[Bench]> news-measures;
     in property <string> news-version;
+    // The first start's choices, in place of the pages.
+    in property <bool> welcome;
+    callback welcome-done(bool);
     callback news-close();
     callback news-all();
     callback menu-close();
@@ -253,6 +257,7 @@ export component App inherits Window {
     keys := FocusScope {
         x: 0; y: 0; width: 0px;
         key-pressed(event) => {
+            if (root.welcome) { return reject; }
             if (event.text == Key.F5 || (event.modifiers.control && event.text == "r")) { root.refresh(); return accept; }
             if (event.modifiers.control && event.text == "f") { box.focus(); return accept; }
             if (event.modifiers.control && event.text == Key.Return && !root.running) { root.run(); return accept; }
@@ -643,6 +648,25 @@ export component App inherits Window {
                 Segment { text: root.wide ? root.version : ""; fill: Theme.accent; ink: Theme.ink; weight: 700; }
             }
         }
+    }
+
+    // Over the app but under the title bar, so the window can still be moved and closed.
+    if root.welcome: Welcome {
+        x: 0; y: 42px;
+        width: root.width;
+        height: root.height - 42px;
+        prefs: root.prefs;
+        sources: root.source-rows;
+        windows: root.windows-rows;
+        pause-note: root.pause-note;
+        paused: root.paused;
+        admin: root.admin;
+        chose(key, i) => { root.chose(key, i); }
+        source(name, on) => { root.source(name, on); }
+        setup(name) => { root.setup(name); }
+        pause(on) => { root.pause(on); }
+        restart-admin() => { root.restart-admin(); }
+        done(start) => { root.welcome-done(start); keys.focus(); }
     }
 
     if root.popup.kind != "": Dialog {

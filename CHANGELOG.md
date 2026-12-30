@@ -18,6 +18,7 @@
 - History filters, the buttons under Collections, Settings choices and About tiles wrap or move below instead of being cut off.
 
 ### Changed
+- Temporary downloads are kept for one week by default, instead of indefinitely. If you never chose, winget installers older than a week are removed at the next start.
 - The question about open apps is asked in the terminal, below the command, not above it.
 - Settings: the Windows drivers and Security updates switches are grouped under Windows Update.
 - Updated zbus to 5.19.2 and zvariant to 5.15.2 for two security advisories (used on Linux only, not built into the Windows app).
@@ -28,6 +29,7 @@
 - The window is drawn with Slint instead of a web view. WebView2 is no longer needed, and PkgMngr starts faster and uses much less memory. Settings, History, collections and backups stay. The dashed row lines and the focus ring on rows are gone. Pages rise into place and switches glide as before; a pressed button dims where it used to shrink.
 
 ### Added
+- A first start shows a welcome popup in two pages: theme, mode and material, the background options and sources, then temporary downloads, logos and Windows Update.
 - Download updates now and install them later, offline too (winget and GitHub): a **Download** button beside Run, **Update now** and delete on a downloaded row, and **Clear downloads**. Not yet tried on a PC.
 - The status bar says Offline when Windows has no internet; the last Updates list stays.
 - Settings → Downloads: keep winget's temporary installers for a week or indefinitely, or clear them.

@@ -50,6 +50,10 @@ impl Ui {
     /// Draws whichever of these pages is shown.
     pub fn pages(self: &Rc<Self>, app: &App) {
         let tab = self.state.borrow().tab;
+        // The welcome screen shows the same choices as Settings.
+        if tab != Page::Settings && prefs::welcoming(&self.state.borrow().settings) {
+            self.settings_page(app);
+        }
         match tab {
             Page::Settings => self.settings_page(app),
             Page::History => self.history_page(app),
@@ -337,6 +341,23 @@ pub fn chose(ui: &Rc<Ui>, key: &str, index: usize) {
         _ => {}
     }
     ui.redraw();
+}
+
+/// "Get started" or "Skip": the welcome screen is left, and what it held back is done.
+pub fn welcomed(ui: &Rc<Ui>, start: bool) {
+    let (saved, week) = {
+        let mut state = ui.state.borrow_mut();
+        prefs::welcomed(&mut state.settings, start);
+        (api::save_settings(state.settings.clone()), prefs::get(&state.settings, "keep-downloads") == "week")
+    };
+    if let Err(error) = saved {
+        ui.run.borrow_mut().say(trf("Settings not saved: {}", &[&error]));
+    }
+    if week {
+        std::thread::spawn(|| api::clear_temp(7));
+    }
+    ui.redraw();
+    ui.terminal();
 }
 
 pub fn set_source(ui: &Rc<Ui>, name: &str, on: bool) {

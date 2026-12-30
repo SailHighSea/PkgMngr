@@ -2097,3 +2097,27 @@ msgstr "Effacer les téléchargements ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "Téléchargé, mais ce programme d’installation ne peut pas être exécuté hors ligne : mettez à jour en ligne."
+
+msgid "Welcome"
+msgstr "Bienvenue"
+
+msgid "All of these can be changed later in Settings."
+msgstr "Tout peut être modifié plus tard dans les Paramètres."
+
+msgid "APPEARANCE"
+msgstr "APPARENCE"
+
+msgid "IN THE BACKGROUND"
+msgstr "EN ARRIÈRE-PLAN"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "TÉLÉCHARGEMENTS ET CONFIDENTIALITÉ"
+
+msgid "Skip"
+msgstr "Ignorer"
+
+msgid "Next"
+msgstr "Suivant"
+
+msgid "Get started"
+msgstr "Commencer"

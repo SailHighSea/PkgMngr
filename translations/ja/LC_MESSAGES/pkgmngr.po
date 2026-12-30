@@ -2097,3 +2097,27 @@ msgstr "ダウンロードを削除 ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "ダウンロードしましたが、このインストーラーはオフラインで実行できません。オンラインで更新してください。"
+
+msgid "Welcome"
+msgstr "ようこそ"
+
+msgid "All of these can be changed later in Settings."
+msgstr "これらはすべて後で「設定」で変更できます。"
+
+msgid "APPEARANCE"
+msgstr "外観"
+
+msgid "IN THE BACKGROUND"
+msgstr "バックグラウンド"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "ダウンロードとプライバシー"
+
+msgid "Skip"
+msgstr "スキップ"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Get started"
+msgstr "はじめる"

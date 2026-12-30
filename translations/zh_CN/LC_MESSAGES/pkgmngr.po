@@ -2097,3 +2097,27 @@ msgstr "清除下载 ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "已下载，但此安装程序无法离线运行：请联网时更新。"
+
+msgid "Welcome"
+msgstr "欢迎"
+
+msgid "All of these can be changed later in Settings."
+msgstr "这些以后都可以在“设置”中更改。"
+
+msgid "APPEARANCE"
+msgstr "外观"
+
+msgid "IN THE BACKGROUND"
+msgstr "后台运行"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "下载和隐私"
+
+msgid "Skip"
+msgstr "跳过"
+
+msgid "Next"
+msgstr "下一步"
+
+msgid "Get started"
+msgstr "开始使用"

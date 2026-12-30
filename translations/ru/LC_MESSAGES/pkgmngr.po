@@ -2097,3 +2097,27 @@ msgstr "Удалить загрузки ({})"
 
 msgid "Downloaded, but this installer cannot be run offline: update it while online."
 msgstr "Загружено, но этот установщик нельзя запустить без сети: обновите приложение при подключении."
+
+msgid "Welcome"
+msgstr "Добро пожаловать"
+
+msgid "All of these can be changed later in Settings."
+msgstr "Всё это можно изменить позже в настройках."
+
+msgid "APPEARANCE"
+msgstr "ВНЕШНИЙ ВИД"
+
+msgid "IN THE BACKGROUND"
+msgstr "В ФОНОВОМ РЕЖИМЕ"
+
+msgid "DOWNLOADS AND PRIVACY"
+msgstr "ЗАГРУЗКИ И КОНФИДЕНЦИАЛЬНОСТЬ"
+
+msgid "Skip"
+msgstr "Пропустить"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "Get started"
+msgstr "Начать"
